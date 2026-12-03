@@ -306,6 +306,8 @@ class McpOauthToken(models.Model):
             if token.user_id != self.env.user and not self.env.user.has_group('mcp_server.group_mcp_admin'):
                 raise AccessError(self.env._("You can only revoke your own connections."))
         self.sudo().write({'active': False})
+        # Like Odoo's own device "Log out": nothing to open, so the view reloads
+        # (and the Preferences dialog closes).
         return True
 
     @api.model
@@ -318,6 +320,22 @@ class McpOauthToken(models.Model):
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
+
+    mcp_token_ids = fields.One2many(
+        'mcp.oauth.token', 'user_id', string='Claude Connections', readonly=True,
+        groups='mcp_server.group_mcp_user')
+
+    @property
+    def SELF_READABLE_FIELDS(self):
+        return super().SELF_READABLE_FIELDS + ['mcp_token_ids']
+
+    def action_mcp_revoke_all(self):
+        """Disconnect every MCP client of these users (their own, or any for administrators)."""
+        is_admin = self.env.user.has_group('mcp_server.group_mcp_admin')
+        if not is_admin and self != self.env.user:
+            raise AccessError(self.env._("You can only disconnect your own connections."))
+        self.env['mcp.oauth.token'].sudo().search([('user_id', 'in', self.ids)]).write({'active': False})
+        return True
 
     def _mcp_may_connect(self):
         self.ensure_one()

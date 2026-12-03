@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'MCP Server',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Productivity',
     'summary': "Let Claude (and other MCP clients) query and update this Odoo's records",
     'description': """
@@ -19,8 +19,9 @@
         - Administrators choose which models Claude may use (Settings > MCP
           Server > Exposed Models), whether it may create, edit or delete
           them, which fields stay hidden and which actions it may run.
-        - Connections can be reviewed and revoked under Settings > MCP Server
-          > Connections.
+        - Each user sees and revokes their own connections on the Security tab
+          of My Preferences; administrators see everyone's under Settings > MCP
+          Server > Connections and on each user's Security tab.
     """,
     'author': "Cliff's Country Crafts",
     'depends': ['base', 'base_setup', 'web'],
@@ -31,6 +32,7 @@
         'views/mcp_model_views.xml',
         'views/mcp_oauth_views.xml',
         'views/res_config_settings_views.xml',
+        'views/res_users_views.xml',
         'views/oauth_templates.xml',
         'views/menus.xml',
     ],
