@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The hazard's Actions tab lists its actions from the Actions app. -->
+    <record id="hazard_report_view_form_advanced_actions" model="ir.ui.view">
+        <field name="name">hazard.report.form.advanced.actions</field>
+        <field name="model">hazard.report</field>
+        <field name="inherit_id" ref="hazard_management.hazard_report_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='action_ids']" position="replace">
+                <field name="action_ids" nolabel="1"
+                       context="{'default_hazard_id': id, 'default_source_app': 'hazard'}">
+                    <list editable="bottom" string="Actions"
+                          decoration-danger="is_overdue"
+                          decoration-success="state == 'done'"
+                          decoration-muted="state == 'cancelled'">
+                        <field name="id" optional="show" readonly="1"/>
+                        <field name="priority" widget="priority" optional="show"/>
+                        <field name="name" style="min-width:260px"/>
+                        <field name="hazard_control_type_id" string="Control Type" optional="show"
+                               options="{'no_create': True}"/>
+                        <field name="user_ids" widget="many2many_avatar_user"/>
+                        <field name="date_deadline" options="{'numeric': True}"/>
+                        <field name="checklist_template_id" optional="hide"/>
+                        <field name="state" widget="badge"
+                               decoration-success="state == 'done'"
+                               decoration-warning="state == 'in_progress'"
+                               decoration-danger="is_overdue"/>
+                        <field name="date_done" optional="hide" options="{'numeric': True}"/>
+                        <field name="is_overdue" column_invisible="True"/>
+                        <field name="checklist_state" column_invisible="True"/>
+                        <button name="action_start" string="Start" type="object"
+                                class="btn-sm btn-secondary" invisible="state != 'open'"/>
+                        <button name="action_done" string="Done" type="object" class="btn-sm btn-primary"
+                                invisible="state in ('done', 'cancelled') or (checklist_template_id and checklist_state != 'done')"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+</odoo>

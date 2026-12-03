@@ -253,10 +253,10 @@ app must keep working without one.
 Every action, task or follow-up an app raises (corrective actions, actions
 on risks, …) is stored in the **Actions** app's common model,
 `advanced.action` (module `advanced_actions`), never in an actions model of
-the app's own. Incidents, Risk Management, Injury Management, Zoo Manager and
-Checklists already do (`advanced_actions_incident`, `advanced_actions_risk`,
-`advanced_actions_injury`, `advanced_actions_zoo`; Checklists is built into
-`advanced_actions`).
+the app's own. Incidents, Risk Management, Injury Management, Zoo Manager,
+Hazards and Checklists already do (`advanced_actions_incident`,
+`advanced_actions_risk`, `advanced_actions_injury`, `advanced_actions_zoo`,
+`advanced_actions_hazard`; Checklists is built into `advanced_actions`).
 
 An action has a Title (`name`), Description, Assigned To (`user_ids`,
 Many2many: any one of them can complete it), Due At (`date_deadline`,

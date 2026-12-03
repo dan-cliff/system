@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hazard_report_view_form" model="ir.ui.view">
+        <field name="name">hazard.report.form</field>
+        <field name="model">hazard.report</field>
+        <field name="arch" type="xml">
+            <form string="Hazard">
+                <header>
+                    <button name="action_assess" type="object" string="Mark as Assessed" class="btn-primary"
+                            invisible="state != 'reported'"/>
+                    <button name="action_start_controls" type="object" string="Start Controls"
+                            class="btn-primary" invisible="state != 'assessed'"/>
+                    <button name="action_close" type="object" string="Close Hazard"
+                            class="btn-primary" invisible="state != 'controlling'"
+                            groups="hazard_management.group_hazard_close"/>
+                    <button name="action_close" type="object" string="Close Hazard"
+                            invisible="state not in ('reported', 'assessed')"
+                            groups="hazard_management.group_hazard_close"/>
+                    <button name="action_upload_photos" type="object" string="Upload Photos"
+                            invisible="state in ('closed', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('closed', 'cancelled')"
+                            groups="hazard_management.group_hazard_close"
+                            confirm="Cancel this hazard? Use this for duplicates or reports that turned out not to be hazards."/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state not in ('closed', 'cancelled')"
+                            groups="hazard_management.group_hazard_close"/>
+                    <field name="state" widget="statusbar" statusbar_visible="reported,assessed,controlling,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_actions" type="object" class="oe_stat_button"
+                                icon="fa-check-square-o" invisible="not id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="action_open_count"/> / <field name="action_count"/>
+                                </span>
+                                <span class="o_stat_text">Open Actions</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Closed" bg_color="text-bg-success"
+                            invisible="state != 'closed' or not active"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-secondary"
+                            invisible="state != 'cancelled' or not active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="image_128" widget="image" class="oe_avatar" readonly="1"
+                           invisible="not image_128"/>
+                    <div class="oe_title">
+                        <div class="text-muted" invisible="reference == '/'">
+                            <field name="reference" readonly="1"/>
+                        </div>
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Frayed extension lead in the workshop"/></h1>
+                    </div>
+                    <group>
+                        <group name="hazard_main">
+                            <field name="priority" widget="priority"/>
+                            <field name="category_id" options="{'no_create': True}"/>
+                            <field name="location_description" placeholder="e.g. Workshop, beside the bench saw"/>
+                            <field name="date_identified" options="{'numeric': True}"/>
+                            <field name="reported_by_id" widget="many2one_avatar_user"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group name="hazard_risk" string="Risk">
+                            <field name="likelihood_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="consequence_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="risk_score" invisible="not risk_score"/>
+                            <field name="risk_color" invisible="1"/>
+                            <field name="risk_level_id" widget="badge" invisible="not risk_level_id"
+                                   options="{'color_field': 'risk_color'}"/>
+                            <field name="date_closed" options="{'numeric': True}" invisible="not date_closed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description"
+                                   placeholder="What is the hazard, and how could someone be hurt?"/>
+                            <group>
+                                <field name="immediate_action"
+                                       placeholder="What did you do straight away to make it safe?"/>
+                            </group>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <div class="mb-2">
+                                <button name="action_upload_photos" type="object" class="btn btn-secondary"
+                                        string="Upload Photos" icon="fa-camera"/>
+                                <span class="text-muted ms-2">Upload several photos at once, or add them one by one below.</span>
+                            </div>
+                            <field name="photo_ids" mode="kanban" context="{'default_hazard_id': id}"/>
+                        </page>
+                        <page string="Actions" name="actions">
+                            <field name="action_ids" context="{'default_hazard_id': id}">
+                                <list editable="bottom" string="Actions"
+                                      decoration-danger="is_overdue"
+                                      decoration-success="state == 'done'"
+                                      decoration-muted="state == 'cancelled'">
+                                    <field name="id" optional="show" readonly="1"/>
+                                    <field name="priority" widget="priority" optional="show"/>
+                                    <field name="name" style="min-width:260px"/>
+                                    <field name="control_type_id" optional="show" options="{'no_create': True}"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="date_deadline" options="{'numeric': True}"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'done'"
+                                           decoration-warning="state == 'in_progress'"
+                                           decoration-danger="is_overdue"/>
+                                    <field name="date_done" optional="hide" options="{'numeric': True}"/>
+                                    <field name="is_overdue" column_invisible="True"/>
+                                    <button name="action_start" string="Start" type="object"
+                                            class="btn-sm btn-secondary" invisible="state != 'open'"/>
+                                    <button name="action_done" string="Done" type="object"
+                                            class="btn-sm btn-primary"
+                                            invisible="state not in ('open', 'in_progress')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Residual Risk" name="residual_risk">
+                            <p class="text-muted">The risk that remains once the controls are in place.</p>
+                            <group>
+                                <group>
+                                    <field name="residual_likelihood_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="residual_consequence_id" options="{'no_create': True, 'no_open': True}"/>
+                                </group>
+                                <group>
+                                    <field name="residual_risk_score" invisible="not residual_risk_score"/>
+                                    <field name="residual_risk_color" invisible="1"/>
+                                    <field name="residual_risk_level_id" widget="badge"
+                                           invisible="not residual_risk_level_id"
+                                           options="{'color_field': 'residual_risk_color'}"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="hazard_report_view_list" model="ir.ui.view">
+        <field name="name">hazard.report.list</field>
+        <field name="model">hazard.report</field>
+        <field name="arch" type="xml">
+            <list string="Hazards" decoration-muted="state in ('closed', 'cancelled')"
+                  decoration-danger="risk_level_id and risk_color == 1 and state not in ('closed', 'cancelled')">
+                <field name="id" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="priority" widget="priority" optional="show" nolabel="1"/>
+                <field name="name"/>
+                <field name="category_id" optional="show"/>
+                <field name="location_description" optional="show"/>
+                <field name="date_identified" options="{'numeric': True}" optional="show"/>
+                <field name="reported_by_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="risk_color" column_invisible="1"/>
+                <field name="risk_score" optional="hide"/>
+                <field name="risk_level_id" widget="badge" options="{'color_field': 'risk_color'}" optional="show"/>
+                <field name="residual_risk_color" column_invisible="1"/>
+                <field name="residual_risk_level_id" widget="badge" options="{'color_field': 'residual_risk_color'}"
+                       optional="hide"/>
+                <field name="action_open_count" string="Open Actions" optional="show"/>
+                <field name="date_closed" options="{'numeric': True}" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'reported'" decoration-warning="state in ('assessed', 'controlling')"
+                       decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hazard_report_view_kanban" model="ir.ui.view">
+        <field name="name">hazard.report.kanban</field>
+        <field name="model">hazard.report</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false">
+                <field name="risk_color"/>
+                <field name="action_open_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex gap-2">
+                            <field name="image_128" widget="image" class="flex-shrink-0"
+                                   options="{'size': [64, 64], 'img_class': 'rounded object-fit-cover'}"/>
+                            <div class="flex-grow-1 overflow-hidden">
+                                <field name="name" class="fw-bold text-truncate d-block"/>
+                                <field name="reference" class="small text-muted"/>
+                                <div class="small text-muted text-truncate">
+                                    <field name="location_description"/>
+                                </div>
+                            </div>
+                        </div>
+                        <footer class="mt-2">
+                            <field name="priority" widget="priority"/>
+                            <field name="risk_level_id" widget="badge" options="{'color_field': 'risk_color'}"/>
+                            <span class="badge text-bg-light" t-if="record.action_open_count.raw_value">
+                                <i class="fa fa-check-square-o me-1" title="Open actions"/>
+                                <t t-esc="record.action_open_count.value"/>
+                            </span>
+                            <div class="ms-auto">
+                                <field name="user_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="hazard_report_view_search" model="ir.ui.view">
+        <field name="name">hazard.report.search</field>
+        <field name="model">hazard.report</field>
+        <field name="arch" type="xml">
+            <search string="Hazards">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('reference', 'ilike', self)]"/>
+                <field name="location_description"/>
+                <field name="category_id"/>
+                <field name="risk_level_id"/>
+                <field name="user_id"/>
+                <field name="reported_by_id"/>
+                <filter name="my_hazards" string="My Hazards" domain="[('user_id', '=', uid)]"/>
+                <filter name="reported_by_me" string="Reported by Me" domain="[('reported_by_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('closed', 'cancelled'))]"/>
+                <filter name="to_assess" string="To Assess" domain="[('state', '=', 'reported')]"/>
+                <filter name="controlling" string="Controls in Progress" domain="[('state', '=', 'controlling')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="high_risk" string="High or Extreme Risk" domain="[('risk_score', '>=', 10)]"/>
+                <separator/>
+                <filter name="date_identified" string="Identified" date="date_identified"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_risk" string="Risk Level" context="{'group_by': 'risk_level_id'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_date" string="Identified" context="{'group_by': 'date_identified:month'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hazard_report" model="ir.actions.act_window">
+        <field name="name">Hazards</field>
+        <field name="res_model">hazard.report</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="hazard_report_view_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Report your first hazard</p>
+            <p>Spotted something that could hurt someone? Report it with a photo and where it is, so it can be
+               assessed and controlled.</p>
+        </field>
+    </record>
+
+    <record id="action_hazard_report_my" model="ir.actions.act_window">
+        <field name="name">My Hazards</field>
+        <field name="res_model">hazard.report</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="hazard_report_view_search"/>
+        <field name="context">{'search_default_my_hazards': 1, 'search_default_reported_by_me': 1, 'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hazards for you</p>
+            <p>Hazards you reported or are responsible for show here.</p>
+        </field>
+    </record>
+
+</odoo>
