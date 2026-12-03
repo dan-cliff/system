@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .risk_ai_mixin import ai_api_key, ai_parse_json, ai_request_text
+from .risk_ai_mixin import ai_api_key, ai_parse_json, ai_request_text, claude_model
 
 
 class RiskLineMixin(models.AbstractModel):
@@ -95,7 +95,8 @@ class RiskLineMixin(models.AbstractModel):
         api_key = ai_api_key(self.env)
         if not api_key:
             raise UserError('Set a Claude AI API Key first (Settings > General Settings > Claude AI).')
-        text = ai_request_text(api_key, self._ai_risk_prompt(), self._ai_risk_max_tokens, self._ai_risk_timeout)
+        text = ai_request_text(api_key, self._ai_risk_prompt(), self._ai_risk_max_tokens, self._ai_risk_timeout,
+                               model=claude_model(self.env))
         data = ai_parse_json(text)
         if not isinstance(data, dict):
             raise UserError(

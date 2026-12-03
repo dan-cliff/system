@@ -231,6 +231,12 @@ app must keep working without one.
   AI app (`ai.anthropic_key`), the Gemini key in General Settings
   (`claude_ai_settings.gemini_api_key`), then the Google key of the Odoo AI
   app (`ai.google_key`). The first key found picks the provider.
+- Every Claude request uses the model chosen in Settings › General
+  Settings › Integrations › Claude Model (`claude_ai_settings.model`, its
+  list fetched live from Claude), falling back to the app's own default
+  when none is chosen: read it with a `claude_model(env)` helper (see
+  `hazard_ai_analysis/models/hazard_ai.py`), never hard-code the model in
+  the request.
 - Read these system parameters directly. Don't depend on
   `claude_ai_settings` or the Odoo AI app (`ai`) just to get a key, so the
   app installs and works when neither is installed.

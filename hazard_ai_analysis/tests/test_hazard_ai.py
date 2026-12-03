@@ -56,6 +56,7 @@ class TestHazardAi(TransactionCase):
         params = cls.env['ir.config_parameter'].sudo()
         for _provider, param in hazard_ai.KEY_PARAMS:
             params.set_param(param, False)
+        params.set_param(hazard_ai.MODEL_PARAM, False)
         cls.user = new_test_user(
             cls.env, login='hazard_ai_user',
             groups='base.group_user,hazard_ai_analysis.group_hazard_analysis_edit_own,'
@@ -118,6 +119,16 @@ class TestHazardAi(TransactionCase):
         self.assertEqual(hazard.action_count, 2)
         self.assertEqual(hazard.state, 'controlling')
         self.assertEqual(hazard.create_uid, self.user)
+
+    def test_chosen_claude_model(self):
+        """The Claude model chosen in General Settings is used for the request."""
+        self._set_key()
+        self.env['ir.config_parameter'].sudo().set_param('claude_ai_settings.model', 'claude-haiku-5-5')
+        payload = {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': json.dumps(
+            {'summary': 'Nothing found.', 'hazards': []})}]}
+        with patch.object(hazard_ai.requests, 'post', return_value=FakeResponse(payload)) as post:
+            self.analysis.with_user(self.user).action_ai_analyse()
+        self.assertEqual(post.call_args.kwargs['json']['model'], 'claude-haiku-5-5')
 
     def test_gemini_fallback(self):
         self._set_key('claude_ai_settings.gemini_api_key')

@@ -114,3 +114,29 @@ class TestHazard(TransactionCase):
         self.assertEqual(hazard.photo_ids.name, 'lead')
         self.assertTrue(hazard.image_128)
         self.assertFalse(attachment.exists())
+
+    def test_hazard_action_permissions(self):
+        """Hazards' own actions have permissions of their own on top of following their hazard."""
+        Action = self.env['hazard.action']
+        hazard = self._hazard(user=self.officer)
+        doer = new_test_user(
+            self.env, login='hazard_action_doer', groups='base.group_user,hazard_management.group_hazard_action_edit_own')
+        viewer = new_test_user(
+            self.env, login='hazard_action_viewer', groups='base.group_user,hazard_management.group_hazard_action_view_all')
+        mine = Action.with_user(doer).create({'name': 'Sweep up', 'hazard_id': hazard.id})
+        mine.with_user(doer).write({'name': 'Sweep up the swarf'})
+        theirs = Action.create({'name': 'Fit a guard', 'hazard_id': hazard.id})
+        with self.assertRaises(AccessError):
+            theirs.with_user(doer).read(['name'])
+        # Assigned to them: theirs to see and work on.
+        theirs.user_id = doer
+        theirs.with_user(doer).write({'completion_notes': 'Done'})
+        # View All: sees every action, changes none, can't see the hazard itself.
+        self.assertEqual(Action.with_user(viewer).search([('hazard_id', '=', hazard.id)]), mine | theirs)
+        with self.assertRaises(AccessError):
+            mine.with_user(viewer).write({'name': 'Changed'})
+        with self.assertRaises(AccessError):
+            hazard.with_user(viewer).read(['name'])
+        # Deleting needs a delete permission.
+        with self.assertRaises(AccessError):
+            mine.with_user(doer).unlink()

@@ -36,6 +36,9 @@ _logger = logging.getLogger(__name__)
 CLAUDE_KEY_PARAM = 'claude_ai_settings.api_key'
 GEMINI_KEY_PARAM = 'claude_ai_settings.gemini_api_key'
 # Optional overrides, as system parameters.
+# The Claude model chosen in Settings › General Settings › Integrations wins;
+# this older, hidden per-app parameter is only a fallback.
+MODEL_PARAM = 'claude_ai_settings.model'
 CLAUDE_MODEL_PARAM = 'custom_dashboard.ai_claude_model'
 GEMINI_MODEL_PARAM = 'custom_dashboard.ai_gemini_model'
 CLAUDE_MODEL = 'claude-opus-5-5'
@@ -507,7 +510,8 @@ class CustomDashboard(models.Model):
     def _ai_ask_claude(self, key, system, prompt, schema, effort, timeout=DESIGN_TIMEOUT):
         """Call the Claude Messages API over HTTPS, with no extra Python
         package to install on the server."""
-        model = self.env['ir.config_parameter'].sudo().get_param(CLAUDE_MODEL_PARAM) or CLAUDE_MODEL
+        params = self.env['ir.config_parameter'].sudo()
+        model = (params.get_param(MODEL_PARAM) or '').strip() or params.get_param(CLAUDE_MODEL_PARAM) or CLAUDE_MODEL
         payload = {
             'model': model,
             'max_tokens': 16000,

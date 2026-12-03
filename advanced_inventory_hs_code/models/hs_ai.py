@@ -31,6 +31,15 @@ CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 GEMINI_MODEL = 'gemini-2.5-flash'
 GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 
+MODEL_PARAM = 'claude_ai_settings.model'
+
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
 # (provider, system parameter) in order of preference.
 KEY_PARAMS = [
     ('claude', 'claude_ai_settings.api_key'),
@@ -125,7 +134,7 @@ class ClaudeApiError(UserError):
 
 def _claude(env, api_key, prompt, system, max_tokens, timeout, schema=None):
     body = {
-        'model': CLAUDE_MODEL,
+        'model': claude_model(env),
         'max_tokens': max_tokens,
         'messages': [{'role': 'user', 'content': prompt}],
         'fallbacks': 'default',
@@ -193,7 +202,7 @@ def ai_research(env, prompt, system='', max_tokens=8000, timeout=300):
 def _claude_research(env, api_key, prompt, system, max_tokens, timeout):
     messages = [{'role': 'user', 'content': prompt}]
     body = {
-        'model': CLAUDE_MODEL,
+        'model': claude_model(env),
         'max_tokens': max_tokens,
         'messages': messages,
         'tools': [{'type': 'web_search_20260209', 'name': 'web_search', 'max_uses': RESEARCH_MAX_SEARCHES}],

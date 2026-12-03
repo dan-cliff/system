@@ -5,8 +5,9 @@
          meaning. All of them imply the technical Hazards user group, which holds
          the ACLs and a deny rule per operation, so users can only do what a
          permission opens. "Own" is what they created or are Responsible for.
-         Photos and the app's own actions follow their hazard; whoever an action
-         is assigned to can always work on it. Closing, cancelling and reopening
+         Photos and the app's own actions follow their hazard. Hazard Actions
+         also have permissions of their own ("Own" = created by or assigned to
+         them), and whoever an action is assigned to can always work on it. Closing, cancelling and reopening
          hazards is its own workflow privilege. Generated: keep the rules of a
          hazard and its children in step. -->
     <data noupdate="1">
@@ -106,6 +107,90 @@
         <field name="comment">Delete any hazards.</field>
         <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
     </record>
+    <record id="privilege_hazard_action_create_only" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Create Only</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">200</field>
+        <field name="description">Create hazard actions, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_hazard_action_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_create_only"/>
+        <field name="comment">Create hazard actions, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_edit_own" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">210</field>
+        <field name="description">Create hazard actions, and view and edit their own.</field>
+    </record>
+    <record id="group_hazard_action_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_edit_own"/>
+        <field name="comment">Create hazard actions, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_edit_team" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">220</field>
+        <field name="description">Create hazard actions, and view and edit their own and their team&apos;s.</field>
+    </record>
+    <record id="group_hazard_action_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_edit_team"/>
+        <field name="comment">Create hazard actions, and view and edit their own and their team&apos;s.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_edit_all" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Create and Edit All</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">230</field>
+        <field name="description">Create, view and edit all hazard actions.</field>
+    </record>
+    <record id="group_hazard_action_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_edit_all"/>
+        <field name="comment">Create, view and edit all hazard actions.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_view_all" model="res.groups.privilege">
+        <field name="name">Hazard Actions: View All</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">240</field>
+        <field name="description">View all hazard actions.</field>
+    </record>
+    <record id="group_hazard_action_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_view_all"/>
+        <field name="comment">View all hazard actions.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_delete_own" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Delete Own</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">250</field>
+        <field name="description">Delete their own hazard actions.</field>
+    </record>
+    <record id="group_hazard_action_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_delete_own"/>
+        <field name="comment">Delete their own hazard actions.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
+    <record id="privilege_hazard_action_delete_all" model="res.groups.privilege">
+        <field name="name">Hazard Actions: Delete All</field>
+        <field name="category_id" ref="module_category_hazard"/>
+        <field name="sequence">260</field>
+        <field name="description">Delete any hazard actions.</field>
+    </record>
+    <record id="group_hazard_action_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_hazard_action_delete_all"/>
+        <field name="comment">Delete any hazard actions.</field>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_user'))]"/>
+    </record>
     <record id="privilege_hazard_close" model="res.groups.privilege">
         <field name="name">Hazards: Close</field>
         <field name="category_id" ref="module_category_hazard"/>
@@ -128,7 +213,7 @@
         <field name="name">Administrator</field>
         <field name="privilege_id" ref="privilege_hazard"/>
         <field name="comment">Every Hazards permission, including deleting any hazard and closing hazards, plus Configuration.</field>
-        <field name="implied_ids" eval="[(4, ref('group_hazard_create_only')), (4, ref('group_hazard_edit_own')), (4, ref('group_hazard_edit_team')), (4, ref('group_hazard_edit_all')), (4, ref('group_hazard_view_all')), (4, ref('group_hazard_delete_own')), (4, ref('group_hazard_delete_all')), (4, ref('group_hazard_close'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_hazard_create_only')), (4, ref('group_hazard_edit_own')), (4, ref('group_hazard_edit_team')), (4, ref('group_hazard_edit_all')), (4, ref('group_hazard_view_all')), (4, ref('group_hazard_delete_own')), (4, ref('group_hazard_delete_all')), (4, ref('group_hazard_action_create_only')), (4, ref('group_hazard_action_edit_own')), (4, ref('group_hazard_action_edit_team')), (4, ref('group_hazard_action_edit_all')), (4, ref('group_hazard_action_view_all')), (4, ref('group_hazard_action_delete_own')), (4, ref('group_hazard_action_delete_all')), (4, ref('group_hazard_close'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
 
@@ -160,16 +245,16 @@
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_create_only" model="ir.rule">
-        <field name="name">Hazard Photos: Create Only</field>
+    <record id="rule_hazard_photo_via_hazard_create_only" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Create Only</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_create_only'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_action_create_only" model="ir.rule">
-        <field name="name">Hazard Actions: Create Only</field>
+    <record id="rule_hazard_action_via_hazard_create_only" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Create Only</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_create_only'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
@@ -184,15 +269,15 @@
         <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_edit_own" model="ir.rule">
-        <field name="name">Hazard Photos: Create and Edit Own</field>
+    <record id="rule_hazard_photo_via_hazard_edit_own" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Create and Edit Own</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_own'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_action_edit_own" model="ir.rule">
-        <field name="name">Hazard Actions: Create and Edit Own</field>
+    <record id="rule_hazard_action_via_hazard_edit_own" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Create and Edit Own</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_own'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
@@ -206,15 +291,15 @@
         <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_edit_team" model="ir.rule">
-        <field name="name">Hazard Photos: Create and Edit My Team</field>
+    <record id="rule_hazard_photo_via_hazard_edit_team" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Create and Edit My Team</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_team'))]"/>
         <field name="domain_force">['|', '|', '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id), ('hazard_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('hazard_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_action_edit_team" model="ir.rule">
-        <field name="name">Hazard Actions: Create and Edit My Team</field>
+    <record id="rule_hazard_action_via_hazard_edit_team" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Create and Edit My Team</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_team'))]"/>
         <field name="domain_force">['|', '|', '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id), ('hazard_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('hazard_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
@@ -228,15 +313,15 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_edit_all" model="ir.rule">
-        <field name="name">Hazard Photos: Create and Edit All</field>
+    <record id="rule_hazard_photo_via_hazard_edit_all" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Create and Edit All</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_action_edit_all" model="ir.rule">
-        <field name="name">Hazard Actions: Create and Edit All</field>
+    <record id="rule_hazard_action_via_hazard_edit_all" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Create and Edit All</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_edit_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
@@ -252,8 +337,8 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_view_all" model="ir.rule">
-        <field name="name">Hazard Photos: View All</field>
+    <record id="rule_hazard_photo_via_hazard_view_all" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: View All</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_view_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
@@ -261,8 +346,8 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_hazard_action_view_all" model="ir.rule">
-        <field name="name">Hazard Actions: View All</field>
+    <record id="rule_hazard_action_via_hazard_view_all" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: View All</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_view_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
@@ -279,16 +364,16 @@
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_delete_own" model="ir.rule">
-        <field name="name">Hazard Photos: Delete Own</field>
+    <record id="rule_hazard_photo_via_hazard_delete_own" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Delete Own</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_delete_own'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
-    <record id="rule_hazard_action_delete_own" model="ir.rule">
-        <field name="name">Hazard Actions: Delete Own</field>
+    <record id="rule_hazard_action_via_hazard_delete_own" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Delete Own</field>
         <field name="model_id" ref="model_hazard_action"/>
         <field name="groups" eval="[(4, ref('group_hazard_delete_own'))]"/>
         <field name="domain_force">['|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
@@ -304,18 +389,79 @@
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
-    <record id="rule_hazard_photo_delete_all" model="ir.rule">
-        <field name="name">Hazard Photos: Delete All</field>
+    <record id="rule_hazard_photo_via_hazard_delete_all" model="ir.rule">
+        <field name="name">Hazard Photos: Hazards: Delete All</field>
         <field name="model_id" ref="model_hazard_photo"/>
         <field name="groups" eval="[(4, ref('group_hazard_delete_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
+    <record id="rule_hazard_action_via_hazard_delete_all" model="ir.rule">
+        <field name="name">Hazard Actions: Hazards: Delete All</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Create Only -->
+    <record id="rule_hazard_action_create_only" model="ir.rule">
+        <field name="name">Hazard Actions: Create Only</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Create and Edit Own -->
+    <record id="rule_hazard_action_edit_own" model="ir.rule">
+        <field name="name">Hazard Actions: Create and Edit Own</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Create and Edit My Team -->
+    <record id="rule_hazard_action_edit_team" model="ir.rule">
+        <field name="name">Hazard Actions: Create and Edit My Team</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Create and Edit All -->
+    <record id="rule_hazard_action_edit_all" model="ir.rule">
+        <field name="name">Hazard Actions: Create and Edit All</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Hazard Actions: View All -->
+    <record id="rule_hazard_action_view_all" model="ir.rule">
+        <field name="name">Hazard Actions: View All</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Delete Own -->
+    <record id="rule_hazard_action_delete_own" model="ir.rule">
+        <field name="name">Hazard Actions: Delete Own</field>
+        <field name="model_id" ref="model_hazard_action"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Hazard Actions: Delete All -->
     <record id="rule_hazard_action_delete_all" model="ir.rule">
         <field name="name">Hazard Actions: Delete All</field>
         <field name="model_id" ref="model_hazard_action"/>
-        <field name="groups" eval="[(4, ref('group_hazard_delete_all'))]"/>
+        <field name="groups" eval="[(4, ref('group_hazard_action_delete_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>

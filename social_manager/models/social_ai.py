@@ -22,6 +22,15 @@ CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 GEMINI_MODEL = 'gemini-2.5-flash'
 GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 
+MODEL_PARAM = 'claude_ai_settings.model'
+
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
 PARAM_AI_ANALYSIS = 'social_manager.ai_analysis'
 PARAM_AI_RECOMMENDATIONS = 'social_manager.ai_recommendations'
 
@@ -79,13 +88,13 @@ def ai_request_text(env, prompt, system='', max_tokens=16000, timeout=300):
             'Settings > General Settings > Integrations.'
         )
     if provider == 'claude':
-        return _claude(api_key, prompt, system, max_tokens, timeout)
+        return _claude(env, api_key, prompt, system, max_tokens, timeout)
     return _gemini(api_key, prompt, system, max_tokens, timeout)
 
 
-def _claude(api_key, prompt, system, max_tokens, timeout):
+def _claude(env, api_key, prompt, system, max_tokens, timeout):
     body = {
-        'model': CLAUDE_MODEL,
+        'model': claude_model(env),
         'max_tokens': max_tokens,
         'messages': [{'role': 'user', 'content': prompt}],
         'fallbacks': 'default',

@@ -70,7 +70,8 @@ class HelpAiService(models.AbstractModel):
 
         anthropic_key = params.get_param('claude_ai_settings.api_key', '')
         if anthropic_key:
-            model = params.get_param('help_centre.ai_model', 'claude-sonnet-4-5')
+            # The Claude model chosen in Settings › General Settings › Integrations.
+            model = (params.get_param('claude_ai_settings.model') or '').strip() or 'claude-sonnet-5-5'
             return 'anthropic', model, anthropic_key
 
         gemini_key = params.get_param('claude_ai_settings.gemini_api_key', '')

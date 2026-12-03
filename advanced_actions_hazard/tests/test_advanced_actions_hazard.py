@@ -52,3 +52,12 @@ class TestAdvancedActionsHazard(TransactionCase):
         moved = Action.search([('hazard_id', '=', self.hazard.id)])
         self.assertEqual(moved.name, 'Mop the floor')
         self.assertEqual(moved.user_ids, self.employee)
+
+    def test_hazard_action_permissions_in_actions_app(self):
+        viewer = new_test_user(
+            self.env, login='hazard_action_viewer_aa',
+            groups='base.group_user,hazard_management.group_hazard_action_view_all')
+        action = self.hazard._create_hazard_actions([{'name': 'Dry the floor', 'user_id': self.employee.id}])
+        self.assertEqual(action.with_user(viewer).read(['name'])[0]['name'], 'Dry the floor')
+        with self.assertRaises(AccessError):
+            action.with_user(viewer).write({'name': 'Changed'})
