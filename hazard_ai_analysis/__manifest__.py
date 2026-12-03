@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'AI Hazard Analysis',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Human Resources/Health & Safety',
     'summary': 'Upload photos of a workplace and let AI find the safety hazards, raise hazard reports and '
                'recommend corrective actions',

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hazards - Permission Management',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Human Resources/Health & Safety',
     'summary': 'Standard Permission Management roles for Hazards',
     'description': """

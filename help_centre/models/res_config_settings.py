@@ -56,6 +56,11 @@ class ResConfigSettings(models.TransientModel):
         help='Corner of the page where the floating KC Bot button is anchored.',
     )
 
+    # No longer used or shown: every Claude request uses the Claude Model chosen
+    # in General Settings (claude_ai_settings.model). Kept so the settings view
+    # stored in a database keeps loading until this module is upgraded.
+    help_centre_ai_model = fields.Char('AI Model Override (unused)', config_parameter='help_centre.ai_model')
+
     # ── Helpdesk integration ───────────────────────────────────────────────────
     # Provided by the help_centre_helpdesk bridge module, which installs
     # automatically alongside the Helpdesk app and overrides this hook.

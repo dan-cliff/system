@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hazards',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Human Resources/Health & Safety',
     'summary': 'Report workplace hazards, assess their risk and track the actions that control them',
     'description': """
