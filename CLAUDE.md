@@ -231,6 +231,12 @@ app must keep working without one.
   AI app (`ai.anthropic_key`), the Gemini key in General Settings
   (`claude_ai_settings.gemini_api_key`), then the Google key of the Odoo AI
   app (`ai.google_key`). The first key found picks the provider.
+- Every Claude request uses the model chosen in Settings › General
+  Settings › Integrations › Claude Model (`claude_ai_settings.model`, its
+  list fetched live from Claude), falling back to the app's own default
+  when none is chosen: read it with a `claude_model(env)` helper (see
+  `hazard_ai_analysis/models/hazard_ai.py`), never hard-code the model in
+  the request.
 - Read these system parameters directly. Don't depend on
   `claude_ai_settings` or the Odoo AI app (`ai`) just to get a key, so the
   app installs and works when neither is installed.
@@ -253,10 +259,10 @@ app must keep working without one.
 Every action, task or follow-up an app raises (corrective actions, actions
 on risks, …) is stored in the **Actions** app's common model,
 `advanced.action` (module `advanced_actions`), never in an actions model of
-the app's own. Incidents, Risk Management, Injury Management, Zoo Manager and
-Checklists already do (`advanced_actions_incident`, `advanced_actions_risk`,
-`advanced_actions_injury`, `advanced_actions_zoo`; Checklists is built into
-`advanced_actions`).
+the app's own. Incidents, Risk Management, Injury Management, Zoo Manager,
+Hazards and Checklists already do (`advanced_actions_incident`,
+`advanced_actions_risk`, `advanced_actions_injury`, `advanced_actions_zoo`,
+`advanced_actions_hazard`; Checklists is built into `advanced_actions`).
 
 An action has a Title (`name`), Description, Assigned To (`user_ids`,
 Many2many: any one of them can complete it), Due At (`date_deadline`,

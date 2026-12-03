@@ -12,8 +12,17 @@ CLAUDE_API_URL = 'https://api.anthropic.com/v1/messages'
 CLAUDE_MODEL = 'claude-sonnet-5'
 CLAUDE_API_VERSION = '2023-06-01'
 
+MODEL_PARAM = 'claude_ai_settings.model'
 
-def ai_generate_control_description(api_key, control_name):
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
+
+def ai_generate_control_description(api_key, control_name, model=None):
     """Ask Claude for a detailed, practical description of a named risk control.
 
     Returns the description text, or '' if the call fails or yields nothing usable -
@@ -35,7 +44,7 @@ def ai_generate_control_description(api_key, control_name):
                 'content-type': 'application/json',
             },
             json={
-                'model': CLAUDE_MODEL,
+                'model': model or CLAUDE_MODEL,
                 'max_tokens': 512,
                 'messages': [{'role': 'user', 'content': prompt}],
             },
@@ -69,7 +78,7 @@ def ai_api_key(env):
     return (env['ir.config_parameter'].sudo().get_param('claude_ai_settings.api_key') or '').strip()
 
 
-def ai_request_text(api_key, prompt, max_tokens, timeout):
+def ai_request_text(api_key, prompt, max_tokens, timeout, model=None):
     """Send one prompt to Claude and return the text of its answer, raising UserError on failure."""
     try:
         response = requests.post(
@@ -80,7 +89,7 @@ def ai_request_text(api_key, prompt, max_tokens, timeout):
                 'content-type': 'application/json',
             },
             json={
-                'model': CLAUDE_MODEL,
+                'model': model or CLAUDE_MODEL,
                 'max_tokens': max_tokens,
                 'messages': [{'role': 'user', 'content': prompt}],
             },
@@ -201,7 +210,7 @@ class RiskAiMixin(models.AbstractModel):
         prompt = self._ai_build_prompt(
             existing_types, existing_subtypes, existing_controls, likelihoods, consequences,
         )
-        text = ai_request_text(api_key, prompt, self._ai_max_tokens, self._ai_timeout)
+        text = ai_request_text(api_key, prompt, self._ai_max_tokens, self._ai_timeout, model=claude_model(self.env))
         return self._ai_parse_response(text)
 
     def _ai_build_prompt(self, existing_types, existing_subtypes, existing_controls, likelihoods, consequences):

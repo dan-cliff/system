@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.hazard.ai</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hazard_management.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='hazard_reports']" position="after">
+                <block title="AI Hazard Analysis" name="hazard_ai"
+                       groups="hazard_ai_analysis.group_hazard_ai_admin">
+                    <setting id="hazard_ai_status_setting" string="AI"
+                             help="Photo analyses use the first AI key found: Claude first, then Google Gemini.">
+                        <field name="hazard_ai_available" invisible="1"/>
+                        <div class="text-success mt-2" invisible="not hazard_ai_available">
+                            <i class="fa fa-check me-1"/>Photos are analysed with
+                            <field name="hazard_ai_provider" class="d-inline"/>.
+                        </div>
+                        <div class="text-muted mt-2" invisible="hazard_ai_available">
+                            <i class="fa fa-info-circle me-1"/>No AI is set up, so photos can't be analysed.
+                            Add a Claude AI (preferred) or Google Gemini API key in General Settings ›
+                            Integrations, or in the Odoo AI app settings.
+                        </div>
+                    </setting>
+                    <setting id="hazard_ai_context_setting" string="Workplace Context" company_dependent="1"
+                             help="Told to the AI with every photo analysis: the kind of business, the work done on site, the safety rules you follow (e.g. Australian WHS) and anything it should always look out for.">
+                        <field name="hazard_ai_context" class="mt-2 w-100"
+                               placeholder="e.g. A craft workshop and farm in NSW: woodworking machinery, a laser cutter, livestock. Follow Australian WHS regulations."/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
