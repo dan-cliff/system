@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.mcp_server</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="95"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="MCP Server" id="mcp_server" string="MCP Server" name="mcp_server"
+                     groups="mcp_server.group_mcp_admin">
+                    <block title="Connect Claude" id="mcp_server_connect">
+                        <setting id="mcp_server_url" string="MCP Server URL"
+                                 help="In Claude, open Settings › Connectors › Add custom connector and paste this URL. Each person then signs in with their own Odoo login.">
+                            <field name="mcp_server_url" widget="CopyClipboardChar" readonly="1"/>
+                        </setting>
+                        <setting id="mcp_server_models" string="Exposed Models"
+                                 help="Claude can only use these models, and only the records the signed-in user can access.">
+                            <div class="mt-1">
+                                <field name="mcp_model_count" class="fw-bold"/> models exposed
+                            </div>
+                            <button name="%(mcp_server.action_mcp_model)d" type="action" string="Exposed Models"
+                                    icon="oi-arrow-right" class="btn-link"/>
+                        </setting>
+                        <setting id="mcp_server_connections" string="Connections"
+                                 help="Who has connected Claude (or another MCP client), and when it was last used. Revoke a connection to sign it out.">
+                            <div class="mt-1">
+                                <field name="mcp_connection_count" class="fw-bold"/> active connections
+                            </div>
+                            <button name="%(mcp_server.action_mcp_oauth_token)d" type="action" string="Connections"
+                                    icon="oi-arrow-right" class="btn-link"/>
+                        </setting>
+                        <setting id="mcp_server_who" string="Who Can Connect"
+                                 help="Only users with the MCP Server: User (or Administrator) permission can connect Claude. Set it on the user, or through a Permission Management role.">
+                        </setting>
+                    </block>
+                    <block title="Security" id="mcp_server_security">
+                        <setting id="mcp_server_redirect_hosts" string="Allowed Redirect Hosts"
+                                 help="Sign-ins can only return to these hosts (and their subdomains), separated by commas. Leave empty to allow any HTTPS host. Claude uses claude.ai and claude.com; Claude Code uses localhost.">
+                            <field name="mcp_allowed_redirect_hosts"/>
+                        </setting>
+                        <setting id="mcp_server_access_hours" string="Access Token Lifetime"
+                                 help="Hours before a client must refresh its access token.">
+                            <field name="mcp_access_token_hours"/> hours
+                        </setting>
+                        <setting id="mcp_server_refresh_days" string="Stay Connected For"
+                                 help="Days a connection stays signed in without being used before the person has to sign in again.">
+                            <field name="mcp_refresh_token_days"/> days
+                        </setting>
+                        <setting id="mcp_server_max_records" string="Most Records per Search"
+                                 help="The largest number of records Claude can fetch in one search.">
+                            <field name="mcp_max_records"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_mcp_server_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'mcp_server', 'bin_size': False}</field>
+    </record>
+</odoo>
