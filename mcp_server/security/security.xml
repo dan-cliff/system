@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- MCP Server has no primary models (everything lives under Settings), so
+         it only has the app privilege: "User" may connect Claude and other MCP
+         clients; "Administrator" also chooses the exposed models and manages
+         every connection. What a connected client can see or change is always
+         limited by the signed-in user's own access in Odoo. -->
+    <data noupdate="1">
+        <record id="module_category_mcp_server" model="ir.module.category">
+            <field name="name">MCP Server</field>
+            <field name="description">Connect Claude and other MCP clients to this Odoo.</field>
+            <field name="sequence">90</field>
+        </record>
+    </data>
+
+    <record id="privilege_mcp_server" model="res.groups.privilege">
+        <field name="name">MCP Server</field>
+        <field name="category_id" ref="module_category_mcp_server"/>
+        <field name="sequence">10</field>
+        <field name="description">Connect Claude and other MCP clients to Odoo.</field>
+    </record>
+
+    <record id="group_mcp_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="privilege_id" ref="privilege_mcp_server"/>
+        <field name="comment">May connect Claude (or another MCP client) to Odoo. The client sees and changes only what the user can, and only in the exposed models.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_mcp_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_mcp_server"/>
+        <field name="comment">Everything a User can do, plus choosing the exposed models, the MCP Server settings and managing every connection.</field>
+        <field name="implied_ids" eval="[(4, ref('group_mcp_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Connections: users see their own, administrators all. -->
+    <record id="rule_mcp_oauth_token_own" model="ir.rule">
+        <field name="name">MCP Connections: own</field>
+        <field name="model_id" ref="model_mcp_oauth_token"/>
+        <field name="groups" eval="[(4, ref('group_mcp_user'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_mcp_oauth_token_admin" model="ir.rule">
+        <field name="name">MCP Connections: Administrator, all</field>
+        <field name="model_id" ref="model_mcp_oauth_token"/>
+        <field name="groups" eval="[(4, ref('group_mcp_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

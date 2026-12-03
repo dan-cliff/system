@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Connections -->
+    <record id="view_mcp_oauth_token_list" model="ir.ui.view">
+        <field name="name">mcp.oauth.token.list</field>
+        <field name="model">mcp.oauth.token</field>
+        <field name="arch" type="xml">
+            <list string="Connections" create="false" decoration-muted="not active">
+                <field name="id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="client_id"/>
+                <field name="create_date" string="Connected At" options="{'numeric': True}"/>
+                <field name="last_used_at" options="{'numeric': True}"/>
+                <field name="refresh_expires_at" options="{'numeric': True}" optional="show"/>
+                <field name="active" widget="boolean" optional="show"/>
+                <button name="action_revoke" type="object" string="Revoke" icon="fa-ban"
+                        invisible="not active" confirm="Disconnect this client? It will have to sign in again."/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mcp_oauth_token_form" model="ir.ui.view">
+        <field name="name">mcp.oauth.token.form</field>
+        <field name="model">mcp.oauth.token</field>
+        <field name="arch" type="xml">
+            <form string="Connection" create="false" edit="false">
+                <header>
+                    <button name="action_revoke" type="object" string="Revoke" class="btn-secondary"
+                            invisible="not active" confirm="Disconnect this client? It will have to sign in again."/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Revoked" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="client_id"/>
+                            <field name="scope"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Connected At" options="{'numeric': True}"/>
+                            <field name="last_used_at" options="{'numeric': True}"/>
+                            <field name="access_expires_at" options="{'numeric': True}"/>
+                            <field name="refresh_expires_at" options="{'numeric': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mcp_oauth_token_search" model="ir.ui.view">
+        <field name="name">mcp.oauth.token.search</field>
+        <field name="model">mcp.oauth.token</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="client_id"/>
+                <filter name="active_connections" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="revoked" string="Revoked" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter name="last_used" string="Last Used" date="last_used_at"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_client" string="Client" context="{'group_by': 'client_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_oauth_token" model="ir.actions.act_window">
+        <field name="name">Connections</field>
+        <field name="res_model">mcp.oauth.token</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_connections': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No MCP clients are connected yet</p>
+            <p>Add this Odoo's MCP Server URL (see Settings › MCP Server) as a custom connector in
+               Claude, then sign in with your Odoo login.</p>
+        </field>
+    </record>
+
+    <!-- Clients -->
+    <record id="view_mcp_oauth_client_list" model="ir.ui.view">
+        <field name="name">mcp.oauth.client.list</field>
+        <field name="model">mcp.oauth.client</field>
+        <field name="arch" type="xml">
+            <list string="Clients" create="false">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="client_id" optional="show"/>
+                <field name="auth_method" optional="hide"/>
+                <field name="token_count"/>
+                <field name="create_date" string="Registered At" options="{'numeric': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mcp_oauth_client_form" model="ir.ui.view">
+        <field name="name">mcp.oauth.client.form</field>
+        <field name="model">mcp.oauth.client</field>
+        <field name="arch" type="xml">
+            <form string="Client" create="false">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_connections" type="object" class="oe_stat_button" icon="fa-plug">
+                            <field name="token_count" widget="statinfo" string="Connections"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="client_id"/>
+                            <field name="auth_method"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Registered At" options="{'numeric': True}"/>
+                        </group>
+                    </group>
+                    <label for="redirect_uris"/>
+                    <field name="redirect_uris"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mcp_oauth_client_search" model="ir.ui.view">
+        <field name="name">mcp.oauth.client.search</field>
+        <field name="model">mcp.oauth.client</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="client_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_oauth_client" model="ir.actions.act_window">
+        <field name="name">Clients</field>
+        <field name="res_model">mcp.oauth.client</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No MCP clients have registered yet</p>
+            <p>Claude registers itself here the first time someone adds this Odoo as a connector.
+               Archive a client to block it.</p>
+        </field>
+    </record>
+</odoo>

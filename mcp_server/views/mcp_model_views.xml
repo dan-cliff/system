@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_model_list" model="ir.ui.view">
+        <field name="name">mcp.model.list</field>
+        <field name="model">mcp.model</field>
+        <field name="arch" type="xml">
+            <list string="Exposed Models">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="model_label"/>
+                <field name="model"/>
+                <field name="allow_create"/>
+                <field name="allow_write"/>
+                <field name="allow_delete"/>
+                <field name="description" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mcp_model_form" model="ir.ui.view">
+        <field name="name">mcp.model.form</field>
+        <field name="model">mcp.model</field>
+        <field name="arch" type="xml">
+            <form string="Exposed Model">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="model"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Claude may also">
+                            <field name="allow_create"/>
+                            <field name="allow_write"/>
+                            <field name="allow_delete"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-3">
+                        Claude can only ever see and change what the connected user can see and
+                        change in Odoo. These options limit it further.
+                    </div>
+                    <notebook>
+                        <page string="Notes for Claude" name="notes">
+                            <field name="description" placeholder="What these records are and how you use them, e.g. which fields matter and what the states mean."/>
+                        </page>
+                        <page string="Hidden Fields" name="hidden">
+                            <div class="text-muted mb-2">
+                                Claude never sees, filters on or changes these fields. Passwords,
+                                secrets and tokens are always hidden.
+                            </div>
+                            <field name="hidden_field_ids" options="{'no_create': True}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="field_description"/>
+                                    <field name="ttype"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Actions" name="actions">
+                            <div class="text-muted mb-2">
+                                Buttons Claude may press on these records, by method name
+                                (e.g. action_confirm). They run as the connected user.
+                            </div>
+                            <field name="method_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="description"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mcp_model_search" model="ir.ui.view">
+        <field name="name">mcp.model.search</field>
+        <field name="model">mcp.model</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="model_id"/>
+                <field name="model"/>
+                <filter name="can_change" string="Can Change Records"
+                        domain="['|', '|', ('allow_create', '=', True), ('allow_write', '=', True), ('allow_delete', '=', True)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_model" model="ir.actions.act_window">
+        <field name="name">Exposed Models</field>
+        <field name="res_model">mcp.model</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Choose the models Claude may use</p>
+            <p>Connected MCP clients can only use the models listed here, and only the records
+               the signed-in user can access.</p>
+        </field>
+    </record>
+</odoo>
