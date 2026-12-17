@@ -1,0 +1,365 @@
+// Point of Sale - Touch Interface: product screen (order, keypad, products).
+
+/* ---------- Left pane: the order ---------- */
+
+.pos .product-screen .leftpane {
+    width: 460px;
+    max-width: 460px;
+    background-color: $pt-surface !important;
+    border-right: 0 !important;
+    box-shadow: 1px 0 0 $pt-line, 4px 0 16px rgba($pt-navy, .05);
+    position: relative;
+    z-index: 1;
+
+    @include media-breakpoint-down(xl) {
+        width: 410px;
+        max-width: 410px;
+    }
+
+    @media screen and (max-width: 992px) {
+        width: auto;
+        max-width: inherit;
+    }
+}
+
+.pos .product-screen .order-container {
+    padding: .5rem;
+    gap: 4px;
+}
+
+// Order lines: comfortable rows with rounded selection
+.pos .product-screen .orderline,
+.pos .ticket-screen .orderline {
+    @include pt-pressable(.99);
+    min-height: $pt-touch;
+    border-radius: $pt-radius;
+    border: 1px solid transparent;
+
+    > .d-flex {
+        padding: .65rem .75rem !important;
+    }
+
+    .product-name {
+        font-size: 1.05rem;
+    }
+
+    .qty {
+        min-width: 2.75rem;
+        color: $pt-purple;
+    }
+
+    .product-price {
+        font-size: 1.05rem;
+        white-space: nowrap;
+    }
+
+    .info-list {
+        color: $pt-text-muted;
+        font-size: .9rem;
+    }
+
+    .line-lot-icon {
+        padding: .5rem;
+        margin: -.5rem 0;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: rgba($pt-lavender, .12);
+        }
+    }
+
+    &.selected {
+        background-color: $pt-selected-bg;
+        border-color: rgba($pt-violet, .45);
+    }
+
+    &.has-change::before {
+        background-color: $pt-orange;
+        width: 5px;
+    }
+}
+
+// Totals
+.pos .product-screen .order-summary,
+.pos .ticket-screen .order-summary {
+    margin: 0 .5rem;
+    padding: .75rem 1rem !important;
+    border: 0 !important;
+    border-radius: $pt-radius;
+    background-color: rgba($pt-lavender, .12);
+
+    .total {
+        color: $pt-navy;
+    }
+}
+
+// Empty cart
+.pos .product-screen .leftpane > .d-flex > .fa,
+.pos .product-screen .leftpane .fa-shopping-cart {
+    color: $pt-lavender;
+}
+
+/* ---------- Left pane: actions, keypad, Payment ---------- */
+
+.pos .product-screen .pads {
+    padding-inline: .75rem !important;
+}
+
+.pos .product-screen .control-buttons {
+    gap: $pt-gap !important;
+
+    .btn {
+        min-height: $pt-touch;
+    }
+
+    .more-btn {
+        min-width: $pt-touch;
+    }
+}
+
+.pos .product-screen .subpads {
+    gap: .75rem !important;
+}
+
+.pos .actionpad {
+    gap: $pt-gap !important;
+
+    .btn {
+        min-height: $pt-touch;
+    }
+
+    .back-button {
+        min-width: $pt-touch-lg;
+    }
+}
+
+// Payment: the main call to action, in teal
+.pos .pay-order-button,
+.pos .btn-switchpane.pay-button.btn-primary,
+.pos .validation-button.btn-primary,
+.pos .button.next.validation.btn-primary {
+    @include pt-gradient-button($pt-grad-teal, $pt-teal-deep, $pt-shadow-action);
+    min-height: 72px !important;
+    font-size: 1.35rem !important;
+    font-weight: 700;
+    letter-spacing: .01em;
+    border-radius: $pt-radius-lg !important;
+}
+
+.pos .fast-pay-button {
+    min-height: 72px !important;
+    border-radius: $pt-radius-lg !important;
+    font-weight: 600;
+}
+
+// Mobile switch bar (Pay / Cart)
+.pos .switchpane {
+    gap: $pt-gap !important;
+    padding: .75rem !important;
+    border-top: 0 !important;
+    box-shadow: 0 -4px 16px rgba($pt-navy, .06);
+
+    .btn-switchpane {
+        min-height: 72px;
+        border-radius: $pt-radius-lg;
+    }
+}
+
+// The "..." actions pop-up: large labelled tiles
+.control-buttons-modal {
+    gap: .75rem !important;
+
+    > .btn {
+        @include pt-pressable(.97);
+        min-height: 88px;
+        border-radius: $pt-radius-lg;
+        font-size: 1.05rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        text-align: center !important;
+        padding: 1rem !important;
+
+        > .fa, > i {
+            margin: 0 !important;
+            font-size: 1.5rem;
+            color: $pt-purple;
+        }
+    }
+}
+
+/* ---------- Right pane: categories and products ---------- */
+
+.pos .product-screen .rightpane {
+    background-color: $pt-canvas !important;
+}
+
+.pos .category-list {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .6rem !important;
+    padding: .75rem !important;
+    margin-bottom: 0;
+}
+
+.pos .category-button {
+    @include pt-pressable(.96);
+    height: 4.75rem;
+    border-width: 0 !important;
+    border-radius: $pt-radius !important;
+    box-shadow: $pt-shadow-sm;
+    font-size: 1rem;
+    font-weight: 600;
+    // Categories without a colour get a plain white tile
+    &.o_colorlist_item_color_none {
+        background-color: $pt-surface;
+        color: $o-gray-800;
+    }
+
+    // Faded = not selected; keep it readable on touch screens
+    &.opacity-75 {
+        opacity: .8 !important;
+    }
+
+    // Selected category (and its parents): the core leaves them without
+    // `border-0`; mark them with a violet ring.
+    &:not(.border-0) {
+        box-shadow: 0 0 0 3px $pt-violet, $pt-shadow;
+    }
+
+    .category-img-thumb {
+        border-radius: $pt-radius-sm !important;
+    }
+}
+
+.pos .product-screen .product-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .75rem !important;
+    padding: 0 .75rem .75rem !important;
+
+    @include media-breakpoint-up(xxl) {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+
+    @include media-breakpoint-down(xl) {
+        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    }
+
+    @include media-breakpoint-down(sm) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem !important;
+    }
+}
+
+// Product tiles: rounded cards that press in when tapped
+.pos .product {
+    @include pt-pressable(.96);
+    --btn-bg: #{$pt-surface};
+    --btn-border-color: transparent;
+    --btn-hover-bg: #{$pt-surface};
+    --btn-active-bg: #{$pt-surface};
+    border: 0 !important;
+    border-radius: $pt-radius-lg !important;
+    box-shadow: $pt-shadow;
+    overflow: hidden;
+
+    @media (hover: hover) {
+        &:hover {
+            box-shadow: 0 0 0 2px rgba($pt-violet, .35), $pt-shadow;
+        }
+    }
+
+    &:active {
+        box-shadow: 0 0 0 3px $pt-violet, $pt-shadow-sm !important;
+    }
+
+    .product-img {
+        border-radius: 0 !important;
+
+        img {
+            border-radius: 0;
+        }
+    }
+
+    .product-content {
+        padding: .5rem .75rem !important;
+    }
+
+    .product-name {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.25;
+        color: $o-gray-900;
+    }
+
+    // Keep the name clear of the cart quantity badge
+    .product-content:has(.product-cart-qty) .product-name {
+        padding-right: 2.5rem;
+    }
+
+    // Quantity already in the cart
+    .product-cart-qty {
+        background-image: $pt-grad-violet !important;
+        background-color: $pt-purple !important;
+        border-radius: 999px !important;
+        min-width: 2.25rem;
+        text-align: center;
+        box-shadow: $pt-shadow-primary;
+        margin: .4rem !important;
+        font-size: 1.05rem !important;
+    }
+
+    .price-extra {
+        background-image: $pt-grad-blue;
+        border-radius: 999px;
+    }
+}
+
+// Coloured strip at the foot of the tile keeps the category colour
+.pos .rightpane .product {
+    border-bottom: 5px solid var(--border-color, transparent) !important;
+
+    &:where(.product:not(:has(.product-img))) {
+        min-height: 6.5rem;
+    }
+}
+
+// Product information corner tags
+.pos .product-information-tag {
+    border-width: 0 40px 40px 0;
+}
+
+.pos .product-information-tag-logo {
+    left: 24px;
+    top: 5px;
+}
+
+.pos .search-more-button .btn {
+    min-width: 220px;
+}
+
+/* ---------- Quantity steppers (combos, product configurator) ---------- */
+
+.o-main-components-container .product,
+.pos .product {
+    .btn:has(> .fa-minus), .btn:has(> .fa-plus),
+    .btn:has(> .oi-minus), .btn:has(> .oi-plus) {
+        min-width: $pt-touch-min;
+        min-height: $pt-touch-min;
+        border-radius: 999px;
+    }
+}
+
+.o-main-components-container input[name="pos_quantity"] {
+    min-height: $pt-touch-min;
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+.o-main-components-container .product {
+    border-radius: $pt-radius !important;
+    box-shadow: $pt-shadow-sm;
+    @include pt-pressable(.97);
+}
