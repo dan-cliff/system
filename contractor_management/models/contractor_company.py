@@ -1,7 +1,13 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .portal_guard import check_portal_values
+
 APPROVE_GROUP = 'contractor_management.group_contractor_company_approve'
+# What a Contractor Manager may change from the portal.
+PORTAL_COMPANY_FIELDS = {
+    'name', 'vat', 'street', 'street2', 'city', 'state_id', 'zip', 'country_id', 'email', 'phone', 'website',
+}
 
 
 class ContractorCompany(models.Model):
@@ -66,6 +72,7 @@ class ContractorCompany(models.Model):
         return companies
 
     def write(self, vals):
+        check_portal_values(self.env, self._name, vals, PORTAL_COMPANY_FIELDS)
         res = super().write(vals)
         if 'service_ids' in vals or 'company_id' in vals:
             self._sync_required_documents()

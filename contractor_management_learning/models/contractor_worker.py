@@ -61,6 +61,7 @@ class ContractorWorker(models.Model):
                 worker._employee_values(),
                 employee_type='contractor',
                 contractor_worker_id=worker.id,
+                user_id=worker.login_user_id.id,
             ))
         return self.employee_id
 
@@ -69,6 +70,15 @@ class ContractorWorker(models.Model):
             values = worker._employee_values()
             values['active'] = worker.active
             worker.employee_id.write(values)
+
+    def _sync_portal_user(self):
+        # Learning's portal finds the training of the logged-in user's
+        # employee: link the worker's portal login to it.
+        res = super()._sync_portal_user()
+        for worker in self.sudo().filtered(lambda w: w.employee_id and w.login_user_id):
+            if worker.employee_id.user_id != worker.login_user_id:
+                worker.employee_id.user_id = worker.login_user_id
+        return res
 
     # ------------------------------------------------------------------
     # Training packages

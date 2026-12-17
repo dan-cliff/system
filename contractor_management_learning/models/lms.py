@@ -1,4 +1,13 @@
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
+
+# What contractor portal users' training flows (Learning's portal and the
+# contractor portal) may change on their training records.
+PORTAL_RECORD_FIELDS = {
+    'state', 'start_date', 'completion_date', 'expiry_date', 'passed', 'attachment_ids', 'slides_max_page',
+    'score', 'scorm_completion_status', 'scorm_data',
+}
+PORTAL_RECORD_STATES = {'in_progress', 'pending_upload', 'pending_verification', 'completed', 'lapsed'}
 
 
 class LmsCourseGroup(models.Model):
@@ -48,6 +57,19 @@ class LmsCourseGroupAssignment(models.Model):
 class LmsEmployeeRecord(models.Model):
     _name = 'lms.employee.record'
     _inherit = ['lms.employee.record', 'contractor.company.link.mixin']
+
+    def write(self, vals):
+        if self.env.user.share and not self.env.su:
+            forbidden = set(vals) - PORTAL_RECORD_FIELDS
+            state = vals.get('state')
+            if forbidden or (state and state not in PORTAL_RECORD_STATES):
+                raise AccessError(self.env._('You cannot change this training record from the portal.'))
+            # Licences and qualifications are verified by us, never completed
+            # from the portal: an upload sends them for verification.
+            if state == 'completed' and self.filtered(
+                    lambda r: r.course_type in ('licence', 'qualification') or r.course_id.requires_upload):
+                raise AccessError(self.env._('Licences and qualifications are completed once we verify them.'))
+        return super().write(vals)
 
     @api.depends('employee_id.contractor_company_id')
     def _compute_contractor_company_id(self):

@@ -1,10 +1,17 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
+
+from .portal_guard import check_portal_values
 
 REVIEW_GROUP = 'contractor_management.group_contractor_document_review'
 OPEN_STATES = ('required', 'submitted', 'approved', 'rejected')
+# What a Contractor Manager may set from the portal (state only to submit).
+PORTAL_DOCUMENT_FIELDS = {
+    'attachment_ids', 'reference', 'issue_date', 'expiry_date', 'notes', 'state', 'submitted_date',
+    'rejection_reason',
+}
 
 
 class ContractorDocument(models.Model):
@@ -104,6 +111,25 @@ class ContractorDocument(models.Model):
                 doc.expiry_status = 'expiring'
             else:
                 doc.expiry_status = 'valid'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if self.env.user.share and not self.env.su:
+            # Contractor Managers add documents of their company by hand.
+            for vals in vals_list:
+                check_portal_values(self.env, self._name, vals,
+                                    PORTAL_DOCUMENT_FIELDS | {'contractor_company_id', 'document_type_id'})
+                vals['assignment'] = 'manual'
+                vals.pop('state', None)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        check_portal_values(self.env, self._name, vals, PORTAL_DOCUMENT_FIELDS)
+        if self.env.user.share and not self.env.su:
+            if vals.get('state', 'submitted') != 'submitted' or self.filtered(
+                    lambda d: d.state not in ('required', 'submitted', 'rejected')):
+                raise AccessError(self.env._('From the portal, only documents still to submit can be changed.'))
+        return super().write(vals)
 
     # ------------------------------------------------------------------
     # Workflow

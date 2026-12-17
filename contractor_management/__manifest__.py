@@ -18,6 +18,13 @@ Contractor Management (contractor_management)
   submitted, reviewed (approve / reject), expire and are renewed; the
   Responsible is reminded before they expire.
 
+Contractor portal: "Grant Portal Access" on a worker gives them a free
+portal login. Contractor Managers (ticked on the worker) manage their
+company's business details, workers and documents at /my/contractor;
+Contractor Workers see their own details (and, with the Learning
+integration, upload their own licences and qualifications and complete
+their own inductions).
+
 Integrations (Settings > Contractor Management > Integrations): each app
 switched on installs a small integration module that puts a Contractor
 Company field in the Organisation section of the app's records and a smart
@@ -31,9 +38,10 @@ contractor_management_permission.
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
-    'depends': ['mail', 'base_setup', 'hr'],
+    'depends': ['mail', 'base_setup', 'hr', 'portal'],
     'data': [
         'security/contractor_management_security.xml',
+        'security/contractor_portal_security.xml',
         'security/ir.model.access.csv',
         'data/res_lang_data.xml',
         'data/contractor_data.xml',
@@ -43,6 +51,7 @@ contractor_management_permission.
         'views/contractor_config_views.xml',
         'views/res_config_settings_views.xml',
         'views/contractor_menus.xml',
+        'views/portal_templates.xml',
     ],
     'installable': True,
     'application': True,

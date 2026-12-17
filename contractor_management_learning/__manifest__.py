@@ -23,13 +23,20 @@
           Records buttons; Learning's training records and package
           assignments get a Contractor Company field in their Organisation
           section.
+        - Contractor portal: a worker with portal access does their own
+          inductions and uploads their own licences and qualifications in
+          Learning's portal (My Training); Contractor Managers also upload
+          their workers' licences and qualifications from the worker's page.
+          Licences and qualifications are completed once verified.
     """,
     'author': "Cliff's Country Crafts",
     'depends': ['contractor_management', 'learning_management'],
     'data': [
+        'security/contractor_portal_security.xml',
         'security/ir.model.access.csv',
         'views/contractor_worker_views.xml',
         'views/lms_course_group_views.xml',
+        'views/portal_templates.xml',
     ],
     'installable': True,
     'license': 'LGPL-3',

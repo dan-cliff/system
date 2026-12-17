@@ -17,6 +17,8 @@
           workers, and review every document.
         - Contractor Management – Approver: view all companies, workers and
           documents, and approve, suspend or reset companies.
+        - Contractor Management – Contractor Manager and – Contractor Worker:
+          portal roles for a contractor company's own people.
     """,
     'author': "Cliff's Country Crafts",
     'depends': ['contractor_management', 'permission_management'],
