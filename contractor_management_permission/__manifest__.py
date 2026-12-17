@@ -15,6 +15,8 @@
           workers and documents. No deleting.
         - Contractor Management – Document Reviewer: view all companies and
           workers, and review every document.
+        - Contractor Management – Approver: view all companies, workers and
+          documents, and approve, suspend or reset companies.
     """,
     'author': "Cliff's Country Crafts",
     'depends': ['contractor_management', 'permission_management'],

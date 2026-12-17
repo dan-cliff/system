@@ -3,6 +3,14 @@
     <!-- Contractor Management users work on the actions of contractor companies,
          following their Contractor Companies permissions (the Actions app denies
          everything else to them). -->
+    <record id="rule_advanced_action_contractor_create_only" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Create Only</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_create_only'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False), '|', ('contractor_company_id.create_uid', '=', user.id), ('contractor_company_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
     <record id="rule_advanced_action_contractor_edit_own" model="ir.rule">
         <field name="name">Actions: Contractor Companies: Create and Edit Own</field>
         <field name="model_id" ref="advanced_actions.model_advanced_action"/>

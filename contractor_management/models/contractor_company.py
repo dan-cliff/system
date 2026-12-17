@@ -133,6 +133,8 @@ class ContractorCompany(models.Model):
             raise UserError(self.env._('You are not allowed to approve or suspend contractor companies.'))
 
     def action_start_onboarding(self):
+        # Anyone who may edit the company may start its onboarding.
+        self.check_access('write')
         self.sudo().write({'state': 'onboarding'})
 
     def action_approve(self):
