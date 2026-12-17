@@ -1,0 +1,381 @@
+// Point of Sale - Touch Interface: shared elements.
+//
+// Pop-ups and menus are rendered outside `.pos` (in the main components
+// container), so the rules that must reach them are not scoped to `.pos`.
+// This bundle is only loaded by the till, never by the backend.
+
+/* ---------- Page ---------- */
+
+.pos {
+    --btn-height-size: #{$pt-touch-lg};
+    background-color: $pt-canvas;
+    font-size: 1rem;
+    -webkit-font-smoothing: antialiased;
+}
+
+.pos .pos-content {
+    background-color: $pt-canvas !important;
+}
+
+html, body {
+    // No double-tap zoom, no grey tap flash
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Buttons ---------- */
+
+.pos .btn,
+.o-main-components-container .btn,
+.o-overlay-container .btn {
+    @include pt-pressable;
+    border-radius: $pt-radius;
+    min-height: $pt-touch-min;
+    font-weight: 500;
+}
+
+.pos .btn-lg,
+.o-main-components-container .btn-lg,
+.o-overlay-container .btn-lg {
+    min-height: $pt-touch;
+    font-size: 1.1rem;
+}
+
+// Small and link buttons inside lists (delete crosses, pagination, ...)
+// keep their place but still get a usable target.
+.pos .btn-sm,
+.o-main-components-container .btn-sm {
+    min-height: 40px;
+    border-radius: $pt-radius-sm;
+}
+
+.pos .btn-link,
+.o-main-components-container .btn-link {
+    min-width: $pt-touch-min;
+}
+
+// Neutral buttons: white cards with a soft lavender edge
+.btn-secondary {
+    --btn-bg: #{$pt-surface};
+    --btn-border-color: #{$pt-line};
+    --btn-color: #{$o-gray-900};
+    --btn-hover-bg: #{$pt-surface};
+    --btn-hover-border-color: #{$pt-lavender};
+    --btn-hover-color: #{$o-gray-900};
+    --btn-active-bg: #{$pt-selected-bg};
+    --btn-active-border-color: #{$pt-selected-border};
+    --btn-active-color: #{$o-gray-900};
+    --btn-disabled-bg: #{$pt-surface};
+    --btn-disabled-border-color: #{$pt-line};
+    box-shadow: $pt-shadow-sm;
+}
+
+.btn-light {
+    --btn-bg: transparent;
+    --btn-border-color: transparent;
+    --btn-hover-bg: #{rgba($pt-lavender, .18)};
+    --btn-hover-border-color: transparent;
+    --btn-active-bg: #{$pt-selected-bg};
+    --btn-active-border-color: transparent;
+    --btn-active-color: #{$pt-purple};
+}
+
+.btn-light.active,
+.btn-secondary.active {
+    --btn-active-bg: #{$pt-selected-bg};
+    --btn-active-color: #{$pt-purple};
+    background-color: $pt-selected-bg;
+    color: $pt-purple;
+    font-weight: 600;
+}
+
+// Primary buttons: violet; payment and validation: teal (see the screens)
+.btn-primary {
+    @include pt-gradient-button($pt-grad-violet, $pt-purple, $pt-shadow-primary);
+}
+
+.btn-danger {
+    @include pt-gradient-button($pt-grad-coral, $pt-coral, 0 4px 12px rgba($pt-coral, .30));
+}
+
+.btn-success {
+    @include pt-gradient-button($pt-grad-teal, $pt-teal-deep, $pt-shadow-action);
+}
+
+.btn-warning {
+    @include pt-gradient-button($pt-grad-gold, $pt-orange, 0 4px 12px rgba($pt-orange, .30));
+}
+
+.btn-info {
+    @include pt-gradient-button($pt-grad-blue, $pt-blue, 0 4px 12px rgba($pt-blue, .30));
+}
+
+.btn-dark {
+    --btn-bg: #{$pt-navy};
+    --btn-border-color: #{$pt-navy};
+    --btn-hover-bg: #{darken($pt-navy, 5%)};
+    --btn-hover-border-color: #{darken($pt-navy, 5%)};
+    --btn-active-bg: #{darken($pt-navy, 10%)};
+    --btn-active-border-color: #{darken($pt-navy, 10%)};
+}
+
+/* ---------- Form fields ---------- */
+
+// 16px+ text stops touch keyboards from zooming the page.
+.pos .form-control,
+.pos .form-select,
+.o-main-components-container .form-control,
+.o-main-components-container .form-select,
+.o-main-components-container .o_input {
+    min-height: $pt-touch-min;
+    font-size: 16px;
+    border-radius: $pt-radius-sm;
+    border-color: $pt-line;
+
+    &:focus, &:focus-within {
+        border-color: $pt-violet;
+        box-shadow: 0 0 0 3px rgba($pt-violet, .18);
+    }
+}
+
+.pos .form-control-lg,
+.o-main-components-container .form-control-lg {
+    min-height: $pt-touch;
+}
+
+// The POS search inputs wrap the real input in a rounded field
+.pos .input-container {
+    border-radius: $pt-touch-min !important;
+    padding-inline: .75rem;
+
+    input {
+        font-size: 16px;
+        background: transparent;
+    }
+
+    .fa-times {
+        padding: .75rem;
+        margin: -.75rem 0 !important;
+    }
+}
+
+.pos input[type="checkbox"],
+.o-main-components-container input[type="checkbox"],
+.o-main-components-container .form-check-input {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* ---------- Menus (burger menu, dropdowns) ---------- */
+
+.o-dropdown--menu.dropdown-menu {
+    border: 0;
+    border-radius: $pt-radius-lg;
+    box-shadow: $pt-shadow-lg;
+    padding: .5rem;
+    min-width: 260px;
+}
+
+.o-dropdown--menu .o-dropdown-item,
+.o-dropdown--menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: $pt-touch;
+    padding: .75rem 1rem;
+    border-radius: $pt-radius;
+    font-size: 1.05rem;
+    @include pt-pressable(.98);
+
+    &:active, &.focus {
+        background-color: $pt-selected-bg;
+        color: $pt-purple;
+    }
+}
+
+/* ---------- Pop-ups ---------- */
+
+.o-main-components-container .modal-content {
+    border: 0;
+    border-radius: $pt-radius-lg;
+    box-shadow: $pt-shadow-lg;
+    overflow: hidden;
+}
+
+.o-main-components-container .modal-header {
+    padding: 1rem 1.25rem;
+    border-bottom-color: $pt-line;
+
+    .modal-title {
+        font-weight: 600;
+    }
+
+    .btn-close {
+        width: $pt-touch-min;
+        height: $pt-touch-min;
+        margin: -.5rem -.5rem -.5rem auto;
+        border-radius: $pt-radius;
+        background-size: 1rem;
+    }
+}
+
+.o-main-components-container .modal-body {
+    padding: 1.25rem;
+}
+
+.o-main-components-container .modal-footer {
+    gap: $pt-gap;
+    padding: 1rem 1.25rem;
+    border-top-color: $pt-line;
+
+    > * {
+        margin: 0;
+    }
+
+    .btn {
+        min-height: $pt-touch;
+        min-width: 120px;
+        font-size: 1.1rem;
+    }
+}
+
+@media screen and (max-width: 575px) {
+    .o-main-components-container .modal-content {
+        border-radius: $pt-radius-lg $pt-radius-lg 0 0;
+    }
+
+    .o-main-components-container .modal-footer .btn {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+// Selection pop-ups (pricelist, fiscal position, presets, ...): big rows
+.o-main-components-container .selection-item,
+.o-main-components-container .list-group-item {
+    min-height: $pt-touch;
+    display: flex;
+    align-items: center;
+    padding: .75rem 1rem;
+    font-size: 1.05rem;
+    @include pt-pressable(.99);
+}
+
+/* ---------- Keypads (everywhere) ---------- */
+
+.numpad {
+    gap: 6px;
+    overflow: visible !important;
+}
+
+// Higher specificity than the core rule that squares the inner corners
+body .numpad .numpad-button {
+    @include pt-pressable(.95);
+    min-height: $pt-key;
+    border-radius: $pt-radius !important;
+    border: 1px solid $pt-line;
+    box-shadow: $pt-shadow-sm;
+    font-weight: 500;
+
+    &::after {
+        display: none;
+    }
+
+    &.active, &:active {
+        --btn-active-bg: var(--bg, #{$pt-selected-bg});
+        border-color: $pt-selected-border;
+        box-shadow: 0 0 0 2px rgba($pt-violet, .35);
+    }
+
+    &.active {
+        background-color: var(--bg, #{$pt-selected-bg});
+        color: $pt-purple;
+        font-weight: 700;
+    }
+
+    &:disabled {
+        background-color: rgba($pt-lavender, .18);
+        box-shadow: none;
+    }
+}
+
+.modal-body .numpad .numpad-button {
+    min-height: $pt-touch-lg;
+}
+
+/* ---------- Tables and lists (orders, customers) ---------- */
+
+.pos .table {
+    --table-hover-bg: #{rgba($pt-lavender, .14)};
+
+    > thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: $pt-surface;
+        color: $pt-text-muted;
+        font-size: .85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        padding: .75rem 1rem;
+        border-bottom: 1px solid $pt-line;
+    }
+
+    > tbody > tr > td {
+        padding: .9rem 1rem;
+        vertical-align: middle;
+        border-color: $pt-line;
+    }
+
+    > tbody > tr {
+        @include pt-pressable(1);
+
+        &:active {
+            background-color: $pt-selected-bg;
+        }
+    }
+}
+
+/* ---------- Scrollbars: easy to grab with a finger ---------- */
+
+.pos:not(.big-scrollbars) *,
+.o-main-components-container * {
+    scrollbar-width: auto;
+    scrollbar-color: rgba($pt-lavender, .8) transparent;
+}
+
+.pos:not(.big-scrollbars) *::-webkit-scrollbar,
+.o-main-components-container *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+.pos:not(.big-scrollbars) *::-webkit-scrollbar-thumb,
+.o-main-components-container *::-webkit-scrollbar-thumb {
+    background-color: rgba($pt-lavender, .8);
+    border-radius: 12px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+
+.pos:not(.big-scrollbars) *::-webkit-scrollbar-track,
+.o-main-components-container *::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------- Badges, tags, notes ---------- */
+
+.pos .badge {
+    border-radius: 999px;
+    padding: .4em .75em;
+}
+
+.pos .internal-note-container .o_tag {
+    border-radius: $pt-radius-sm !important;
+    padding: .35rem .65rem;
+    font-size: .95rem;
+}
+
+.pos .customer-note {
+    border-radius: $pt-radius-sm;
+}
