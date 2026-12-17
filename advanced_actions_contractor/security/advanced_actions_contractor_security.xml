@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contractor Management users work on the actions of contractor companies,
+         following their Contractor Companies permissions (the Actions app denies
+         everything else to them). -->
+    <record id="rule_advanced_action_contractor_edit_own" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Create and Edit Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_edit_own'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False), '|', ('contractor_company_id.create_uid', '=', user.id), ('contractor_company_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_contractor_edit_team" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Create and Edit My Team</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_edit_team'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False), '|', '|', ('contractor_company_id.create_uid', '=', user.id), ('contractor_company_id.user_id', '=', user.id), ('contractor_company_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_contractor_edit_all" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Create and Edit All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_edit_all'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_contractor_view_all" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: View All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_view_all'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_contractor_delete_own" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Delete Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_delete_own'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False), '|', ('contractor_company_id.create_uid', '=', user.id), ('contractor_company_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_contractor_delete_all" model="ir.rule">
+        <field name="name">Actions: Contractor Companies: Delete All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_company_delete_all'))]"/>
+        <field name="domain_force">[('contractor_company_id', '!=', False)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+</odoo>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_advanced_action_search_contractor" model="ir.ui.view">
+        <field name="name">advanced.action.search.contractor</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='app_checklists']" position="after">
+                <filter name="app_contractor" string="Contractor Management"
+                        domain="['|', ('source_app', '=', 'contractor'), ('contractor_company_id', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_advanced_action_list_contractor" model="ir.ui.view">
+        <field name="name">advanced.action.list.contractor</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="contractor_company_id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='source_app']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Contractors › Actions: filtered to contractor actions, filter removable. -->
+    <record id="action_advanced_action_contractor" model="ir.actions.act_window">
+        <field name="name">Actions</field>
+        <field name="res_model">advanced.action</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_advanced_action_list_contractor')}),
+            (0, 0, {'view_mode': 'kanban'}),
+            (0, 0, {'view_mode': 'form'}),
+            (0, 0, {'view_mode': 'activity'})]"/>
+        <field name="context">{'search_default_app_contractor': 1, 'search_default_open': 1, 'default_source_app': 'contractor'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No contractor actions yet</p>
+            <p>Remove the Contractor Management filter to see actions from every app.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_advanced_action_contractor" name="Actions" parent="contractor_management.menu_contractor_root"
+              action="action_advanced_action_contractor" sequence="40"/>
+
+    <record id="contractor_company_view_form_actions" model="ir.ui.view">
+        <field name="name">contractor.company.form.actions</field>
+        <field name="model">contractor.company</field>
+        <field name="inherit_id" ref="contractor_management.contractor_company_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_actions" type="object" class="oe_stat_button" icon="fa-check-square-o">
+                    <field name="action_open_count" widget="statinfo" string="Open Actions"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
