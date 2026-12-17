@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_advanced_reporting.ReportDialog">
+        <Dialog title="state.title" size="'xl'" contentClass="'o_pos_advanced_report_dialog'"
+            bodyClass="'p-0 d-flex flex-column'">
+            <div t-if="state.loading" class="o_pos_advanced_report_status d-flex flex-column align-items-center justify-content-center gap-3 text-muted">
+                <i class="fa fa-circle-o-notch fa-spin fa-3x" aria-hidden="true"/>
+                <span class="fs-5">Preparing the report...</span>
+            </div>
+            <div t-elif="state.error" class="o_pos_advanced_report_status d-flex flex-column align-items-center justify-content-center gap-3 p-4 text-center">
+                <i class="fa fa-exclamation-triangle fa-3x text-danger" aria-hidden="true"/>
+                <span class="fs-5" t-esc="state.error"/>
+                <button class="btn btn-secondary btn-lg" t-on-click="() => this.load()">
+                    <i class="fa fa-refresh me-2" aria-hidden="true"/>Try Again
+                </button>
+            </div>
+            <!-- Sandboxed: no scripts, and links can't navigate the POS. -->
+            <iframe t-else="" t-ref="frame" class="o_pos_advanced_report_frame w-100 flex-grow-1 border-0"
+                sandbox="allow-same-origin allow-modals" t-att-srcdoc="state.html"
+                t-att-title="state.title"/>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary btn-lg o_pos_advanced_report_print"
+                    t-att-disabled="state.loading or state.error" t-on-click="() => this.print()">
+                    <i class="fa fa-print me-2" aria-hidden="true"/>Print
+                </button>
+                <button class="btn btn-secondary btn-lg o_pos_advanced_report_pdf"
+                    t-att-disabled="state.loading or state.error or state.downloading"
+                    t-on-click="() => this.downloadPdf()">
+                    <i t-attf-class="fa me-2 {{ state.downloading ? 'fa-circle-o-notch fa-spin' : 'fa-download' }}" aria-hidden="true"/>Download PDF
+                </button>
+                <button class="btn btn-secondary btn-lg o_pos_advanced_report_close" t-on-click="props.close">
+                    Close
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
