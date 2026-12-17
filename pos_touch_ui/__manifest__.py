@@ -3,7 +3,7 @@
 
 {
     "name": "Point of Sale - Touch Interface",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Sales/Point of Sale",
     "summary": "A modern, touchscreen-first look for the Point of Sale",
     "description": """
@@ -25,6 +25,7 @@ it) stays where it is and works as before.
 - Payment and Validate buttons in teal, Cancel/Delete in coral.
 - Bigger, rounded keypads (numbers, payment and pop-ups) and form
   fields sized so touch keyboards don't zoom the page.
+- The Point of Sale app gets our illustrated icon on the home screen.
 - Receipt dates are printed as dd/mm/yyyy, whatever the browser's
   language, and the lock screen shows the date as dd/mm/yyyy.
 
@@ -35,6 +36,9 @@ to the standard look.
     "website": "https://github.com/dan-cliff/system",
     "license": "LGPL-3",
     "depends": ["point_of_sale"],
+    "data": [
+        "data/menu_icons.xml",
+    ],
     "assets": {
         "point_of_sale._assets_pos": [
             # Order matters: the palette defines the variables the others use.
@@ -50,5 +54,6 @@ to the standard look.
     },
     "installable": True,
     "auto_install": True,
+    "uninstall_hook": "uninstall_hook",
     "application": False,
 }
