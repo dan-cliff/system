@@ -1,6 +1,6 @@
 {
     'name': 'Contractor Management',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Services/Contractors',
     'summary': 'Onboard contractor companies and their workers, and keep their documents in date',
     'description': """

@@ -32,6 +32,13 @@ for every module we create or edit.
 - Every list view starts with the record ID: make
   `<field name="id" optional="show"/>` the first column, before any other
   field (a `handle` widget for `sequence` may sit in front of it).
+- Clicking a row opens the record in its form to edit it; never edit values
+  in place in a list. Don't give `<list>` an `editable` attribute
+  (`editable="top"` / `"bottom"`), in list views or in one2many lists inside
+  forms, and give every model whose list a user can open a form view (one2many
+  lines then open in a dialog). Use `column_invisible` for `active` instead of
+  a `boolean_toggle` column; archive from the record or the list's Actions
+  menu.
 
 ## Reports menu (Report Builder)
 
