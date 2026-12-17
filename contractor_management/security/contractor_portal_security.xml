@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contractor portal: the contractor's own people log in to the portal
+         (free portal users, never internal users). A Contractor Worker sees
+         their own details (and, with the Learning integration, their own
+         training); a Contractor Manager also manages their company's
+         details, workers and documents. Given from the worker's form
+         ("Grant Portal Access" and the Contractor Manager tick). Which fields
+         portal users may change is also checked in code
+         (check_portal_values). They read the files of the records they can
+         see (ir.attachment checks the record); uploads are created with sudo. -->
+    <record id="privilege_contractor_portal" model="res.groups.privilege">
+        <field name="name">Contractor Portal</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">900</field>
+        <field name="description">Portal access for a contractor company's own people.</field>
+    </record>
+    <record id="group_contractor_portal_worker" model="res.groups">
+        <field name="name">Contractor Worker</field>
+        <field name="privilege_id" ref="privilege_contractor_portal"/>
+        <field name="sequence">10</field>
+        <field name="comment">Portal: view their own details, upload their own licences and qualifications and complete their own inductions (with the Learning integration).</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="group_contractor_portal_manager" model="res.groups">
+        <field name="name">Contractor Manager</field>
+        <field name="privilege_id" ref="privilege_contractor_portal"/>
+        <field name="sequence">20</field>
+        <field name="comment">Portal: manage their company's business details, workers and documents, and their workers' licences and qualifications.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_portal_worker'))]"/>
+    </record>
+
+    <!-- Contractor Worker -->
+    <record id="rule_contractor_company_portal_worker" model="ir.rule">
+        <field name="name">Contractor Companies: portal, their own company</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('worker_ids.login_user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_portal_worker" model="ir.rule">
+        <field name="name">Contractor Workers: portal, themselves</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('login_user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Contractor Manager -->
+    <record id="rule_contractor_company_portal_manager" model="ir.rule">
+        <field name="name">Contractor Companies: portal manager, their own company</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('worker_ids.login_user_id', '=', user.id)]</field>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_portal_manager" model="ir.rule">
+        <field name="name">Contractor Workers: portal manager, their company's workers</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('contractor_company_id.worker_ids.login_user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_portal_manager" model="ir.rule">
+        <field name="name">Contractor Documents: portal manager, their company's documents</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('contractor_company_id.worker_ids.login_user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

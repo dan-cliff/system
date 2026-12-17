@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Starting options; admins rename, add and archive them in Configuration. -->
+    <data noupdate="1">
+        <record id="service_general" model="contractor.service">
+            <field name="name">General Maintenance</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="service_electrical" model="contractor.service">
+            <field name="name">Electrical</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="service_plumbing" model="contractor.service">
+            <field name="name">Plumbing</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="service_building" model="contractor.service">
+            <field name="name">Building and Construction</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="service_asbestos" model="contractor.service">
+            <field name="name">Asbestos Removal</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="service_cleaning" model="contractor.service">
+            <field name="name">Cleaning</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="service_consulting" model="contractor.service">
+            <field name="name">Consulting</field>
+            <field name="sequence">70</field>
+        </record>
+
+        <record id="role_labourer" model="contractor.worker.role">
+            <field name="name">Labourer</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="role_tradesperson" model="contractor.worker.role">
+            <field name="name">Tradesperson</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="role_supervisor" model="contractor.worker.role">
+            <field name="name">Supervisor</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="role_apprentice" model="contractor.worker.role">
+            <field name="name">Apprentice</field>
+            <field name="sequence">40</field>
+        </record>
+
+        <record id="document_type_public_liability" model="contractor.document.type">
+            <field name="name">Public Liability Insurance</field>
+            <field name="sequence">10</field>
+            <field name="all_companies" eval="True"/>
+            <field name="validity_months">12</field>
+            <field name="reference_label">Policy Number</field>
+            <field name="description">&lt;p&gt;A current certificate of currency showing the insurer, policy number, cover amount and expiry date.&lt;/p&gt;</field>
+        </record>
+        <record id="document_type_workers_comp" model="contractor.document.type">
+            <field name="name">Workers Compensation Insurance</field>
+            <field name="sequence">20</field>
+            <field name="all_companies" eval="True"/>
+            <field name="validity_months">12</field>
+            <field name="reference_label">Policy Number</field>
+        </record>
+        <record id="document_type_swms" model="contractor.document.type">
+            <field name="name">Safe Work Method Statement (SWMS)</field>
+            <field name="sequence">30</field>
+            <field name="requires_expiry" eval="False"/>
+            <field name="service_ids" eval="[(4, ref('service_electrical')), (4, ref('service_plumbing')), (4, ref('service_building')), (4, ref('service_asbestos'))]"/>
+        </record>
+        <record id="document_type_electrical_licence" model="contractor.document.type">
+            <field name="name">Electrical Contractor Licence</field>
+            <field name="sequence">40</field>
+            <field name="reference_label">Licence Number</field>
+            <field name="service_ids" eval="[(4, ref('service_electrical'))]"/>
+        </record>
+        <record id="document_type_plumbing_licence" model="contractor.document.type">
+            <field name="name">Plumbing Licence</field>
+            <field name="sequence">50</field>
+            <field name="reference_label">Licence Number</field>
+            <field name="service_ids" eval="[(4, ref('service_plumbing'))]"/>
+        </record>
+        <record id="document_type_asbestos_licence" model="contractor.document.type">
+            <field name="name">Asbestos Removal Licence</field>
+            <field name="sequence">60</field>
+            <field name="reference_label">Licence Number</field>
+            <field name="service_ids" eval="[(4, ref('service_asbestos'))]"/>
+        </record>
+        <record id="document_type_professional_indemnity" model="contractor.document.type">
+            <field name="name">Professional Indemnity Insurance</field>
+            <field name="sequence">70</field>
+            <field name="validity_months">12</field>
+            <field name="reference_label">Policy Number</field>
+            <field name="service_ids" eval="[(4, ref('service_consulting'))]"/>
+        </record>
+    </data>
+
+    <record id="ir_cron_contractor_document_expiry" model="ir.cron">
+        <field name="name">Contractor Management: Check Document Expiry</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_expiry()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contractor_worker_view_form" model="ir.ui.view">
+        <field name="name">contractor.worker.form</field>
+        <field name="model">contractor.worker</field>
+        <field name="arch" type="xml">
+            <form string="Contractor Worker">
+                <header>
+                    <button name="action_grant_portal_access" type="object" string="Grant Portal Access"
+                            invisible="not id or portal_access"
+                            help="Give the worker a portal login and email them an invitation."/>
+                    <button name="action_revoke_portal_access" type="object" string="Revoke Portal Access"
+                            invisible="not portal_access"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Sam Taylor"/></h1>
+                    </div>
+                    <group>
+                        <group name="work">
+                            <field name="contractor_company_id" options="{'no_create': True}"/>
+                            <field name="role_id" options="{'no_create': True}"/>
+                            <field name="function" string="Job Title"/>
+                            <field name="start_date" options="{'numeric': True}"/>
+                            <field name="company_state"/>
+                            <field name="company_compliant"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="contact">
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="emergency_contact_name"/>
+                            <field name="emergency_contact_phone" widget="phone"/>
+                            <field name="portal_access"/>
+                            <field name="is_contractor_manager"/>
+                            <field name="login_user_id" invisible="not login_user_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Notes" name="notes">
+                            <field name="comment"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="contractor_worker_view_list" model="ir.ui.view">
+        <field name="name">contractor.worker.list</field>
+        <field name="model">contractor.worker</field>
+        <field name="arch" type="xml">
+            <list string="Contractor Workers">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="contractor_company_id"/>
+                <field name="role_id" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="start_date" options="{'numeric': True}" optional="hide"/>
+                <field name="company_compliant" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="contractor_worker_view_kanban" model="ir.ui.view">
+        <field name="name">contractor.worker.kanban</field>
+        <field name="model">contractor.worker</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside>
+                            <field name="avatar_128" widget="image" options="{'img_class': 'object-fit-cover'}"/>
+                        </aside>
+                        <main class="ms-2">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <field name="contractor_company_id"/>
+                            <field name="role_id" class="text-muted"/>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="contractor_worker_view_search" model="ir.ui.view">
+        <field name="name">contractor.worker.search</field>
+        <field name="model">contractor.worker</field>
+        <field name="arch" type="xml">
+            <search string="Contractor Workers">
+                <field name="name"/>
+                <field name="contractor_company_id"/>
+                <field name="role_id"/>
+                <field name="email"/>
+                <filter name="company_not_compliant" string="Company Not Compliant"
+                        domain="[('contractor_company_id.is_compliant', '=', False)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="groupby_contractor_company" string="Contractor Company"
+                            context="{'group_by': 'contractor_company_id'}"/>
+                    <filter name="groupby_role" string="Role / Trade" context="{'group_by': 'role_id'}"/>
+                    <filter name="groupby_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_contractor_worker" model="ir.actions.act_window">
+        <field name="name">Contractor Workers</field>
+        <field name="res_model">contractor.worker</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="contractor_worker_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a contractor worker</p>
+            <p>Workers belong to a contractor company.</p>
+        </field>
+    </record>
+</odoo>

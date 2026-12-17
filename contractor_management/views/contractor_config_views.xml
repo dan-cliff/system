@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Services -->
+    <record id="contractor_service_view_list" model="ir.ui.view">
+        <field name="name">contractor.service.list</field>
+        <field name="model">contractor.service</field>
+        <field name="arch" type="xml">
+            <list string="Services">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="document_type_ids" widget="many2many_tags" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="contractor_service_view_form" model="ir.ui.view">
+        <field name="name">contractor.service.form</field>
+        <field name="model">contractor.service</field>
+        <field name="arch" type="xml">
+            <form string="Service">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="name"/>
+                        <field name="document_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="description"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_contractor_service" model="ir.actions.act_window">
+        <field name="name">Services</field>
+        <field name="res_model">contractor.service</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Worker roles -->
+    <record id="contractor_worker_role_view_list" model="ir.ui.view">
+        <field name="name">contractor.worker.role.list</field>
+        <field name="model">contractor.worker.role</field>
+        <field name="arch" type="xml">
+            <list string="Roles / Trades" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_contractor_worker_role" model="ir.actions.act_window">
+        <field name="name">Roles / Trades</field>
+        <field name="res_model">contractor.worker.role</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Document types -->
+    <record id="contractor_document_type_view_list" model="ir.ui.view">
+        <field name="name">contractor.document.type.list</field>
+        <field name="model">contractor.document.type</field>
+        <field name="arch" type="xml">
+            <list string="Document Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="all_companies"/>
+                <field name="service_ids" widget="many2many_tags"/>
+                <field name="requires_expiry" optional="show"/>
+                <field name="validity_months" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="contractor_document_type_view_form" model="ir.ui.view">
+        <field name="name">contractor.document.type.form</field>
+        <field name="model">contractor.document.type</field>
+        <field name="arch" type="xml">
+            <form string="Document Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Public Liability Insurance"/></h1>
+                    </div>
+                    <group>
+                        <group string="Required From" name="required_from">
+                            <field name="all_companies"/>
+                            <field name="service_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   invisible="all_companies"/>
+                            <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group string="Details" name="details">
+                            <field name="reference_label" placeholder="e.g. Policy Number"/>
+                            <field name="requires_expiry"/>
+                            <field name="validity_months" invisible="not requires_expiry"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="What to Provide" name="description">
+                        <field name="description" nolabel="1" colspan="2"
+                               placeholder="Explain what the contractor must provide..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_contractor_document_type" model="ir.actions.act_window">
+        <field name="name">Document Types</field>
+        <field name="res_model">contractor.document.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a document type</p>
+            <p>Each type is required from every company that provides one of its services (or from all companies), and assigned to them automatically.</p>
+        </field>
+    </record>
+</odoo>
