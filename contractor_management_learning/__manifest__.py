@@ -1,6 +1,6 @@
 {
     'name': 'Contractor Management - Learning',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Services/Contractors',
     'summary': 'Train contractor workers through Learning: Training Packages and courses',
     'description': """
@@ -15,7 +15,8 @@
           Services, or to workers with chosen Roles / Trades (Contractor
           Workers tab of the package). Workers are enrolled, and withdrawn
           from packages that no longer apply (unless already completed), as
-          packages, companies and workers change.
+          packages, companies and workers change. The packages of a Role /
+          Trade can also be picked on the Role / Trade itself.
         - Manual enrolment: "Enrol in Training Package" on the worker, and
           "Assign Training" for a single course (licence, qualification,
           induction, ...).
@@ -36,6 +37,7 @@
         'security/ir.model.access.csv',
         'views/contractor_worker_views.xml',
         'views/lms_course_group_views.xml',
+        'views/contractor_worker_role_views.xml',
         'views/portal_templates.xml',
     ],
     'installable': True,
