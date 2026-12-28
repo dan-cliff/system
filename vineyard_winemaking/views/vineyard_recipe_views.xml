@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_recipe_line_view_form" model="ir.ui.view">
+        <field name="name">vineyard.recipe.line.form</field>
+        <field name="model">vineyard.recipe.line</field>
+        <field name="arch" type="xml">
+            <form string="Ingredient">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="kind" widget="radio" options="{'horizontal': true}"/>
+                            <field name="variety_id" invisible="kind != 'wine'" options="{'no_create': True}"/>
+                            <field name="product_id" invisible="kind == 'wine'"/>
+                            <field name="name" placeholder="e.g. Aged tawny base, grape spirit, orange peel"/>
+                        </group>
+                        <group>
+                            <label for="quantity"/>
+                            <div class="o_row">
+                                <field name="quantity" class="oe_inline"/>
+                                <field name="uom_id" class="oe_inline ms-1" options="{'no_create': True}" groups="uom.group_uom"/>
+                                <field name="uom_id" class="oe_inline ms-1" readonly="1" force_save="1" options="{'no_open': True}" groups="!uom.group_uom"/>
+                            </div>
+                            <field name="alcohol" invisible="not litres and kind == 'ingredient'"/>
+                            <field name="litres" invisible="1"/>
+                            <field name="steep_days" invisible="kind != 'ingredient'"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="e.g. Lightly toasted, in a muslin bag"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_recipe_step_view_form" model="ir.ui.view">
+        <field name="name">vineyard.recipe.step.form</field>
+        <field name="model">vineyard.recipe.step</field>
+        <field name="arch" type="xml">
+            <form string="Step">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. Infuse the botanicals"/>
+                            <field name="days"/>
+                            <field name="temperature"/>
+                        </group>
+                        <group groups="mrp.group_mrp_user">
+                            <field name="workcenter_id"/>
+                            <field name="minutes" invisible="not workcenter_id"/>
+                        </group>
+                    </group>
+                    <field name="instructions" placeholder="What to do, and how to tell it is done"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_recipe_view_form" model="ir.ui.view">
+        <field name="name">vineyard.recipe.form</field>
+        <field name="model">vineyard.recipe</field>
+        <field name="arch" type="xml">
+            <form string="Recipe">
+                <header>
+                    <button name="action_make" type="object" string="Make This Wine" class="btn-primary" invisible="not id or not active"/>
+                    <button name="%(action_report_vineyard_recipe)d" type="action" string="Print Recipe" invisible="not id"/>
+                    <button name="action_new_version" type="object" string="New Version" invisible="not id or not active"
+                            confirm="Start a new version to change? This one is archived as it is, for the batches made from it."/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_batches" type="object" class="oe_stat_button" icon="fa-flask" invisible="not id">
+                            <field name="batch_count" widget="statinfo" string="Batches"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Orange and Spice Infused Shiraz"/></h1>
+                    </div>
+                    <group>
+                        <group name="recipe_main">
+                            <field name="style_id" options="{'no_create': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <field name="version"/>
+                            <field name="previous_id" invisible="not previous_id"/>
+                        </group>
+                        <group name="recipe_result" string="Result">
+                            <field name="volume"/>
+                            <field name="alcohol"/>
+                            <field name="total_days"/>
+                            <field name="target_alcohol"/>
+                            <field name="target_sugar"/>
+                            <field name="target_ph"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ingredients" name="ingredients">
+                            <field name="line_ids">
+                                <list string="Ingredients">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="kind"/>
+                                    <field name="name"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="percentage" optional="show"/>
+                                    <field name="alcohol" optional="show"/>
+                                    <field name="steep_days" optional="show"/>
+                                    <field name="notes" optional="show"/>
+                                    <field name="litres" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Method" name="method">
+                            <field name="step_ids">
+                                <list string="Method">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="instructions"/>
+                                    <field name="days"/>
+                                    <field name="temperature" optional="show"/>
+                                    <field name="workcenter_id" optional="hide" groups="mrp.group_mrp_user"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="What should this wine taste like?"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_recipe_view_list" model="ir.ui.view">
+        <field name="name">vineyard.recipe.list</field>
+        <field name="model">vineyard.recipe</field>
+        <field name="arch" type="xml">
+            <list string="Recipe Book">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="version"/>
+                <field name="style_id" optional="show"/>
+                <field name="alcohol" optional="show"/>
+                <field name="total_days" optional="show"/>
+                <field name="batch_count" string="Batches" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_recipe_view_kanban" model="ir.ui.view">
+        <field name="name">vineyard.recipe.kanban</field>
+        <field name="model">vineyard.recipe</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card" class="flex-row gap-2">
+                        <aside>
+                            <field name="image_128" widget="image" options="{'size': [72, 72], 'img_class': 'rounded object-fit-cover'}"/>
+                        </aside>
+                        <main>
+                            <field name="display_name" class="fw-bold"/>
+                            <field name="style_id" class="text-muted"/>
+                            <div class="small">
+                                <field name="alcohol"/>% alcohol, <field name="total_days"/> days
+                            </div>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="vineyard_recipe_view_search" model="ir.ui.view">
+        <field name="name">vineyard.recipe.search</field>
+        <field name="model">vineyard.recipe</field>
+        <field name="arch" type="xml">
+            <search string="Recipe Book">
+                <field name="name"/>
+                <field name="style_id"/>
+                <field name="line_ids" string="Ingredient" filter_domain="[('line_ids.name', 'ilike', self)]"/>
+                <field name="user_id"/>
+                <filter name="mine" string="My Recipes" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'style_id'}"/>
+                    <filter name="group_user" string="Winemaker" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_recipe" model="ir.actions.act_window">
+        <field name="name">Recipe Book</field>
+        <field name="res_model">vineyard.recipe</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="vineyard_recipe_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write your first recipe</p>
+            <p>Blends, infused wines and ports: list the base wines, spirits and ingredients, then the steps. Making a batch scales the recipe to the volume you want.</p>
+        </field>
+    </record>
+
+</odoo>

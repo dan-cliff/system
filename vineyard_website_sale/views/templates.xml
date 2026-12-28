@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Shown before checkout when there is wine in the cart. -->
+    <template id="age_check" name="Wine Age Check">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <div class="container py-5" style="max-width: 640px;">
+                    <h1 class="h2">Are you 18 or over?</h1>
+                    <p>There is wine in your cart. We can only sell and deliver alcohol to people aged 18 or over.</p>
+                    <form action="/shop/age/confirm" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="form-check my-4">
+                            <input type="checkbox" class="form-check-input" name="over_18" id="over_18" value="1" required="required"/>
+                            <label class="form-check-label" for="over_18">
+                                I am 18 or over, and so is whoever will receive this order
+                            </label>
+                        </div>
+                        <p t-if="error" class="text-danger" role="alert">Tick the box to continue.</p>
+                        <button type="submit" class="btn btn-primary">Continue to Checkout</button>
+                        <a href="/shop/cart" class="btn btn-link">Back to Cart</a>
+                    </form>
+                    <p t-if="licence" class="text-muted small mt-4">Liquor licence number: <span t-out="licence"/></p>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

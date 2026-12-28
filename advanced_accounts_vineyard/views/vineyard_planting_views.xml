@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_planting_view_form" model="ir.ui.view">
+        <field name="name">vineyard.planting.inherit.vineyard</field>
+        <field name="model">vineyard.planting</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_planting_view_form"/>
+        <field name="arch" type="xml">
+            <field name="supplier_id" position="before">
+                <field name="adv_supplier_id" invisible="effect == 'remove'" options="{'no_quick_create': True}"/>
+            </field>
+            <field name="supplier_id" position="attributes">
+                <attribute name="invisible">effect == 'remove' or adv_supplier_id or not supplier_id</attribute>
+            </field>
+        </field>
+    </record>
+    <record id="vineyard_planting_view_list" model="ir.ui.view">
+        <field name="name">vineyard.planting.inherit.vineyard</field>
+        <field name="model">vineyard.planting</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_planting_view_list"/>
+        <field name="arch" type="xml">
+            <field name="supplier_id" position="before">
+                <field name="adv_supplier_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="vineyard_planting_view_search" model="ir.ui.view">
+        <field name="name">vineyard.planting.inherit.vineyard</field>
+        <field name="model">vineyard.planting</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_planting_view_search"/>
+        <field name="arch" type="xml">
+            <field name="supplier_id" position="after">
+                <field name="adv_supplier_id"/>
+            </field>
+            <filter name="group_type" position="after">
+                <filter name="group_adv_supplier" string="Nursery" context="{'group_by': 'adv_supplier_id'}"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

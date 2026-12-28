@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_advanced_action_form_vineyard" model="ir.ui.view">
+        <field name="name">advanced.action.inherit.vineyard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='source_checklist_id']" position="after">
+                <field name="vineyard_inspection_id" invisible="source_app != 'vineyard' or vineyard_observation_id"
+                       required="source_app == 'vineyard' and not vineyard_observation_id" options="{'no_create': True}"/>
+                <field name="vineyard_observation_id" invisible="source_app != 'vineyard' or vineyard_inspection_id"
+                       required="source_app == 'vineyard' and not vineyard_inspection_id" options="{'no_create': True}"/>
+                <field name="vineyard_block_id" invisible="not vineyard_block_id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_advanced_action_search_vineyard" model="ir.ui.view">
+        <field name="name">advanced.action.inherit.vineyard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='checklist_template_id']" position="after">
+                <field name="vineyard_block_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='app_checklists']" position="after">
+                <filter name="app_vineyard" string="Vineyard" domain="[('source_app', '=', 'vineyard')]"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_advanced_action_list_vineyard" model="ir.ui.view">
+        <field name="name">advanced.action.inherit.vineyard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="vineyard_block_id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='source_app']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vineyard › Field Work › Actions: filtered to Vineyard, filter removable. -->
+    <record id="action_advanced_action_vineyard" model="ir.actions.act_window">
+        <field name="name">Actions</field>
+        <field name="res_model">advanced.action</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_advanced_action_list_vineyard')}),
+            (0, 0, {'view_mode': 'kanban'}),
+            (0, 0, {'view_mode': 'form'}),
+            (0, 0, {'view_mode': 'activity'})]"/>
+        <field name="context">{'search_default_app_vineyard': 1, 'search_default_open': 1, 'default_source_app': 'vineyard'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vineyard actions yet</p>
+            <p>Raise actions from an inspection or observation to follow it up. Remove the Vineyard filter to see actions from every app.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_vineyard_actions" name="Actions" parent="vineyard_management.menu_vineyard_field"
+              action="action_advanced_action_vineyard" sequence="40"/>
+</odoo>

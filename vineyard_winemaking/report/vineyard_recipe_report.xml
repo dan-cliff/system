@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_vineyard_recipe" model="ir.actions.report">
+        <field name="name">Recipe Card</field>
+        <field name="model">vineyard.recipe</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">vineyard_winemaking.report_vineyard_recipe</field>
+        <field name="report_file">vineyard_winemaking.report_vineyard_recipe</field>
+        <field name="print_report_name">'Recipe - %s' % object.display_name</field>
+        <field name="binding_model_id" ref="model_vineyard_recipe"/>
+    </record>
+
+    <template id="report_vineyard_recipe">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="recipe">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 t-field="recipe.display_name"/>
+                        <p t-if="recipe.style_id" class="text-muted" t-field="recipe.style_id"/>
+                        <div t-field="recipe.description"/>
+                        <p>
+                            Makes <strong><span t-field="recipe.volume"/> L</strong>
+                            at about <strong><span t-field="recipe.alcohol"/>%</strong> alcohol<t t-if="recipe.total_days">
+                            in <strong><span t-field="recipe.total_days"/> days</strong></t>.
+                        </p>
+                        <h4 class="mt-4">Ingredients</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Ingredient</th>
+                                    <th class="text-end">Quantity</th>
+                                    <th class="text-end">% of Volume</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="recipe.line_ids" t-as="line">
+                                    <td><span t-field="line.name"/></td>
+                                    <td class="text-end"><span t-field="line.quantity"/> <span t-field="line.uom_id"/></td>
+                                    <td class="text-end"><t t-if="line.litres"><span t-field="line.percentage"/>%</t></td>
+                                    <td>
+                                        <t t-if="line.steep_days">Infuse for <span t-field="line.steep_days"/> days. </t>
+                                        <span t-field="line.notes"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h4 class="mt-4" t-if="recipe.step_ids">Method</h4>
+                        <ol>
+                            <li t-foreach="recipe.step_ids" t-as="step" class="mb-2">
+                                <strong t-field="step.name"/>
+                                <t t-if="step.days"> (<span t-field="step.days"/> days<t t-if="step.temperature">
+                                    at <span t-field="step.temperature"/> °C</t>)</t>
+                                <div t-field="step.instructions"/>
+                            </li>
+                        </ol>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
