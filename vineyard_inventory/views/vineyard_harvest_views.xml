@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_harvest_view_form" model="ir.ui.view">
+        <field name="name">vineyard.harvest.inherit.vineyard</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_harvest_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_cancel" position="before">
+                <field name="to_receive" invisible="1"/>
+                <button name="action_receive" type="object" string="Receive into Stock" class="btn-primary"
+                        invisible="not to_receive" groups="vineyard_management.group_harvest_complete"/>
+            </button>
+            <div name="button_box" position="inside">
+                <button name="action_open_lots" type="object" class="oe_stat_button" icon="fa-cubes"
+                        invisible="not received_count" groups="stock.group_stock_user">
+                    <field name="received_count" widget="statinfo" string="Grape Lots"/>
+                </button>
+            </div>
+        </field>
+    </record>
+    <record id="vineyard_harvest_pick_view_list" model="ir.ui.view">
+        <field name="name">vineyard.harvest.pick.inherit.vineyard</field>
+        <field name="model">vineyard.harvest.pick</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_harvest_pick_view_list"/>
+        <field name="arch" type="xml">
+            <field name="grade_id" position="after">
+                <field name="in_stock" optional="show"/>
+                <field name="stock_quantity" optional="hide"/>
+            </field>
+        </field>
+    </record>
+    <record id="vineyard_harvest_pick_view_form" model="ir.ui.view">
+        <field name="name">vineyard.harvest.pick.inherit.vineyard</field>
+        <field name="model">vineyard.harvest.pick</field>
+        <field name="inherit_id" ref="vineyard_management.vineyard_harvest_pick_view_form"/>
+        <field name="arch" type="xml">
+            <group name="pick_quality" position="inside">
+                <field name="lot_id" invisible="not lot_id" options="{'no_open': True}"/>
+                <field name="stock_quantity" invisible="not in_stock"/>
+            </group>
+        </field>
+    </record>
+</odoo>
