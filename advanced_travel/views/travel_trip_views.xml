@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="travel_trip_view_list" model="ir.ui.view">
+        <field name="name">travel.trip.list</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <list string="Trips" sample="1" decoration-muted="state == 'cancelled'">
+                <header>
+                    <button name="action_submit" type="object" string="Submit"/>
+                    <button name="action_approve" type="object" string="Approve"/>
+                </header>
+                <field name="id" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="name"/>
+                <field name="traveller_ids" widget="many2many_tags"/>
+                <field name="destination"/>
+                <field name="date_from" options="{'numeric': True}"/>
+                <field name="date_to" options="{'numeric': True}"/>
+                <field name="purpose_id" optional="show"/>
+                <field name="trip_type" optional="show"/>
+                <field name="requester_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="estimated_cost" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'"
+                       decoration-success="state == 'approved'" decoration-danger="state == 'refused'"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_booking_view_list" model="ir.ui.view">
+        <field name="name">travel.booking.list</field>
+        <field name="model">travel.booking</field>
+        <field name="arch" type="xml">
+            <list string="Bookings">
+                <field name="id" optional="show"/>
+                <field name="booking_type"/>
+                <field name="origin" optional="show"/>
+                <field name="destination"/>
+                <field name="country_id" optional="show"/>
+                <field name="date_from" options="{'numeric': True}"/>
+                <field name="date_to" options="{'numeric': True}"/>
+                <field name="cabin_class_id" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="estimated_cost" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_booking_view_form" model="ir.ui.view">
+        <field name="name">travel.booking.form</field>
+        <field name="model">travel.booking</field>
+        <field name="arch" type="xml">
+            <form string="Booking">
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="booking_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="origin" invisible="booking_type != 'flight'" required="booking_type == 'flight'"
+                                   placeholder="e.g. Melbourne"/>
+                            <field name="origin_country_id" invisible="booking_type != 'flight'"
+                                   placeholder="Home country" options="{'no_create': True}"/>
+                            <field name="destination" placeholder="e.g. Sydney"/>
+                            <field name="country_id" options="{'no_create': True}"/>
+                            <field name="cabin_class_id" invisible="booking_type != 'flight'"
+                                   required="booking_type == 'flight'" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <label for="date_from" string="Departure" invisible="booking_type != 'flight'"/>
+                            <label for="date_from" string="Check-in" invisible="booking_type != 'hotel'"/>
+                            <label for="date_from" string="Pick-up" invisible="booking_type != 'car'"/>
+                            <field name="date_from" nolabel="1" options="{'numeric': True}"/>
+                            <label for="date_to" string="Return Flight" invisible="booking_type != 'flight'"/>
+                            <label for="date_to" string="Check-out" invisible="booking_type != 'hotel'"/>
+                            <label for="date_to" string="Drop-off" invisible="booking_type != 'car'"/>
+                            <field name="date_to" nolabel="1" options="{'numeric': True}"
+                                   required="booking_type != 'flight'"/>
+                            <field name="estimated_cost"/>
+                            <field name="note" placeholder="e.g. morning flight, twin room"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="travel_trip_view_form" model="ir.ui.view">
+        <field name="name">travel.trip.form</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <form string="Trip">
+                <field name="can_approve" invisible="1"/>
+                <field name="can_manage" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary"
+                            invisible="state not in ('draft', 'refused') or not can_manage"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="not can_approve"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="not can_approve"/>
+                    <button name="action_change" type="object" string="Change Trip"
+                            confirm="The trip goes back to draft and has to be submitted and approved again."
+                            invisible="state not in ('submitted', 'approved', 'cancelled') or not can_manage"/>
+                    <button name="action_cancel" type="object" string="Cancel Trip" confirm="Cancel this trip?"
+                            invisible="not id or state == 'cancelled' or not can_manage"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="state != 'refused' or not refused_reason">
+                    <strong>Refused:</strong> <field name="refused_reason" class="d-inline"/>
+                </div>
+                <div class="alert alert-info mb-0" role="status" invisible="not policy_preview">
+                    <strong>Approval needed:</strong> <field name="policy_preview" class="d-inline"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <div class="oe_title">
+                        <span class="text-muted" invisible="not id"><field name="reference" readonly="1"/></span>
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Supplier visit in Sydney" readonly="state not in ('draft', 'refused')"/></h1>
+                    </div>
+                    <group>
+                        <group name="who">
+                            <field name="traveller_ids" widget="many2many_tags_avatar" options="{'no_create': True}" readonly="state not in ('draft', 'refused')"/>
+                            <field name="purpose_id" options="{'no_create': True}" readonly="state not in ('draft', 'refused')"/>
+                            <field name="requester_id" widget="many2one_avatar_user" readonly="state not in ('draft', 'refused')"/>
+                            <field name="involved_user_ids" widget="many2many_tags_avatar" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state not in ('draft', 'refused')"/>
+                        </group>
+                        <group name="where">
+                            <field name="destination" placeholder="e.g. Sydney" readonly="state not in ('draft', 'refused')"/>
+                            <field name="country_id" options="{'no_create': True}" readonly="state not in ('draft', 'refused')"/>
+                            <field name="date_from" options="{'numeric': True}" readonly="state not in ('draft', 'refused')"/>
+                            <field name="date_to" options="{'numeric': True}" readonly="state not in ('draft', 'refused')"/>
+                            <field name="trip_type"/>
+                            <field name="estimated_cost"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bookings" name="bookings">
+                            <field name="booking_ids" readonly="state not in ('draft', 'refused')"
+                                   context="{'default_destination': destination, 'default_country_id': country_id, 'default_date_from': date_from, 'default_date_to': date_to}"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Anything the approver or the booking desk should know..."/>
+                        </page>
+                        <page string="Approval" name="approval" invisible="not policy_note">
+                            <field name="approval_ids">
+                                <list string="Approvals">
+                                    <field name="id" optional="show"/>
+                                    <field name="route"/>
+                                    <field name="state" widget="badge" decoration-warning="state == 'pending'"
+                                           decoration-success="state == 'approved'" decoration-danger="state == 'refused'"/>
+                                    <field name="decided_by_id" widget="many2one_avatar_user"/>
+                                    <field name="decided_date" options="{'numeric': True}"/>
+                                </list>
+                                <form string="Approval">
+                                    <sheet>
+                                        <group>
+                                            <field name="route"/>
+                                            <field name="state"/>
+                                            <field name="decided_by_id"/>
+                                            <field name="decided_date" options="{'numeric': True}"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                            <group>
+                                <field name="policy_note"/>
+                                <field name="submitted_date" options="{'numeric': True}"/>
+                                <field name="approved_date" options="{'numeric': True}"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="travel_trip_view_kanban" model="ir.ui.view">
+        <field name="name">travel.trip.kanban</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" sample="1">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="estimated_cost" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted">
+                            <field name="destination"/>
+                            <span><field name="date_from" options="{'numeric': True}"/> to <field name="date_to" options="{'numeric': True}"/></span>
+                        </div>
+                        <field name="traveller_ids" widget="many2many_tags"/>
+                        <footer>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="state" widget="label_selection" class="ms-auto"
+                                   options="{'classes': {'draft': 'info', 'submitted': 'warning', 'approved': 'success', 'refused': 'danger', 'cancelled': 'default'}}"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="travel_trip_view_calendar" model="ir.ui.view">
+        <field name="name">travel.trip.calendar</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <calendar string="Trips" date_start="date_from" date_stop="date_to" color="state" mode="month" quick_create="0">
+                <field name="traveller_ids"/>
+                <field name="destination"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="travel_trip_view_pivot" model="ir.ui.view">
+        <field name="name">travel.trip.pivot</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <pivot string="Trips Analysis" sample="1">
+                <field name="purpose_id" type="row"/>
+                <field name="date_from" interval="month" type="col"/>
+                <field name="estimated_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="travel_trip_view_graph" model="ir.ui.view">
+        <field name="name">travel.trip.graph</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <graph string="Trips Analysis" sample="1">
+                <field name="date_from" interval="month"/>
+                <field name="estimated_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="travel_trip_view_activity" model="ir.ui.view">
+        <field name="name">travel.trip.activity</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <activity string="Trips">
+                <templates>
+                    <div t-name="activity-box">
+                        <field name="name" class="o_text_block"/>
+                        <field name="destination" class="text-muted"/>
+                    </div>
+                </templates>
+            </activity>
+        </field>
+    </record>
+
+    <record id="travel_trip_view_search" model="ir.ui.view">
+        <field name="name">travel.trip.search</field>
+        <field name="model">travel.trip</field>
+        <field name="arch" type="xml">
+            <search string="Trips">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('reference', 'ilike', self)]"/>
+                <field name="traveller_ids"/>
+                <field name="destination"/>
+                <field name="requester_id"/>
+                <field name="purpose_id"/>
+                <filter name="my_trips" string="My Trips"
+                        domain="['|', '|', ('traveller_ids.user_id', '=', uid), ('requester_id', '=', uid), ('create_uid', '=', uid)]"/>
+                <filter name="travelling" string="I Am Travelling" domain="[('traveller_ids.user_id', '=', uid)]"/>
+                <filter name="my_approvals" string="Waiting for Me"
+                        domain="[('state', '=', 'submitted'), ('approval_ids', 'any', [('approver_id', '=', uid), ('state', '=', 'pending')])]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', 'in', ('draft', 'refused'))]"/>
+                <filter name="submitted" string="Awaiting Approval" domain="[('state', '=', 'submitted')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter name="international" string="International" domain="[('trip_type', '=', 'international')]"/>
+                <filter name="domestic" string="Domestic" domain="[('trip_type', '=', 'domestic')]"/>
+                <separator/>
+                <filter name="date_from" string="Travel Date" date="date_from"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_purpose" string="Purpose" context="{'group_by': 'purpose_id'}"/>
+                    <filter name="group_traveller" string="Traveller" context="{'group_by': 'traveller_ids'}"/>
+                    <filter name="group_type" string="Domestic / International" context="{'group_by': 'trip_type'}"/>
+                    <filter name="group_date" string="Travel Date" context="{'group_by': 'date_from:month'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_trip_my" model="ir.actions.act_window">
+        <field name="name">My Trips</field>
+        <field name="res_model">travel.trip</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+        <field name="search_view_id" ref="travel_trip_view_search"/>
+        <field name="context">{'search_default_my_trips': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Request a trip</p>
+            <p>Say who travels where and when, add the flights, hotels and cars, and submit it for approval.</p>
+        </field>
+    </record>
+
+    <record id="action_trip_to_approve" model="ir.actions.act_window">
+        <field name="name">Trips to Approve</field>
+        <field name="res_model">travel.trip</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+        <field name="search_view_id" ref="travel_trip_view_search"/>
+        <field name="context">{'search_default_submitted': 1}</field>
+        <field name="domain">['|', ('approval_ids.approver_id', '=', uid), ('state', '=', 'submitted')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to approve</p>
+            <p>Trips that need your approval wait here.</p>
+        </field>
+    </record>
+
+    <record id="action_trip_all" model="ir.actions.act_window">
+        <field name="name">Trips</field>
+        <field name="res_model">travel.trip</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+        <field name="search_view_id" ref="travel_trip_view_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No trips yet</p>
+            <p>Trips you can see show here.</p>
+        </field>
+    </record>
+
+    <record id="action_trip_analysis" model="ir.actions.act_window">
+        <field name="name">Trips Analysis</field>
+        <field name="res_model">travel.trip</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="search_view_id" ref="travel_trip_view_search"/>
+        <field name="context">{'search_default_date_from': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No trips yet</p>
+            <p>Trips you can see show here.</p>
+        </field>
+    </record>
+</odoo>
