@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_planting_view_form" model="ir.ui.view">
+        <field name="name">vineyard.planting.form</field>
+        <field name="model">vineyard.planting</field>
+        <field name="arch" type="xml">
+            <form string="Planting">
+                <header>
+                    <button name="action_done" type="object" string="Mark as Done" class="btn-primary" invisible="state != 'planned'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'planned'"/>
+                    <button name="action_reset" type="object" string="Reopen" invisible="state == 'planned'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,done"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="planting_main">
+                            <field name="type_id" options="{'no_create': True}" readonly="state != 'planned'"/>
+                            <field name="effect" invisible="1"/>
+                            <field name="block_id" options="{'no_create': True}" readonly="state != 'planned'"/>
+                            <field name="date" options="{'numeric': True}" readonly="state != 'planned'"/>
+                            <field name="quantity" readonly="state != 'planned'"/>
+                            <field name="rows" placeholder="e.g. 1 to 12"/>
+                            <field name="reason" invisible="effect != 'remove'" placeholder="e.g. Trunk disease"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="planting_vines" string="Vines">
+                            <field name="variety_id" options="{'no_create': True}"/>
+                            <field name="clone_id" options="{'no_create': True}"/>
+                            <field name="rootstock_id" options="{'no_create': True}"/>
+                            <field name="supplier_id" invisible="effect == 'remove'"/>
+                            <field name="supplier_batch" invisible="effect == 'remove'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_planting_view_list" model="ir.ui.view">
+        <field name="name">vineyard.planting.list</field>
+        <field name="model">vineyard.planting</field>
+        <field name="arch" type="xml">
+            <list string="Plantings" decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="date" options="{'numeric': True}"/>
+                <field name="type_id"/>
+                <field name="block_id"/>
+                <field name="quantity"/>
+                <field name="variety_id" optional="show"/>
+                <field name="rootstock_id" optional="hide"/>
+                <field name="supplier_id" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state == 'in_progress'" decoration-success="state in ('done', 'planted', 'producing')"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_planting_view_search" model="ir.ui.view">
+        <field name="name">vineyard.planting.search</field>
+        <field name="model">vineyard.planting</field>
+        <field name="arch" type="xml">
+            <search string="Plantings">
+                <field name="name"/>
+                <field name="block_id"/>
+                <field name="vineyard_id"/>
+                <field name="user_id"/>
+                <field name="supplier_id"/>
+                <filter name="mine" string="My Plantings" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="planned" string="Planned" domain="[('state', '=', 'planned')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vineyard" string="Vineyard" context="{'group_by': 'vineyard_id'}"/>
+                    <filter name="group_block" string="Block" context="{'group_by': 'block_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'type_id'}"/>
+                    <filter name="group_variety" string="Variety" context="{'group_by': 'variety_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_planting" model="ir.actions.act_window">
+        <field name="name">Plantings</field>
+        <field name="res_model">vineyard.planting</field>
+        <field name="view_mode">list,form,calendar,pivot,activity</field>
+        <field name="search_view_id" ref="vineyard_planting_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record your first planting</p>
+            <p>Plan and record new vines, replants and losses. The number of vines in each block is worked out from them.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_planting_view_calendar" model="ir.ui.view">
+        <field name="name">vineyard.planting.calendar</field>
+        <field name="model">vineyard.planting</field>
+        <field name="arch" type="xml">
+            <calendar string="Plantings" date_start="date" color="block_id" mode="month">
+                <field name="block_id"/>
+                <field name="quantity"/>
+            </calendar>
+        </field>
+    </record>
+</odoo>

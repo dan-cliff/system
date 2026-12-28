@@ -1,0 +1,899 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Option lists under Vineyard › Configuration (CLAUDE.md > Choice fields). -->
+    <record id="vineyard_region_view_list" model="ir.ui.view">
+        <field name="name">vineyard.region.list</field>
+        <field name="model">vineyard.region</field>
+        <field name="arch" type="xml">
+            <list string="Wine Regions">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_region_view_form" model="ir.ui.view">
+        <field name="name">vineyard.region.form</field>
+        <field name="model">vineyard.region</field>
+        <field name="arch" type="xml">
+            <form string="Wine Region">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Yarra Valley"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_region_view_search" model="ir.ui.view">
+        <field name="name">vineyard.region.search</field>
+        <field name="model">vineyard.region</field>
+        <field name="arch" type="xml">
+            <search string="Wine Regions">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_region" model="ir.actions.act_window">
+        <field name="name">Wine Regions</field>
+        <field name="res_model">vineyard.region</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Wine Regions added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_grape_colour_view_list" model="ir.ui.view">
+        <field name="name">vineyard.grape.colour.list</field>
+        <field name="model">vineyard.grape.colour</field>
+        <field name="arch" type="xml">
+            <list string="Grape Colours">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_grape_colour_view_form" model="ir.ui.view">
+        <field name="name">vineyard.grape.colour.form</field>
+        <field name="model">vineyard.grape.colour</field>
+        <field name="arch" type="xml">
+            <form string="Grape Colour">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Red"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_grape_colour_view_search" model="ir.ui.view">
+        <field name="name">vineyard.grape.colour.search</field>
+        <field name="model">vineyard.grape.colour</field>
+        <field name="arch" type="xml">
+            <search string="Grape Colours">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_grape_colour" model="ir.actions.act_window">
+        <field name="name">Grape Colours</field>
+        <field name="res_model">vineyard.grape.colour</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Grape Colours added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_variety_view_list" model="ir.ui.view">
+        <field name="name">vineyard.variety.list</field>
+        <field name="model">vineyard.variety</field>
+        <field name="arch" type="xml">
+            <list string="Grape Varieties">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="colour_id" options="{'no_create': True}" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_variety_view_form" model="ir.ui.view">
+        <field name="name">vineyard.variety.form</field>
+        <field name="model">vineyard.variety</field>
+        <field name="arch" type="xml">
+            <form string="Grape Variety">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Shiraz"/></h1>
+                    </div>
+                    <group>
+                        <field name="colour_id" options="{'no_create': True}"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_variety_view_search" model="ir.ui.view">
+        <field name="name">vineyard.variety.search</field>
+        <field name="model">vineyard.variety</field>
+        <field name="arch" type="xml">
+            <search string="Grape Varieties">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_variety" model="ir.actions.act_window">
+        <field name="name">Grape Varieties</field>
+        <field name="res_model">vineyard.variety</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Grape Varieties added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_clone_view_list" model="ir.ui.view">
+        <field name="name">vineyard.clone.list</field>
+        <field name="model">vineyard.clone</field>
+        <field name="arch" type="xml">
+            <list string="Clones">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="variety_id" options="{'no_create': True}" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_clone_view_form" model="ir.ui.view">
+        <field name="name">vineyard.clone.form</field>
+        <field name="model">vineyard.clone</field>
+        <field name="arch" type="xml">
+            <form string="Clone">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. PT23"/></h1>
+                    </div>
+                    <group>
+                        <field name="variety_id" options="{'no_create': True}"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_clone_view_search" model="ir.ui.view">
+        <field name="name">vineyard.clone.search</field>
+        <field name="model">vineyard.clone</field>
+        <field name="arch" type="xml">
+            <search string="Clones">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_clone" model="ir.actions.act_window">
+        <field name="name">Clones</field>
+        <field name="res_model">vineyard.clone</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Clones added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_rootstock_view_list" model="ir.ui.view">
+        <field name="name">vineyard.rootstock.list</field>
+        <field name="model">vineyard.rootstock</field>
+        <field name="arch" type="xml">
+            <list string="Rootstocks">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_rootstock_view_form" model="ir.ui.view">
+        <field name="name">vineyard.rootstock.form</field>
+        <field name="model">vineyard.rootstock</field>
+        <field name="arch" type="xml">
+            <form string="Rootstock">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Paulsen 1103"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_rootstock_view_search" model="ir.ui.view">
+        <field name="name">vineyard.rootstock.search</field>
+        <field name="model">vineyard.rootstock</field>
+        <field name="arch" type="xml">
+            <search string="Rootstocks">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_rootstock" model="ir.actions.act_window">
+        <field name="name">Rootstocks</field>
+        <field name="res_model">vineyard.rootstock</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Rootstocks added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_soil_type_view_list" model="ir.ui.view">
+        <field name="name">vineyard.soil.type.list</field>
+        <field name="model">vineyard.soil.type</field>
+        <field name="arch" type="xml">
+            <list string="Soil Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_soil_type_view_form" model="ir.ui.view">
+        <field name="name">vineyard.soil.type.form</field>
+        <field name="model">vineyard.soil.type</field>
+        <field name="arch" type="xml">
+            <form string="Soil Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Clay loam"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_soil_type_view_search" model="ir.ui.view">
+        <field name="name">vineyard.soil.type.search</field>
+        <field name="model">vineyard.soil.type</field>
+        <field name="arch" type="xml">
+            <search string="Soil Types">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_soil_type" model="ir.actions.act_window">
+        <field name="name">Soil Types</field>
+        <field name="res_model">vineyard.soil.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Soil Types added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_trellis_view_list" model="ir.ui.view">
+        <field name="name">vineyard.trellis.list</field>
+        <field name="model">vineyard.trellis</field>
+        <field name="arch" type="xml">
+            <list string="Trellis Systems">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_trellis_view_form" model="ir.ui.view">
+        <field name="name">vineyard.trellis.form</field>
+        <field name="model">vineyard.trellis</field>
+        <field name="arch" type="xml">
+            <form string="Trellis System">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Vertical shoot positioning (VSP)"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_trellis_view_search" model="ir.ui.view">
+        <field name="name">vineyard.trellis.search</field>
+        <field name="model">vineyard.trellis</field>
+        <field name="arch" type="xml">
+            <search string="Trellis Systems">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_trellis" model="ir.actions.act_window">
+        <field name="name">Trellis Systems</field>
+        <field name="res_model">vineyard.trellis</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Trellis Systems added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_irrigation_view_list" model="ir.ui.view">
+        <field name="name">vineyard.irrigation.list</field>
+        <field name="model">vineyard.irrigation</field>
+        <field name="arch" type="xml">
+            <list string="Irrigation Methods">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_irrigation_view_form" model="ir.ui.view">
+        <field name="name">vineyard.irrigation.form</field>
+        <field name="model">vineyard.irrigation</field>
+        <field name="arch" type="xml">
+            <form string="Irrigation Method">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Drip"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_irrigation_view_search" model="ir.ui.view">
+        <field name="name">vineyard.irrigation.search</field>
+        <field name="model">vineyard.irrigation</field>
+        <field name="arch" type="xml">
+            <search string="Irrigation Methods">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_irrigation" model="ir.actions.act_window">
+        <field name="name">Irrigation Methods</field>
+        <field name="res_model">vineyard.irrigation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Irrigation Methods added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_planting_type_view_list" model="ir.ui.view">
+        <field name="name">vineyard.planting.type.list</field>
+        <field name="model">vineyard.planting.type</field>
+        <field name="arch" type="xml">
+            <list string="Planting Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="effect" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_planting_type_view_form" model="ir.ui.view">
+        <field name="name">vineyard.planting.type.form</field>
+        <field name="model">vineyard.planting.type</field>
+        <field name="arch" type="xml">
+            <form string="Planting Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. New planting"/></h1>
+                    </div>
+                    <group>
+                        <field name="effect"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_planting_type_view_search" model="ir.ui.view">
+        <field name="name">vineyard.planting.type.search</field>
+        <field name="model">vineyard.planting.type</field>
+        <field name="arch" type="xml">
+            <search string="Planting Types">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_planting_type" model="ir.actions.act_window">
+        <field name="name">Planting Types</field>
+        <field name="res_model">vineyard.planting.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Planting Types added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_growth_stage_view_list" model="ir.ui.view">
+        <field name="name">vineyard.growth.stage.list</field>
+        <field name="model">vineyard.growth.stage</field>
+        <field name="arch" type="xml">
+            <list string="Growth Stages">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="code" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_growth_stage_view_form" model="ir.ui.view">
+        <field name="name">vineyard.growth.stage.form</field>
+        <field name="model">vineyard.growth.stage</field>
+        <field name="arch" type="xml">
+            <form string="Growth Stage">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Veraison"/></h1>
+                    </div>
+                    <group>
+                        <field name="code"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_growth_stage_view_search" model="ir.ui.view">
+        <field name="name">vineyard.growth.stage.search</field>
+        <field name="model">vineyard.growth.stage</field>
+        <field name="arch" type="xml">
+            <search string="Growth Stages">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_growth_stage" model="ir.actions.act_window">
+        <field name="name">Growth Stages</field>
+        <field name="res_model">vineyard.growth.stage</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Growth Stages added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_vine_condition_view_list" model="ir.ui.view">
+        <field name="name">vineyard.vine.condition.list</field>
+        <field name="model">vineyard.vine.condition</field>
+        <field name="arch" type="xml">
+            <list string="Vine Conditions">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_vine_condition_view_form" model="ir.ui.view">
+        <field name="name">vineyard.vine.condition.form</field>
+        <field name="model">vineyard.vine.condition</field>
+        <field name="arch" type="xml">
+            <form string="Vine Condition">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Healthy"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_vine_condition_view_search" model="ir.ui.view">
+        <field name="name">vineyard.vine.condition.search</field>
+        <field name="model">vineyard.vine.condition</field>
+        <field name="arch" type="xml">
+            <search string="Vine Conditions">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_vine_condition" model="ir.actions.act_window">
+        <field name="name">Vine Conditions</field>
+        <field name="res_model">vineyard.vine.condition</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Vine Conditions added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_issue_type_view_list" model="ir.ui.view">
+        <field name="name">vineyard.issue.type.list</field>
+        <field name="model">vineyard.issue.type</field>
+        <field name="arch" type="xml">
+            <list string="Issue Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_issue_type_view_form" model="ir.ui.view">
+        <field name="name">vineyard.issue.type.form</field>
+        <field name="model">vineyard.issue.type</field>
+        <field name="arch" type="xml">
+            <form string="Issue Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Disease"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_issue_type_view_search" model="ir.ui.view">
+        <field name="name">vineyard.issue.type.search</field>
+        <field name="model">vineyard.issue.type</field>
+        <field name="arch" type="xml">
+            <search string="Issue Types">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_issue_type" model="ir.actions.act_window">
+        <field name="name">Issue Types</field>
+        <field name="res_model">vineyard.issue.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Issue Types added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_issue_view_list" model="ir.ui.view">
+        <field name="name">vineyard.issue.list</field>
+        <field name="model">vineyard.issue</field>
+        <field name="arch" type="xml">
+            <list string="Pests, Diseases and Issues">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="type_id" options="{'no_create': True}" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_issue_view_form" model="ir.ui.view">
+        <field name="name">vineyard.issue.form</field>
+        <field name="model">vineyard.issue</field>
+        <field name="arch" type="xml">
+            <form string="Issue">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Powdery mildew"/></h1>
+                    </div>
+                    <group>
+                        <field name="type_id" options="{'no_create': True}"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_issue_view_search" model="ir.ui.view">
+        <field name="name">vineyard.issue.search</field>
+        <field name="model">vineyard.issue</field>
+        <field name="arch" type="xml">
+            <search string="Pests, Diseases and Issues">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_issue" model="ir.actions.act_window">
+        <field name="name">Pests, Diseases and Issues</field>
+        <field name="res_model">vineyard.issue</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Pests, Diseases and Issues added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_severity_view_list" model="ir.ui.view">
+        <field name="name">vineyard.severity.list</field>
+        <field name="model">vineyard.severity</field>
+        <field name="arch" type="xml">
+            <list string="Severities">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="color" widget="color_picker" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_severity_view_form" model="ir.ui.view">
+        <field name="name">vineyard.severity.form</field>
+        <field name="model">vineyard.severity</field>
+        <field name="arch" type="xml">
+            <form string="Severity">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. High"/></h1>
+                    </div>
+                    <group>
+                        <field name="color" widget="color_picker"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_severity_view_search" model="ir.ui.view">
+        <field name="name">vineyard.severity.search</field>
+        <field name="model">vineyard.severity</field>
+        <field name="arch" type="xml">
+            <search string="Severities">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_severity" model="ir.actions.act_window">
+        <field name="name">Severities</field>
+        <field name="res_model">vineyard.severity</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Severities added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_observation_type_view_list" model="ir.ui.view">
+        <field name="name">vineyard.observation.type.list</field>
+        <field name="model">vineyard.observation.type</field>
+        <field name="arch" type="xml">
+            <list string="Observation Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_observation_type_view_form" model="ir.ui.view">
+        <field name="name">vineyard.observation.type.form</field>
+        <field name="model">vineyard.observation.type</field>
+        <field name="arch" type="xml">
+            <form string="Observation Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Weather"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_observation_type_view_search" model="ir.ui.view">
+        <field name="name">vineyard.observation.type.search</field>
+        <field name="model">vineyard.observation.type</field>
+        <field name="arch" type="xml">
+            <search string="Observation Types">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_observation_type" model="ir.actions.act_window">
+        <field name="name">Observation Types</field>
+        <field name="res_model">vineyard.observation.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Observation Types added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_harvest_method_view_list" model="ir.ui.view">
+        <field name="name">vineyard.harvest.method.list</field>
+        <field name="model">vineyard.harvest.method</field>
+        <field name="arch" type="xml">
+            <list string="Harvest Methods">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_harvest_method_view_form" model="ir.ui.view">
+        <field name="name">vineyard.harvest.method.form</field>
+        <field name="model">vineyard.harvest.method</field>
+        <field name="arch" type="xml">
+            <form string="Harvest Method">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Hand picked"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_harvest_method_view_search" model="ir.ui.view">
+        <field name="name">vineyard.harvest.method.search</field>
+        <field name="model">vineyard.harvest.method</field>
+        <field name="arch" type="xml">
+            <search string="Harvest Methods">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_harvest_method" model="ir.actions.act_window">
+        <field name="name">Harvest Methods</field>
+        <field name="res_model">vineyard.harvest.method</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Harvest Methods added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+
+    <record id="vineyard_grape_grade_view_list" model="ir.ui.view">
+        <field name="name">vineyard.grape.grade.list</field>
+        <field name="model">vineyard.grape.grade</field>
+        <field name="arch" type="xml">
+            <list string="Grape Grades">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_grape_grade_view_form" model="ir.ui.view">
+        <field name="name">vineyard.grape.grade.form</field>
+        <field name="model">vineyard.grape.grade</field>
+        <field name="arch" type="xml">
+            <form string="Grape Grade">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. A"/></h1>
+                    </div>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_grape_grade_view_search" model="ir.ui.view">
+        <field name="name">vineyard.grape.grade.search</field>
+        <field name="model">vineyard.grape.grade</field>
+        <field name="arch" type="xml">
+            <search string="Grape Grades">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_grape_grade" model="ir.actions.act_window">
+        <field name="name">Grape Grades</field>
+        <field name="res_model">vineyard.grape.grade</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first one</p>
+            <p>Grape Grades added here can be chosen across the Vineyard app.</p>
+        </field>
+    </record>
+</odoo>

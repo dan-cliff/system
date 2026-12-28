@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_sample_view_form" model="ir.ui.view">
+        <field name="name">vineyard.sample.form</field>
+        <field name="model">vineyard.sample</field>
+        <field name="arch" type="xml">
+            <form string="Ripeness Sample">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="sample_main">
+                            <field name="block_id" options="{'no_create': True}"/>
+                            <field name="variety_id"/>
+                            <field name="vintage" widget="year_date"/>
+                            <field name="date" options="{'numeric': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <field name="rows"/>
+                            <field name="berry_count"/>
+                            <field name="berry_weight"/>
+                        </group>
+                        <group name="sample_readings" string="Readings">
+                            <field name="brix"/>
+                            <field name="baume"/>
+                            <field name="ph"/>
+                            <field name="titratable_acidity"/>
+                            <field name="yan"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="flavour_notes" placeholder="Taste, seed and skin colour, tannins"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_sample_view_list" model="ir.ui.view">
+        <field name="name">vineyard.sample.list</field>
+        <field name="model">vineyard.sample</field>
+        <field name="arch" type="xml">
+            <list string="Ripeness Samples">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="date" options="{'numeric': True}"/>
+                <field name="block_id"/>
+                <field name="variety_id" optional="show"/>
+                <field name="vintage" widget="year_date" optional="hide"/>
+                <field name="brix"/>
+                <field name="baume"/>
+                <field name="ph"/>
+                <field name="titratable_acidity"/>
+                <field name="yan" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_sample_view_graph" model="ir.ui.view">
+        <field name="name">vineyard.sample.graph</field>
+        <field name="model">vineyard.sample</field>
+        <field name="arch" type="xml">
+            <graph string="Ripening" type="line" stacked="0">
+                <field name="date" interval="week"/>
+                <field name="block_id"/>
+                <field name="baume" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="vineyard_sample_view_search" model="ir.ui.view">
+        <field name="name">vineyard.sample.search</field>
+        <field name="model">vineyard.sample</field>
+        <field name="arch" type="xml">
+            <search string="Ripeness Samples">
+                <field name="name"/>
+                <field name="block_id"/>
+                <field name="vineyard_id"/>
+                <field name="user_id"/>
+                <field name="variety_id"/>
+                <filter name="mine" string="My Samples" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="vintage" string="Vintage" date="vintage"/>
+                <filter name="date" string="Date" date="date"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vineyard" string="Vineyard" context="{'group_by': 'vineyard_id'}"/>
+                    <filter name="group_block" string="Block" context="{'group_by': 'block_id'}"/>
+                    <filter name="group_variety" string="Variety" context="{'group_by': 'variety_id'}"/>
+                    <filter name="group_vintage" string="Vintage" context="{'group_by': 'vintage:year'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_sample" model="ir.actions.act_window">
+        <field name="name">Ripeness Samples</field>
+        <field name="res_model">vineyard.sample</field>
+        <field name="view_mode">list,graph,form,pivot,activity</field>
+        <field name="search_view_id" ref="vineyard_sample_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record your first sample</p>
+            <p>Sample berries as they ripen and record their sugar and acid. The graph shows each block ripening, to help choose when to harvest.</p>
+        </field>
+    </record>
+
+</odoo>

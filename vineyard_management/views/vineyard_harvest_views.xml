@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_harvest_pick_view_form" model="ir.ui.view">
+        <field name="name">vineyard.harvest.pick.form</field>
+        <field name="model">vineyard.harvest.pick</field>
+        <field name="arch" type="xml">
+            <form string="Pick">
+                <sheet>
+                    <div class="oe_title" invisible="name == '/'">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" options="{'numeric': True}"/>
+                            <field name="bin_count"/>
+                            <field name="gross_weight"/>
+                            <field name="tare_weight"/>
+                            <field name="net_weight"/>
+                        </group>
+                        <group name="pick_quality">
+                            <field name="grade_id" options="{'no_create': True}"/>
+                            <field name="baume"/>
+                            <field name="temperature"/>
+                            <field name="rows"/>
+                            <field name="notes"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_harvest_pick_view_list" model="ir.ui.view">
+        <field name="name">vineyard.harvest.pick.list</field>
+        <field name="model">vineyard.harvest.pick</field>
+        <field name="arch" type="xml">
+            <list string="Picks">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="date" options="{'numeric': True}"/>
+                <field name="bin_count" sum="Total" optional="show"/>
+                <field name="gross_weight" optional="hide"/>
+                <field name="tare_weight" optional="hide"/>
+                <field name="net_weight" sum="Total"/>
+                <field name="grade_id" optional="show"/>
+                <field name="baume" optional="show"/>
+                <field name="temperature" optional="hide"/>
+                <field name="notes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_harvest_view_form" model="ir.ui.view">
+        <field name="name">vineyard.harvest.form</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="arch" type="xml">
+            <form string="Harvest">
+                <header>
+                    <button name="action_start" type="object" string="Start Picking" class="btn-primary" invisible="state != 'planned'"/>
+                    <button name="action_complete" type="object" string="Complete Harvest" class="btn-primary"
+                            invisible="state != 'in_progress'" groups="vineyard_management.group_harvest_complete"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('planned', 'in_progress')"
+                            groups="vineyard_management.group_harvest_complete"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state not in ('done', 'cancelled')"
+                            groups="vineyard_management.group_harvest_complete"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="harvest_main">
+                            <field name="block_id" options="{'no_create': True}" readonly="id and (state != 'planned' or pick_ids)"/>
+                            <field name="variety_id" options="{'no_create': True}" readonly="state in ('done', 'cancelled')"/>
+                            <field name="vintage" widget="year_date" readonly="id and (state != 'planned' or pick_ids)"/>
+                            <field name="date_planned" options="{'numeric': True}" readonly="state in ('done', 'cancelled')"/>
+                            <field name="method_id" options="{'no_create': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="harvest_result" string="Result">
+                            <field name="estimated_weight"/>
+                            <field name="net_weight"/>
+                            <field name="yield_per_ha"/>
+                            <field name="date_done" options="{'numeric': True}" invisible="not date_done"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Picks" name="picks">
+                            <field name="pick_ids" context="{'default_harvest_id': id}" readonly="state in ('done', 'cancelled')"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_harvest_view_list" model="ir.ui.view">
+        <field name="name">vineyard.harvest.list</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="arch" type="xml">
+            <list string="Harvests" decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="vintage" widget="year_date"/>
+                <field name="date_planned" options="{'numeric': True}"/>
+                <field name="block_id"/>
+                <field name="variety_id" optional="show"/>
+                <field name="method_id" optional="hide"/>
+                <field name="estimated_weight" sum="Total" optional="show"/>
+                <field name="net_weight" sum="Total"/>
+                <field name="yield_per_ha" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state == 'in_progress'" decoration-success="state in ('done', 'planted', 'producing')"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_harvest_view_calendar" model="ir.ui.view">
+        <field name="name">vineyard.harvest.calendar</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="arch" type="xml">
+            <calendar string="Harvests" date_start="date_planned" color="vineyard_id" mode="month">
+                <field name="block_id"/>
+                <field name="estimated_weight"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="vineyard_harvest_view_pivot" model="ir.ui.view">
+        <field name="name">vineyard.harvest.pivot</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="arch" type="xml">
+            <pivot string="Harvest by Vintage">
+                <field name="block_id" type="row"/>
+                <field name="vintage" interval="year" type="col"/>
+                <field name="net_weight" type="measure"/>
+                <field name="yield_per_ha" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="vineyard_harvest_view_search" model="ir.ui.view">
+        <field name="name">vineyard.harvest.search</field>
+        <field name="model">vineyard.harvest</field>
+        <field name="arch" type="xml">
+            <search string="Harvests">
+                <field name="name"/>
+                <field name="block_id"/>
+                <field name="vineyard_id"/>
+                <field name="user_id"/>
+                <field name="variety_id"/>
+                <field name="pick_ids" string="Pick"/>
+                <filter name="mine" string="My Harvests" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('planned', 'in_progress'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="vintage" string="Vintage" date="vintage"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vineyard" string="Vineyard" context="{'group_by': 'vineyard_id'}"/>
+                    <filter name="group_block" string="Block" context="{'group_by': 'block_id'}"/>
+                    <filter name="group_variety" string="Variety" context="{'group_by': 'variety_id'}"/>
+                    <filter name="group_vintage" string="Vintage" context="{'group_by': 'vintage:year'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_harvest" model="ir.actions.act_window">
+        <field name="name">Harvests</field>
+        <field name="res_model">vineyard.harvest</field>
+        <field name="view_mode">list,calendar,form,pivot,activity</field>
+        <field name="search_view_id" ref="vineyard_harvest_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan your first harvest</p>
+            <p>Plan when each block will be picked, then record every load with its weight and quality. Each pick gets its own number, so wine can be traced back to it.</p>
+        </field>
+    </record>
+
+</odoo>
