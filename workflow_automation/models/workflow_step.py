@@ -402,8 +402,8 @@ class WfStep(models.Model):
     activity_user_type = fields.Selection(
         selection=[
             ('current_user', 'Current User'),
-            ('record_user', 'Record Responsible User'),
             ('specific_user', 'Specific User'),
+            ('record_user', 'User from Record Field'),
         ],
         string='Assign To',
         default='current_user',
@@ -454,9 +454,18 @@ class WfStep(models.Model):
         selection=[
             ('current_user', 'Current User'),
             ('specific_users', 'Specific Users'),
+            ('record_user', 'User from Record Field'),
         ],
         string='Notify',
         default='current_user',
+    )
+    notification_user_field_id = fields.Many2one(
+        'ir.model.fields',
+        string='Notification User Field',
+        domain="[('model_id', '=', workflow_model_id), "
+               "('ttype', 'in', ['many2one', 'many2many', 'one2many']), "
+               "('relation', '=', 'res.users')]",
+        help='Field on the trigger record holding the user(s) to notify.',
     )
     notification_user_ids = fields.Many2many(
         'res.users',
@@ -487,8 +496,9 @@ class WfStep(models.Model):
     email_to_type = fields.Selection(
         selection=[
             ('template', "Template's Recipients"),
-            ('field', 'Field on Record'),
+            ('current_user', 'Current User'),
             ('specific_users', 'Specific Users'),
+            ('field', 'Field on Record'),
         ],
         string='Send To',
         compute='_compute_email_to_type',
@@ -522,7 +532,7 @@ class WfStep(models.Model):
             if step.email_type == 'template':
                 # Keep a recipient choice that is filled in; otherwise the
                 # template decides who receives it.
-                if not (step.email_to_type == 'specific_users'
+                if not (step.email_to_type in ('current_user', 'specific_users')
                         or (step.email_to_type == 'field' and step.email_to_field_id)):
                     step.email_to_type = 'template'
             elif step.email_to_type in (False, 'template'):
@@ -535,7 +545,8 @@ class WfStep(models.Model):
                     and step.email_to_type == 'template'):
                 raise ValidationError(_(
                     "Step '%s': an inline email has no template, so choose "
-                    "who to send it to (Field on Record or Specific Users).",
+                    "who to send it to (Current User, Specific Users or "
+                    "Field on Record).",
                     step.name,
                 ))
 
@@ -982,6 +993,8 @@ class WfStep(models.Model):
                     if step_sudo.email_to_type == 'specific_users':
                         n_users = len(step_sudo.email_to_user_ids.filtered('email'))
                         result_summary = 'Email sent to %d specific user(s)' % n_users
+                    elif step_sudo.email_to_type == 'current_user':
+                        result_summary = 'Email sent to the current user'
                     else:
                         result_summary = 'Email sent for %d record(s)' % len(target_records)
 
@@ -1359,10 +1372,13 @@ class WfStep(models.Model):
         # Determine users to notify
         if self.notification_target == 'specific_users':
             target_users = self.notification_user_ids
+        elif self.notification_target == 'record_user':
+            target_users = self._get_record_field_users(record)
         else:
             target_users = self.env.user
 
         if not target_users:
+            _logger.warning("wf.step '%s' — no user to notify; skipping", self.name)
             return
 
         payload = {
@@ -1380,15 +1396,32 @@ class WfStep(models.Model):
         except Exception:
             _logger.exception("wf.step '%s' — error sending bus notification", self.name)
 
+    def _get_record_field_users(self, record):
+        """Users held by the step's notification user field on ``record``."""
+        self.ensure_one()
+        users = self.env['res.users']
+        fname = self.notification_user_field_id.name
+        if not fname or not record:
+            return users
+        try:
+            value = record[fname]
+        except Exception:
+            _logger.warning(
+                "wf.step '%s' — could not resolve user from field '%s'", self.name, fname,
+            )
+            return users
+        if isinstance(value, models.BaseModel) and value._name == 'res.users':
+            return value
+        return users
+
     def _exec_send_email(self, target_records, record, run_context):
         """Send an email using a template or inline body."""
         self.ensure_one()
-        # specific_users inline mode sends to a fixed recipient list — it does
-        # not iterate over target_records, so an empty recordset is fine.
-        needs_target_records = (
-            self.email_type == 'template'
-            or self.email_to_type != 'specific_users'
-        )
+        # Inline emails to chosen users (current_user / specific_users) go to a
+        # fixed recipient list — they do not iterate over target_records, so an
+        # empty recordset is fine.
+        fixed_recipients = self.email_to_type in ('current_user', 'specific_users')
+        needs_target_records = self.email_type == 'template' or not fixed_recipients
         if self.email_type == 'template' and not self.email_template_id:
             _logger.warning("wf.step '%s' — no email template set; skipping", self.name)
             return
@@ -1483,7 +1516,7 @@ class WfStep(models.Model):
                 if report_names:
                     body_html += '<br/><b>Generated Reports:</b> ' + ', '.join(report_names)
 
-            if self.email_to_type == 'specific_users':
+            if fixed_recipients:
                 # Send one email addressed to all selected users
                 email_to = ','.join(self._get_email_recipients(record))
                 if not email_to:
@@ -1511,7 +1544,7 @@ class WfStep(models.Model):
                     mail.send()
                 except Exception:
                     _logger.exception(
-                        "wf.step '%s' — error sending inline email to specific users '%s'",
+                        "wf.step '%s' — error sending inline email to users '%s'",
                         self.name, email_to,
                     )
             else:
@@ -1553,10 +1586,13 @@ class WfStep(models.Model):
     def _get_email_recipients(self, trec):
         """Email addresses a Send Email step goes to for ``trec``.
 
-        Specific Users: the selected users. Field on Record: the address in a
-        text field, or the users / contacts in a relational field.
+        Current User: the user running the workflow. Specific Users: the
+        selected users. Field on Record: the address in a text field, or the
+        users / contacts in a relational field.
         """
         self.ensure_one()
+        if self.email_to_type == 'current_user':
+            return [self.env.user.email] if self.env.user.email else []
         if self.email_to_type == 'specific_users':
             return [e for e in self.email_to_user_ids.mapped('email') if e]
         if self.email_to_type != 'field' or not self.email_to_field_id or not trec:
