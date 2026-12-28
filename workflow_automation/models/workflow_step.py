@@ -1002,6 +1002,12 @@ class WfStep(models.Model):
                     step_sudo._exec_trigger_workflow(record, run_context)
                     result_summary = 'Sub-workflow triggered'
 
+            else:
+                # Step types added by other modules
+                result, result_summary = step_sudo._exec_extra_step(record, run_context)
+                if step_sudo.store_result_var:
+                    run_context['variables'][step_sudo.store_result_var] = result
+
         except Exception as exc:
             signal = 'error'
             error_message = traceback.format_exc()
@@ -1035,6 +1041,21 @@ class WfStep(models.Model):
             })
 
         return signal
+
+    def _exec_extra_step(self, record, run_context):
+        """Run a step type added by another module (``selection_add``).
+
+        Override it for the module's own ``step_type`` and call ``super()`` for
+        the others. Register the type in the ``workflow_automation.step_types``
+        JS registry too, so the visual editor offers it.
+
+        Returns:
+            (result, summary) — the value for *Store Result As* and the text
+            for the execution log.
+        """
+        self.ensure_one()
+        _logger.warning("wf.step '%s' — unknown step type '%s'", self.name, self.step_type)
+        return None, False
 
     def _execute_modelless(self, run_context):
         """Execute this step in a modelless scheduled workflow (no trigger record).

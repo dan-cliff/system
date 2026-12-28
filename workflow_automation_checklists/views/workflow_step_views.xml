@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wf_step_form_checklists" model="ir.ui.view">
+        <field name="name">wf.step.form.checklists</field>
+        <field name="model">wf.step</field>
+        <field name="inherit_id" ref="workflow_automation.view_wf_step_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='target_record_type']/.." position="attributes">
+                <attribute name="invisible" add="step_type == 'create_checklist'" separator=" or "/>
+            </xpath>
+            <xpath expr="//field[@name='target_record_type']/.." position="after">
+                <group string="Checklist Fields" name="create_checklist"
+                       invisible="step_type != 'create_checklist'">
+                    <field name="checklist_template_missing" invisible="1"/>
+                    <div class="text-muted" colspan="2">
+                        Click a field to choose its value, or add a line to set another field.
+                        <b>Absolute</b> values are always the same; <b>relative</b> values are
+                        worked out each time the workflow runs. Fields left out, or not set, keep
+                        the checklist's own default.
+                    </div>
+                    <div class="alert alert-warning mb-0" role="alert" colspan="2"
+                         invisible="not checklist_template_missing">
+                        Choose the Template: without one, the default template from the Checklists
+                        settings is used, and the step fails if there is none.
+                    </div>
+                    <field name="checklist_value_ids" nolabel="1" colspan="2"
+                           context="{'default_step_id': id}">
+                        <list string="Checklist Fields">
+                            <field name="id" optional="show"/>
+                            <field name="field_name"/>
+                            <field name="value_mode" widget="badge"
+                                   decoration-info="value_mode == 'relative'"
+                                   decoration-muted="value_mode == 'absolute'"/>
+                            <field name="is_set" column_invisible="1"/>
+                            <field name="value_summary" decoration-muted="not is_set"/>
+                        </list>
+                        <form string="Checklist Field">
+                            <field name="available_field_names" invisible="1"/>
+                            <field name="available_selection_values" invisible="1"/>
+                            <field name="available_sources" invisible="1"/>
+                            <field name="field_type" invisible="1"/>
+                            <field name="field_relation" invisible="1"/>
+                            <field name="workflow_model_name" invisible="1"/>
+                            <group>
+                                <field name="field_name" widget="filterable_selection"
+                                       options="{'whitelist_fname': 'available_field_names'}"/>
+                                <field name="value_mode" widget="radio" options="{'horizontal': true}"
+                                       invisible="not field_name"/>
+                            </group>
+                            <!-- Absolute -->
+                            <group invisible="not field_name or value_mode != 'absolute'">
+                                <field name="value_record_id" string="Value" widget="many2one_reference"
+                                       options="{'no_create': True, 'no_open': True}"
+                                       invisible="field_type not in ['many2one', 'many2many']"/>
+                                <field name="value_selection" string="Value" widget="filterable_selection"
+                                       options="{'whitelist_fname': 'available_selection_values'}"
+                                       invisible="field_type != 'selection'"/>
+                                <field name="value_date" string="Value" options="{'numeric': True}"
+                                       invisible="field_type != 'date'"/>
+                                <field name="value_datetime" string="Value" options="{'numeric': True}"
+                                       invisible="field_type != 'datetime'"/>
+                                <field name="value_integer" string="Value"
+                                       invisible="field_type != 'integer'"/>
+                                <field name="value_float" string="Value"
+                                       invisible="field_type not in ['float', 'monetary']"/>
+                                <field name="value_boolean" string="Value"
+                                       invisible="field_type != 'boolean'"/>
+                                <field name="value_text" string="Value"
+                                       invisible="field_type not in ['char', 'text']"/>
+                                <field name="value_html" string="Value"
+                                       invisible="field_type != 'html'"/>
+                            </group>
+                            <!-- Relative -->
+                            <group invisible="not field_name or value_mode != 'relative'">
+                                <label for="date_offset" string="Value"
+                                       invisible="field_type not in ['date', 'datetime']"/>
+                                <div class="d-flex flex-wrap align-items-baseline gap-2" name="date_offset"
+                                     invisible="field_type not in ['date', 'datetime']">
+                                    <field name="date_offset" class="o_field_highlight"
+                                           style="width: 4rem;"/>
+                                    <field name="date_offset_unit" class="o_field_highlight"
+                                           style="width: 7rem;"
+                                           required="value_mode == 'relative' and field_type in ['date', 'datetime']"/>
+                                    <field name="date_offset_direction" class="o_field_highlight"
+                                           style="width: 7rem;"
+                                           required="value_mode == 'relative' and field_type in ['date', 'datetime']"/>
+                                </div>
+                                <field name="relative_source" widget="filterable_selection"
+                                       options="{'whitelist_fname': 'available_sources'}"
+                                       required="value_mode == 'relative'"/>
+                                <field name="record_field_path" widget="wf_matching_field_selector"
+                                       options="{'model': 'workflow_model_name'}"
+                                       invisible="relative_source != 'record_field'"
+                                       required="value_mode == 'relative' and relative_source == 'record_field'"/>
+                                <field name="variable_name" placeholder="e.g. new_partner"
+                                       invisible="relative_source != 'variable'"
+                                       required="value_mode == 'relative' and relative_source == 'variable'"/>
+                                <field name="value_text" string="Text"
+                                       options="{'dynamic_placeholder': true, 'dynamic_placeholder_model_reference_field': 'workflow_model_name'}"
+                                       placeholder="Type # to insert a field"
+                                       invisible="relative_source != 'text' or field_type == 'html'"/>
+                                <field name="value_html" string="Text"
+                                       options="{'dynamic_placeholder': true, 'dynamic_placeholder_model_reference_field': 'workflow_model_name'}"
+                                       placeholder="Type / and choose Dynamic Placeholder to insert a field"
+                                       invisible="relative_source != 'text' or field_type != 'html'"/>
+                                <div class="text-muted" colspan="2"
+                                     invisible="relative_source != 'current_user'">
+                                    The user whose action starts the workflow. Scheduled workflows have
+                                    none: they run as the scheduler's user.
+                                </div>
+                            </group>
+                        </form>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
