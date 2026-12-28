@@ -3,7 +3,7 @@
 import logging
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import ValidationError
 from odoo.tools import safe_eval
 
 _logger = logging.getLogger(__name__)
@@ -39,6 +39,9 @@ class WfStepFieldMapping(models.Model):
             ('expression', 'Python Expression'),
             ('record_field', 'Record Field Path'),
             ('variable', 'Context Variable'),
+            ('current_user', 'Current User'),
+            ('specific_user', 'Specific User'),
+            ('record_user', 'User from Record Field'),
         ],
         string='Value Source',
         default='static',
@@ -57,6 +60,21 @@ class WfStepFieldMapping(models.Model):
         string='Variable Name',
         help='Name of a context variable set by a previous step.',
     )
+    field_relation = fields.Char(related='field_id.relation', string='Field Relation')
+    workflow_model_id = fields.Many2one(related='step_id.workflow_model_id')
+    value_user_id = fields.Many2one(
+        'res.users',
+        string='Specific User',
+        help='User to set on the field.',
+    )
+    value_user_field_id = fields.Many2one(
+        'ir.model.fields',
+        string='User Field',
+        domain="[('model_id', '=', workflow_model_id), "
+               "('ttype', 'in', ['many2one', 'many2many', 'one2many']), "
+               "('relation', '=', 'res.users')]",
+        help='Field on the trigger record holding the user to set.',
+    )
     m2m_operation = fields.Selection(
         selection=[
             ('set', 'Replace (set)'),
@@ -68,6 +86,17 @@ class WfStepFieldMapping(models.Model):
         default='set',
         help='How to apply the value for Many2many fields.',
     )
+
+    @api.constrains('field_id', 'value_type')
+    def _check_user_value_type(self):
+        for mapping in self:
+            if (mapping.value_type in ('current_user', 'specific_user', 'record_user')
+                    and mapping.field_id.relation != 'res.users'):
+                raise ValidationError(_(
+                    "Field '%s' does not hold a user, so its value can't come "
+                    "from a user. Choose another Value Source.",
+                    mapping.field_id.field_description,
+                ))
 
     # ------------------------------------------------------------------ #
     # Value resolution                                                     #
@@ -166,6 +195,19 @@ class WfStepFieldMapping(models.Model):
             if not self.variable_name:
                 return False
             return run_context.get('variables', {}).get(self.variable_name, False)
+
+        if vtype == 'current_user':
+            return self.env.user
+
+        if vtype == 'specific_user':
+            return self.value_user_id
+
+        if vtype == 'record_user':
+            if not record or not self.value_user_field_id:
+                return False
+            users = record[self.value_user_field_id.name]
+            # A single-user field takes the first of several users
+            return users if self.field_id.ttype == 'many2many' else users[:1]
 
         return False
 

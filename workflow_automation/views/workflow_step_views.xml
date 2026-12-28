@@ -82,10 +82,9 @@
                             <field name="field_mapping_ids"
                                    nolabel="1"
                                    context="{'default_step_id': id}">
-                                <list editable="bottom" string="Field Mappings">
-                                    <field name="field_id"
-                                           domain="[('model_id', '=', parent.mapping_model_id)]"
-                                           options="{'no_create': True}"/>
+                                <list string="Field Mappings">
+                                    <field name="id" optional="show"/>
+                                    <field name="field_id"/>
                                     <field name="value_type"/>
                                     <field name="static_value"
                                            invisible="value_type != 'static'"/>
@@ -95,8 +94,45 @@
                                            invisible="value_type != 'record_field'"/>
                                     <field name="variable_name"
                                            invisible="value_type != 'variable'"/>
-                                    <field name="m2m_operation"/>
+                                    <field name="value_user_id"
+                                           invisible="value_type != 'specific_user'"/>
+                                    <field name="value_user_field_id"
+                                           invisible="value_type != 'record_user'"/>
+                                    <field name="m2m_operation" optional="show"/>
                                 </list>
+                                <form string="Field Mapping">
+                                    <group>
+                                        <field name="field_relation" invisible="1"/>
+                                        <field name="workflow_model_id" invisible="1"/>
+                                        <field name="field_id"
+                                               domain="[('model_id', '=', parent.mapping_model_id)]"
+                                               options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="value_type"/>
+                                        <div class="text-muted" colspan="2"
+                                             invisible="field_relation != 'res.users'">
+                                            This field holds a user: choose Current User, Specific
+                                            User or User from Record Field as the Value Source.
+                                        </div>
+                                        <field name="static_value"
+                                               invisible="value_type != 'static'"/>
+                                        <field name="expression_value"
+                                               invisible="value_type != 'expression'"/>
+                                        <field name="record_field_path"
+                                               invisible="value_type != 'record_field'"/>
+                                        <field name="variable_name"
+                                               invisible="value_type != 'variable'"/>
+                                        <field name="value_user_id"
+                                               options="{'no_create': True}"
+                                               invisible="value_type != 'specific_user'"
+                                               required="value_type == 'specific_user'"/>
+                                        <field name="value_user_field_id"
+                                               domain="[('model_id', '=', parent.workflow_model_id), ('ttype', 'in', ['many2one', 'many2many', 'one2many']), ('relation', '=', 'res.users')]"
+                                               options="{'no_create': True, 'no_open': True}"
+                                               invisible="value_type != 'record_user'"
+                                               required="value_type == 'record_user'"/>
+                                        <field name="m2m_operation"/>
+                                    </group>
+                                </form>
                             </field>
                         </group>
 
@@ -108,10 +144,9 @@
                             <field name="field_mapping_ids"
                                    nolabel="1"
                                    context="{'default_step_id': id}">
-                                <list editable="bottom" string="Field Mappings">
-                                    <field name="field_id"
-                                           domain="[('model_id', '=', parent.mapping_model_id)]"
-                                           options="{'no_create': True}"/>
+                                <list string="Field Mappings">
+                                    <field name="id" optional="show"/>
+                                    <field name="field_id"/>
                                     <field name="value_type"/>
                                     <field name="static_value"
                                            invisible="value_type != 'static'"/>
@@ -121,8 +156,45 @@
                                            invisible="value_type != 'record_field'"/>
                                     <field name="variable_name"
                                            invisible="value_type != 'variable'"/>
-                                    <field name="m2m_operation"/>
+                                    <field name="value_user_id"
+                                           invisible="value_type != 'specific_user'"/>
+                                    <field name="value_user_field_id"
+                                           invisible="value_type != 'record_user'"/>
+                                    <field name="m2m_operation" optional="show"/>
                                 </list>
+                                <form string="Field Mapping">
+                                    <group>
+                                        <field name="field_relation" invisible="1"/>
+                                        <field name="workflow_model_id" invisible="1"/>
+                                        <field name="field_id"
+                                               domain="[('model_id', '=', parent.mapping_model_id)]"
+                                               options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="value_type"/>
+                                        <div class="text-muted" colspan="2"
+                                             invisible="field_relation != 'res.users'">
+                                            This field holds a user: choose Current User, Specific
+                                            User or User from Record Field as the Value Source.
+                                        </div>
+                                        <field name="static_value"
+                                               invisible="value_type != 'static'"/>
+                                        <field name="expression_value"
+                                               invisible="value_type != 'expression'"/>
+                                        <field name="record_field_path"
+                                               invisible="value_type != 'record_field'"/>
+                                        <field name="variable_name"
+                                               invisible="value_type != 'variable'"/>
+                                        <field name="value_user_id"
+                                               options="{'no_create': True}"
+                                               invisible="value_type != 'specific_user'"
+                                               required="value_type == 'specific_user'"/>
+                                        <field name="value_user_field_id"
+                                               domain="[('model_id', '=', parent.workflow_model_id), ('ttype', 'in', ['many2one', 'many2many', 'one2many']), ('relation', '=', 'res.users')]"
+                                               options="{'no_create': True, 'no_open': True}"
+                                               invisible="value_type != 'record_user'"
+                                               required="value_type == 'record_user'"/>
+                                        <field name="m2m_operation"/>
+                                    </group>
+                                </form>
                             </field>
                         </group>
 
@@ -203,6 +275,10 @@
                             <field name="notification_user_ids"
                                    widget="many2many_tags"
                                    invisible="notification_target != 'specific_users'"/>
+                            <field name="notification_user_field_id" string="User Field"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   invisible="notification_target != 'record_user'"
+                                   required="step_type == 'send_notification' and notification_target == 'record_user'"/>
                             <field name="include_report_names"
                                    string="Include Generated Report Names"
                                    help="Append the names of any reports generated by earlier Generate Report steps to this notification."/>
