@@ -51,10 +51,19 @@ class TravelPortal(CustomerPortal):
     def travel_trip(self, trip_id, **kw):
         return self._travel_render_trip(self._travel_trip(trip_id))
 
+    @http.route('/my/trips/<int:trip_id>/tickets/<int:ticket_id>', type='http', auth='user', website=True)
+    def travel_ticket(self, trip_id, ticket_id, **kw):
+        """Portal users can't read files themselves: whoever can open the trip
+        can open its tickets."""
+        ticket = self._travel_trip(trip_id).sudo().ticket_ids.filtered(lambda file: file.id == ticket_id)
+        if not ticket:
+            raise request.not_found()
+        return request.env['ir.binary']._get_stream_from(ticket).get_response(as_attachment=True)
+
     def _travel_render_trip(self, trip, error=None):
         return request.render('advanced_travel.portal_trip', {
             'trip': trip.sudo(), 'error': error, 'page_name': 'travel',
-            'can_cancel': trip._is_requester() and trip.state != 'cancelled'})
+            'can_cancel': trip._is_requester() and trip.state not in ('completed', 'cancelled')})
 
     @http.route('/my/trips/<int:trip_id>/cancel', type='http', auth='user', website=True, methods=['POST'])
     def travel_trip_cancel(self, trip_id, **post):
@@ -85,8 +94,55 @@ class TravelPortal(CustomerPortal):
             'purposes': env['travel.purpose'].sudo().search([]),
             'cabins': env['travel.cabin.class'].sudo().search([]),
             'countries': env['res.country'].sudo().search([]),
+            'locations': self._travel_locations(),
             'default_country': (employee.address_id.country_id or employee.company_id.country_id).id,
         })
+
+    def _travel_locations(self):
+        return request.env['hr.work.location'].sudo().search([('location_type', '!=', 'home')])
+
+    @http.route('/my/trips/details', type='http', auth='user', website=True, methods=['GET', 'POST'])
+    def travel_details(self, **post):
+        """What suppliers ask about a traveller, kept in Personnel. Only the
+        traveller sees it here, and the booking desk on their bookings."""
+        employee = self._travel_employee()
+        if not employee:
+            raise request.not_found()
+        error, saved = None, False
+        if request.httprequest.method == 'POST':
+            try:
+                with request.env.cr.savepoint():
+                    employee.write(self._travel_details_values(post))
+                saved = True
+            except (UserError, ValidationError) as e:
+                error = str(e)
+        return request.render('advanced_travel.portal_travel_details', {
+            'error': error, 'saved': saved, 'page_name': 'travel',
+            'countries': request.env['res.country'].sudo().search([]),
+            'values': post if error else {
+                'legal_name': employee.legal_name or employee.name, 'birthday': employee.birthday,
+                'country_id': employee.country_id.id, 'passport_id': employee.passport_id,
+                'passport_expiration_date': employee.passport_expiration_date},
+        })
+
+    def _travel_details_values(self, post):
+        env = request.env
+        values = {}
+        for name in ('birthday', 'passport_expiration_date'):
+            try:
+                values[name] = fields.Date.to_date((post.get(name) or '').strip() or False) or False
+            except ValueError:
+                raise UserError(env._('Enter the dates as dd/mm/yyyy.')) from None
+        if values['birthday'] and values['birthday'] >= fields.Date.today():
+            raise UserError(env._('The date of birth is not in the past.'))
+        legal_name = (post.get('legal_name') or '').strip()
+        if not legal_name:
+            raise UserError(env._('Enter your name as it is on your passport or licence.'))
+        country = (post.get('country_id') or '').strip()
+        return {
+            **values, 'legal_name': legal_name, 'passport_id': (post.get('passport_id') or '').strip() or False,
+            'country_id': env['res.country'].browse(int(country) if country.isdigit() else 0).exists().id,
+        }
 
     # ------------------------------------------------------------------
     # Reading the form
@@ -121,6 +177,7 @@ class TravelPortal(CustomerPortal):
         if not text('name') or not text('destination'):
             raise UserError(env._('Enter what the trip is for and its destination.'))
         country = option('country_id', 'res.country')
+        location = self._travel_locations().filtered(lambda place: str(place.id) == text('work_location_id'))
         labels = {
             'flight': (env._('flight departure'), env._('flight return')),
             'hotel': (env._('hotel check-in'), env._('hotel check-out')),
@@ -135,6 +192,7 @@ class TravelPortal(CustomerPortal):
                 'date_from': date(kind + '_from', start),
                 'date_to': date(kind + '_to', end, required=kind != 'flight'),
                 'estimated_cost': cost(kind + '_cost'), 'note': text(kind + '_note'),
+                'destination_type': 'company' if location else 'other', 'work_location_id': location.id,
             }
             if kind == 'flight':
                 if not text('flight_origin'):

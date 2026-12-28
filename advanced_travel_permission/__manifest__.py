@@ -1,6 +1,6 @@
 {
     'name': 'Travel - Permission Management',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Human Resources/Travel',
     'summary': 'Standard Permission Management roles for Travel',
     'description': """
@@ -12,6 +12,7 @@
           and approve the ones the rules send them; no deleting
         - Travel – Employee: request and edit their own trips
         - Travel – Approver: approve or refuse any trip
+        - Travel – Booking Desk: book approved trips and attach their tickets
     """,
     'author': "Cliff's Country Crafts",
     'depends': ['advanced_travel', 'permission_management'],

@@ -171,7 +171,8 @@ class TravelRule(models.Model):
         if self.is_exception and not (self._matches_dates(trip.date_from, trip.date_to)
                                       and self._matches_destination(trip.destination, trip.country_id)):
             return False
-        return bool(trip.booking_ids) and test(self._matches_booking(booking) for booking in trip.booking_ids)
+        bookings = trip._active_bookings()
+        return bool(bookings) and test(self._matches_booking(booking) for booking in bookings)
 
     @api.model
     def _rules_for(self, trip):

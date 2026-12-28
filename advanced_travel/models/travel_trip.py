@@ -3,6 +3,7 @@ from markupsafe import Markup, escape
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from .travel_booking import HELD_STATES
 from .travel_rule import MANAGER_LEVELS, TRIP_TYPES
 
 GROUP_ADMIN = 'advanced_travel.group_travel_admin'
@@ -15,6 +16,8 @@ TRIP_STATES = [
     ('draft', 'Draft'),
     ('submitted', 'Awaiting Approval'),
     ('approved', 'Approved'),
+    ('booked', 'Booked'),
+    ('completed', 'Completed'),
     ('refused', 'Refused'),
     ('cancelled', 'Cancelled'),
 ]
@@ -27,6 +30,7 @@ LOCKED_FIELDS = {
 # Only the workflow writes these (it runs as sudo).
 WORKFLOW_FIELDS = {
     'state', 'approval_ids', 'policy_note', 'submitted_date', 'approved_date', 'refused_reason', 'reference',
+    'price_recheck',
 }
 
 
@@ -68,8 +72,12 @@ class TravelTrip(models.Model):
     state = fields.Selection(TRIP_STATES, string='Status', default='draft', required=True, readonly=True,
                              copy=False, tracking=True, index=True)
     approval_ids = fields.One2many('travel.approval', 'trip_id', string='Approvals', readonly=True, copy=False)
+    ticket_ids = fields.Many2many('ir.attachment', string='Tickets', compute='_compute_ticket_ids')
     policy_note = fields.Text(string='Rules Applied', readonly=True, copy=False)
     policy_preview = fields.Text(string='Approval Needed', compute='_compute_policy_preview')
+    price_recheck = fields.Boolean(
+        string='Price Being Approved Again', readonly=True, copy=False,
+        help='The booking desk found a higher price, and follows the trip until it is decided.')
     submitted_date = fields.Datetime(string='Submitted On', readonly=True, copy=False)
     approved_date = fields.Datetime(string='Approved On', readonly=True, copy=False)
     refused_reason = fields.Text(string='Refusal Reason', readonly=True, copy=False)
@@ -92,10 +100,18 @@ class TravelTrip(models.Model):
         for trip in self:
             trip.traveller_count = len(trip.traveller_ids)
 
-    @api.depends('booking_ids.estimated_cost')
+    def _active_bookings(self):
+        return self.booking_ids.filtered(lambda booking: booking._is_active())
+
+    @api.depends('booking_ids.estimated_cost', 'booking_ids.state')
     def _compute_estimated_cost(self):
         for trip in self:
-            trip.estimated_cost = sum(trip.booking_ids.mapped('estimated_cost'))
+            trip.estimated_cost = sum(trip._active_bookings().mapped('estimated_cost'))
+
+    @api.depends('booking_ids.ticket_ids')
+    def _compute_ticket_ids(self):
+        for trip in self:
+            trip.ticket_ids = trip.booking_ids.ticket_ids
 
     def _travellers(self):
         """The travellers in sudo; as saved records, also in a form being edited."""
@@ -107,14 +123,16 @@ class TravelTrip(models.Model):
         unknown home country counts as international, the stricter answer."""
         self.ensure_one()
         trip = self.sudo()
-        countries = trip.country_id | trip.booking_ids.country_id | trip.booking_ids.origin_country_id
+        bookings = trip._active_bookings()
+        countries = trip.country_id | bookings.country_id | bookings.origin_country_id
         for employee in trip._travellers():
             home = employee.address_id.country_id or employee.company_id.country_id
             if not home or countries - home:
                 return 'international'
         return 'domestic'
 
-    @api.depends('traveller_ids', 'country_id', 'booking_ids.country_id', 'booking_ids.origin_country_id')
+    @api.depends('traveller_ids', 'country_id', 'booking_ids.country_id', 'booking_ids.origin_country_id',
+                 'booking_ids.state')
     def _compute_trip_type(self):
         for trip in self:
             trip.trip_type = trip._get_trip_type() if trip.country_id and trip.traveller_ids else False
@@ -127,7 +145,7 @@ class TravelTrip(models.Model):
         """Tell the requester who will have to approve before they submit."""
         for trip in self:
             ready = (trip.state in EDITABLE_STATES and trip.traveller_ids and trip.country_id and trip.date_from
-                     and trip.date_to and trip.booking_ids and all(trip.booking_ids.mapped('date_from')))
+                     and trip.date_to and trip._active_bookings() and all(trip._active_bookings().mapped('date_from')))
             if not ready:
                 trip.policy_preview = False
                 continue
@@ -156,7 +174,7 @@ class TravelTrip(models.Model):
         for trip in self:
             if trip.date_to < trip.date_from:
                 raise ValidationError(_('The last travel day is before the first.'))
-            for booking in trip.booking_ids:
+            for booking in trip._active_bookings():
                 if booking.date_from < trip.date_from or (booking.date_to or booking.date_from) > trip.date_to:
                     raise ValidationError(_('%s is outside the travel days of the trip.', booking.display_name))
 
@@ -181,15 +199,25 @@ class TravelTrip(models.Model):
                 raise AccessError(_('Use the buttons on the trip to change its status.'))
             if LOCKED_FIELDS & set(vals):
                 self._check_editable()
+        travellers = {trip: trip.sudo().traveller_ids for trip in self} if 'traveller_ids' in vals else {}
         result = super().write(vals)
+        for trip, before in travellers.items():
+            if trip.sudo().traveller_ids != before:
+                # Whatever is booked has to be changed with the supplier.
+                trip.sudo().booking_ids.filtered(lambda booking: booking.state == 'booked').state = 'change'
+        if 'date_to' in vals:
+            # One-way flights last until the end of the trip.
+            self.booking_ids._sync_presence()
         if {'traveller_ids', 'requester_id', 'involved_user_ids'} & set(vals):
             self._subscribe_involved()
         return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_only_unused(self):
-        if any(trip.state in ('submitted', 'approved') for trip in self):
+        if any(trip.state in ('submitted', 'approved', 'booked', 'completed') for trip in self):
             raise UserError(_('Cancel the trip before deleting it.'))
+        if any(booking.state in HELD_STATES for booking in self.sudo().booking_ids):
+            raise UserError(_('The booking desk first has to cancel what is booked for this trip.'))
 
     def _check_editable(self):
         locked = self.filtered(lambda trip: trip.state not in EDITABLE_STATES)
@@ -313,9 +341,9 @@ class TravelTrip(models.Model):
         for trip in self:
             if trip.state not in EDITABLE_STATES:
                 raise UserError(_('%s has already been submitted.', trip.display_name))
-            if not trip.booking_ids:
+            if not trip._active_bookings():
                 raise UserError(_('Add the flights, hotels or cars %s needs before submitting it.', trip.display_name))
-            if any(trip.currency_id.is_zero(booking.estimated_cost) for booking in trip.booking_ids):
+            if any(trip.currency_id.is_zero(booking.estimated_cost) for booking in trip._active_bookings()):
                 raise UserError(_('Enter the estimated cost of every booking of %s before submitting it.',
                                   trip.display_name))
         for trip in self.sudo():
@@ -395,9 +423,29 @@ class TravelTrip(models.Model):
 
     def _approve_trip(self, message):
         self.ensure_one()
-        self.write({'state': 'approved', 'approved_date': fields.Datetime.now()})
+        self.write({'state': 'approved', 'approved_date': fields.Datetime.now(), 'price_recheck': False})
         self._close_approval_activities()
         self._notify_requester(message)
+        # After a change that left everything as booked.
+        self._update_booked()
+
+    def _update_booked(self):
+        """Booked once every booking is; back to Approved when one no longer is."""
+        for trip in self.filtered(lambda trip: trip.state in ('approved', 'booked')):
+            active = trip._active_bookings()
+            booked = bool(active) and all(booking.state == 'booked' for booking in active)
+            if booked and trip.state == 'approved':
+                trip.state = 'booked'
+                partners = (trip.requester_id | trip.traveller_ids.user_id).partner_id - self.env.user.partner_id
+                trip.message_post(
+                    body=_('Everything is booked. The tickets are on the trip.'), message_type='notification',
+                    subtype_xmlid='mail.mt_note', partner_ids=partners.ids)
+            elif not booked and trip.state == 'booked':
+                trip.state = 'approved'
+
+    @api.model
+    def _cron_complete(self):
+        self.search([('state', '=', 'booked'), ('date_to', '<', fields.Date.today())]).write({'state': 'completed'})
 
     def action_refuse(self):
         self._check_can_approve()
@@ -425,8 +473,15 @@ class TravelTrip(models.Model):
     def action_change(self):
         """Back to draft; submitting again goes through the rules again."""
         self._check_can_manage()
-        if any(trip.state not in ('submitted', 'approved', 'cancelled') for trip in self):
-            raise UserError(_('This trip can already be changed.'))
+        if any(trip.state not in ('submitted', 'approved', 'booked', 'cancelled') for trip in self):
+            raise UserError(_('This trip can already be changed, or is completed.'))
+        for booking in self.filtered(lambda trip: trip.state == 'cancelled').sudo().booking_ids:
+            if booking.state == 'to_cancel':
+                booking.state = 'change'
+            elif booking.state == 'cancelled':
+                # Wanted again: a new booking for the desk.
+                booking.write({'state': 'to_book', 'reference': False, 'actual_cost': 0, 'booked_by_id': False,
+                               'booked_date': False})
         self._reopen('draft')
         return True
 
@@ -434,14 +489,18 @@ class TravelTrip(models.Model):
         self._check_can_manage()
         if any(trip.state == 'cancelled' for trip in self):
             raise UserError(_('This trip is already cancelled.'))
+        if any(trip.state == 'completed' for trip in self):
+            raise UserError(_('This trip is completed.'))
         self._reopen('cancelled')
+        # The booking desk still has to cancel these with the supplier.
+        self.sudo().booking_ids.filtered(lambda booking: booking.state in ('booked', 'change')).state = 'to_cancel'
         return True
 
-    def _reopen(self, state):
-        for trip in self.sudo():
+    def _log_decisions(self):
+        """Submitting again replaces the approvals: keep who decided in the chatter."""
+        for trip in self:
             decided = trip.approval_ids.filtered(lambda approval: approval.state != 'pending')
             if decided:
-                # Submitting again replaces the approvals: keep who decided in the chatter.
                 trip.message_post(body=Markup('<p>%s</p><ul>%s</ul>') % (
                     _('Earlier decisions:'), Markup('').join(
                         Markup('<li>%s</li>') % trip.env._(
@@ -449,9 +508,13 @@ class TravelTrip(models.Model):
                             date=fields.Datetime.context_timestamp(trip, approval.decided_date).strftime(
                                 '%d/%m/%Y %H:%M'))
                         for approval in decided)))
+
+    def _reopen(self, state):
+        for trip in self.sudo():
+            trip._log_decisions()
             trip._close_approval_activities()
-            (trip.approval_ids - decided).unlink()
-            trip.write({'state': state, 'approved_date': False})
+            trip.approval_ids.filtered(lambda approval: approval.state == 'pending').unlink()
+            trip.write({'state': state, 'approved_date': False, 'price_recheck': False})
 
     def _notify_requester(self, message):
         self.ensure_one()

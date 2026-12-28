@@ -6,7 +6,7 @@
          involvement rule: anyone with a Travel permission can open the trips
          they travel on, requested, approve or were added to. "Own" trips are the
          ones a user created or requested. Bookings and approvals follow their
-         trip. Approve and Approve Any are workflow privileges, checked in code. -->
+         trip. Approve, Approve Any and Booking Desk are workflow privileges, checked in code. -->
     <data noupdate="1">
         <record id="module_category_advanced_travel" model="ir.module.category">
             <field name="name">Travel</field>
@@ -128,6 +128,18 @@
         <field name="comment">Approve or refuse any trip waiting for approval (never their own).</field>
         <field name="implied_ids" eval="[(4, ref('group_travel_user'))]"/>
     </record>
+    <record id="privilege_trip_book" model="res.groups.privilege">
+        <field name="name">Trips: Booking Desk</field>
+        <field name="category_id" ref="module_category_advanced_travel"/>
+        <field name="sequence">210</field>
+        <field name="description">Once a trip is approved: view it, record its bookings, attach the tickets, and see the passport details of its travellers.</field>
+    </record>
+    <record id="group_trip_book" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_trip_book"/>
+        <field name="comment">Once a trip is approved: view it, record its bookings, attach the tickets, and see the passport details of its travellers.</field>
+        <field name="implied_ids" eval="[(4, ref('group_travel_user'))]"/>
+    </record>
     <record id="privilege_advanced_travel" model="res.groups.privilege">
         <field name="name">Travel</field>
         <field name="category_id" ref="module_category_advanced_travel"/>
@@ -138,7 +150,7 @@
         <field name="name">Administrator</field>
         <field name="privilege_id" ref="privilege_advanced_travel"/>
         <field name="comment">Every Travel permission, plus Configuration (Approval Rules, Purposes, Cabin Classes).</field>
-        <field name="implied_ids" eval="[(4, ref('group_trip_create_only')), (4, ref('group_trip_edit_own')), (4, ref('group_trip_edit_team')), (4, ref('group_trip_edit_all')), (4, ref('group_trip_view_all')), (4, ref('group_trip_delete_own')), (4, ref('group_trip_delete_all')), (4, ref('group_trip_approve')), (4, ref('group_trip_approve_any'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_trip_create_only')), (4, ref('group_trip_edit_own')), (4, ref('group_trip_edit_team')), (4, ref('group_trip_edit_all')), (4, ref('group_trip_view_all')), (4, ref('group_trip_delete_own')), (4, ref('group_trip_delete_all')), (4, ref('group_trip_approve')), (4, ref('group_trip_approve_any')), (4, ref('group_trip_book'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
     <!-- ══ Trips ══ -->
@@ -220,6 +232,15 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+    <record id="rule_trip_book" model="ir.rule">
+        <field name="name">Trips: Booking Desk (read)</field>
+        <field name="model_id" ref="model_travel_trip"/>
+        <field name="groups" eval="[(4, ref('group_trip_book'))]"/>
+        <field name="domain_force">['|', '|', ('price_recheck', '=', True), ('state', 'in', ('approved', 'booked', 'completed')), ('booking_ids.state', 'in', ('booked', 'change', 'to_cancel'))]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
     <record id="rule_trip_portal" model="ir.rule">
         <field name="name">Trips: portal, involved in the trip</field>
         <field name="model_id" ref="model_travel_trip"/>
@@ -289,6 +310,14 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+    <record id="rule_booking_book" model="ir.rule">
+        <field name="name">Bookings: Booking Desk (its fields, checked in code)</field>
+        <field name="model_id" ref="model_travel_booking"/>
+        <field name="groups" eval="[(4, ref('group_trip_book'))]"/>
+        <field name="domain_force">['|', '|', ('trip_id.price_recheck', '=', True), ('trip_id.state', 'in', ('approved', 'booked', 'completed')), ('state', 'in', ('booked', 'change', 'to_cancel'))]</field>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
     <record id="rule_booking_portal" model="ir.rule">
         <field name="name">Bookings: portal, involved in the trip</field>
         <field name="model_id" ref="model_travel_booking"/>
@@ -346,6 +375,15 @@
         <field name="model_id" ref="model_travel_approval"/>
         <field name="groups" eval="[(4, ref('group_trip_approve_any'))]"/>
         <field name="domain_force">[('trip_id.state', '!=', 'draft')]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_approval_book" model="ir.rule">
+        <field name="name">Approvals: Booking Desk (read)</field>
+        <field name="model_id" ref="model_travel_approval"/>
+        <field name="groups" eval="[(4, ref('group_trip_book'))]"/>
+        <field name="domain_force">['|', '|', ('trip_id.price_recheck', '=', True), ('trip_id.state', 'in', ('approved', 'booked', 'completed')), ('trip_id.booking_ids.state', 'in', ('booked', 'change', 'to_cancel'))]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
