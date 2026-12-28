@@ -67,6 +67,17 @@ class HrEmployee(models.Model):
         self._copy_cache_from(public, field_names)
 
     def _fetch_field(self, field):
+        public_fields = self.env['hr.employee.public']._fields
+        if field.name in public_fields and not self.browse().has_access('read'):
+            # Users without HR rights read public profiles. Prefetching also asks
+            # for the fields other modules add to employees without a group (e.g.
+            # the Organisation units), which a public profile refuses: leave them out.
+            return self.fetch([
+                name for name, other in self._fields.items()
+                if name == field.name or (
+                    self.env.context.get('prefetch_fields', True) and field.prefetch
+                    and other.prefetch == field.prefetch and name in public_fields
+                    and self._has_field_access(other, 'read'))])
         if self._personnel_public_fallback() and field.name in self.env['hr.employee.public']._fields:
             denied = self._personnel_denied()
             if denied:

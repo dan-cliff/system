@@ -19,6 +19,8 @@ class LmsPortal(CustomerPortal):
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
         employee = self._get_current_employee()
+        if not request.env['lms.employee.record'].has_access('read'):
+            employee = False
         if 'training_count' in counters:
             if employee:
                 values['training_count'] = request.env['lms.employee.record'].search_count([
@@ -39,10 +41,12 @@ class LmsPortal(CustomerPortal):
 
     def _get_current_employee(self):
         """Return the hr.employee record for the current user, or False."""
-        return request.env['hr.employee'].search([
+        # Portal users can't search employees: find their own as sudo, so the
+        # portal home page also opens for those without a Learning permission.
+        return request.env['hr.employee'].sudo().search([
             ('user_id', '=', request.env.user.id),
             ('active', '=', True),
-        ], limit=1)
+        ], limit=1).sudo(False)
 
     # ─── My Training Dashboard ───────────────────────────────────────────────
 

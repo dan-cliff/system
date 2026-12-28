@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.advanced_travel</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="72"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Travel" id="advanced_travel" string="Travel" name="advanced_travel"
+                     groups="advanced_travel.group_travel_admin">
+                    <block title="Approval" id="travel_approval_block">
+                        <setting id="travel_rules" string="Approval Rules"
+                                 help="Who approves which trips: cost limits, international travel, upgrades and date-based exceptions such as a staff event.">
+                            <div class="mt-2">
+                                <button name="%(advanced_travel.action_travel_rule)d" type="action"
+                                        string="Approval Rules" icon="oi-arrow-right" class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="travel_admin_self_approval" string="Administrators Approve Their Own Trips" company_dependent="1"
+                                 help="Let Travel Administrators approve trips they requested or travel on. Off: someone else always has to approve.">
+                            <field name="travel_admin_self_approval"/>
+                        </setting>
+                    </block>
+                    <block title="Portal" id="travel_portal_block">
+                        <setting id="travel_portal_requests" string="Requests from the Portal" company_dependent="1"
+                                 help="Subcontractors and volunteers with a portal login linked to their employee in Personnel can request trips on the portal. Off: they still see the trips they are on.">
+                            <field name="travel_portal_requests"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="advanced_travel_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'advanced_travel', 'bin_size': False}</field>
+    </record>
+</odoo>
