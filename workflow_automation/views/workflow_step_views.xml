@@ -96,14 +96,14 @@
                                            invisible="value_type != 'variable'"/>
                                     <field name="value_user_id"
                                            invisible="value_type != 'specific_user'"/>
-                                    <field name="value_user_field_id"
+                                    <field name="value_user_field_label"
                                            invisible="value_type != 'record_user'"/>
                                     <field name="m2m_operation" optional="show"/>
                                 </list>
                                 <form string="Field Mapping">
                                     <group>
                                         <field name="field_relation" invisible="1"/>
-                                        <field name="workflow_model_id" invisible="1"/>
+                                        <field name="workflow_model_name" invisible="1"/>
                                         <field name="field_id"
                                                domain="[('model_id', '=', parent.mapping_model_id)]"
                                                options="{'no_create': True, 'no_open': True}"/>
@@ -125,9 +125,9 @@
                                                options="{'no_create': True}"
                                                invisible="value_type != 'specific_user'"
                                                required="value_type == 'specific_user'"/>
-                                        <field name="value_user_field_id"
-                                               domain="[('model_id', '=', parent.workflow_model_id), ('ttype', 'in', ['many2one', 'many2many', 'one2many']), ('relation', '=', 'res.users')]"
-                                               options="{'no_create': True, 'no_open': True}"
+                                        <field name="value_user_field_path" string="User Field"
+                                               widget="wf_matching_field_selector"
+                                               options="{'model': 'workflow_model_name', 'relations': ['res.users']}"
                                                invisible="value_type != 'record_user'"
                                                required="value_type == 'record_user'"/>
                                         <field name="m2m_operation"/>
@@ -158,14 +158,14 @@
                                            invisible="value_type != 'variable'"/>
                                     <field name="value_user_id"
                                            invisible="value_type != 'specific_user'"/>
-                                    <field name="value_user_field_id"
+                                    <field name="value_user_field_label"
                                            invisible="value_type != 'record_user'"/>
                                     <field name="m2m_operation" optional="show"/>
                                 </list>
                                 <form string="Field Mapping">
                                     <group>
                                         <field name="field_relation" invisible="1"/>
-                                        <field name="workflow_model_id" invisible="1"/>
+                                        <field name="workflow_model_name" invisible="1"/>
                                         <field name="field_id"
                                                domain="[('model_id', '=', parent.mapping_model_id)]"
                                                options="{'no_create': True, 'no_open': True}"/>
@@ -187,9 +187,9 @@
                                                options="{'no_create': True}"
                                                invisible="value_type != 'specific_user'"
                                                required="value_type == 'specific_user'"/>
-                                        <field name="value_user_field_id"
-                                               domain="[('model_id', '=', parent.workflow_model_id), ('ttype', 'in', ['many2one', 'many2many', 'one2many']), ('relation', '=', 'res.users')]"
-                                               options="{'no_create': True, 'no_open': True}"
+                                        <field name="value_user_field_path" string="User Field"
+                                               widget="wf_matching_field_selector"
+                                               options="{'model': 'workflow_model_name', 'relations': ['res.users']}"
                                                invisible="value_type != 'record_user'"
                                                required="value_type == 'record_user'"/>
                                         <field name="m2m_operation"/>
@@ -214,8 +214,11 @@
                                 <field name="activity_user_type"/>
                                 <field name="activity_user_id"
                                        invisible="activity_user_type != 'specific_user'"/>
-                                <field name="activity_user_field_id"
-                                       invisible="activity_user_type != 'record_user'"/>
+                                <field name="activity_user_field_path" string="User Field"
+                                       widget="wf_matching_field_selector"
+                                       options="{'model': 'workflow_model_name', 'relations': ['res.users']}"
+                                       invisible="activity_user_type != 'record_user'"
+                                       required="step_type == 'add_activity' and activity_user_type == 'record_user'"/>
                             </group>
                             <field name="activity_note" nolabel="1" colspan="2"
                                    options="{'dynamic_placeholder': true, 'dynamic_placeholder_model_reference_field': 'workflow_model_name'}"
@@ -275,8 +278,9 @@
                             <field name="notification_user_ids"
                                    widget="many2many_tags"
                                    invisible="notification_target != 'specific_users'"/>
-                            <field name="notification_user_field_id" string="User Field"
-                                   options="{'no_create': True, 'no_open': True}"
+                            <field name="notification_user_field_path" string="User Field"
+                                   widget="wf_matching_field_selector"
+                                   options="{'model': 'workflow_model_name', 'relations': ['res.users']}"
                                    invisible="notification_target != 'record_user'"
                                    required="step_type == 'send_notification' and notification_target == 'record_user'"/>
                             <field name="include_report_names"
@@ -298,8 +302,9 @@
                                    placeholder="Type # to insert a field"
                                    invisible="email_type != 'inline'"/>
                             <field name="email_to_type"/>
-                            <field name="email_to_field_id"
-                                   options="{'no_create': True, 'no_open': True}"
+                            <field name="email_to_field_path" string="To (field)"
+                                   widget="wf_matching_field_selector"
+                                   options="{'model': 'workflow_model_name', 'relations': ['res.users', 'res.partner'], 'types': ['char']}"
                                    invisible="email_to_type != 'field'"
                                    required="step_type == 'send_email' and email_to_type == 'field'"/>
                             <field name="email_to_user_ids"
