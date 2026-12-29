@@ -1,6 +1,6 @@
 {
     'name': 'Travel - Airports',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Human Resources/Travel',
     'summary': 'The airports of the world and their codes, refreshed every night',
     'description': """
@@ -17,7 +17,7 @@ Travel - Airports (advanced_travel_airports)
   with an IATA code. Flight bookings pick their From and Destination Airport the
   same way, instead of typing the places.
 * The Airports menu and the API Log are for system administrators only, under
-  Settings > Airports.
+  Travel > Configuration and Settings > Airports.
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
