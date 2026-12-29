@@ -1,5 +1,8 @@
-from datetime import date
+from base64 import b64decode
+from datetime import date, timedelta
+from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, HttpCase, TransactionCase, new_test_user, tagged
 
@@ -42,6 +45,7 @@ class TravelCommon(TransactionCase):
         cls.any_user = new_test_user(cls.env, 'tr_any', groups=f'{G}trip_approve_any')
         cls.admin_user = new_test_user(cls.env, 'tr_admin', groups=f'{G}travel_admin')
         cls.portal_user, cls.volunteer = person('tr_portal', 'base.group_portal', cls.low, employee_type='volunteer')
+        cls.desk_user = new_test_user(cls.env, 'tr_desk', groups=f'{G}trip_book')
         cls.purpose = cls.env.ref('advanced_travel.travel_purpose_meeting')
 
     @classmethod
@@ -60,6 +64,20 @@ class TravelCommon(TransactionCase):
         trip = self._trip(*args, **kwargs)
         trip.action_submit()
         return trip
+
+    def _approved(self, *args, **kwargs):
+        trip = self._submit(*args, **kwargs)
+        while trip.state == 'submitted':
+            trip.with_user(trip.sudo().approval_ids.filtered(lambda a: a.state == 'pending')[0].approver_id).action_approve()
+        return trip
+
+    def _desk(self, trip):
+        return self.env['travel.booking'].with_user(self.desk_user).search([('trip_id', '=', trip.id)])
+
+    def _book(self, trip, cost=500, **vals):
+        for booking in self._desk(trip).filtered(lambda b: b.state in ('to_book', 'change')):
+            booking.write({'supplier': 'Qantas', 'reference': 'ABC123', 'actual_cost': cost, **vals})
+            booking.action_book()
 
     def _approvers(self, trip):
         return trip.sudo().approval_ids.approver_id
@@ -267,6 +285,210 @@ class TestTravel(TravelCommon):
 
 
 @tagged('post_install', '-at_install')
+class TestBookingDesk(TravelCommon):
+
+    def _file(self, user):
+        return self.env['ir.attachment'].with_user(user).create({
+            'name': 'ticket.pdf', 'raw': b'ticket', 'res_model': 'travel.booking', 'res_id': 0})
+
+    def test_book_and_tickets(self):
+        trip = self._submit()
+        self.assertFalse(self._desk(trip))
+        trip.with_user(self.low_user).action_approve()
+        booking = self._desk(trip)
+        with self.assertRaisesRegex(UserError, 'supplier'):
+            booking.action_book()
+        ticket = self._file(self.desk_user)
+        booking.write({'supplier': 'Qantas', 'reference': 'ABC123', 'actual_cost': 550, 'time_from': 9.5,
+                       'ticket_ids': [(4, ticket.id)]})
+        booking.action_book()
+        self.assertEqual((booking.state, trip.state, booking.booked_by_id), ('booked', 'booked', self.desk_user))
+        for user in (self.worker_user, self.low_user, self.desk_user):
+            self.assertEqual(ticket.with_user(user).raw, b'ticket')
+            self.assertEqual(trip.with_user(user).ticket_ids, ticket)
+        with self.assertRaises(AccessError):
+            ticket.with_user(self.stranger).read(['raw'])
+        self.env['travel.trip'].search([('id', '=', trip.id)]).flush_recordset()
+        trip.sudo().write({'date_from': date(2020, 3, 1)})
+        self.env.cr.execute("UPDATE travel_trip SET date_to = '2020-03-03' WHERE id = %s", trip.ids)
+        trip.invalidate_recordset()
+        self.env['travel.trip']._cron_complete()
+        self.assertEqual(trip.state, 'completed')
+        self.assertEqual(ticket.with_user(self.worker_user).raw, b'ticket')
+        with self.assertRaises(UserError):
+            trip.action_cancel()
+
+    def test_desk_limits(self):
+        trip = self._approved()
+        booking = self._desk(trip)
+        with self.assertRaises(AccessError):
+            booking.estimated_cost = 9000
+        with self.assertRaises(AccessError):
+            booking.state = 'booked'
+        with self.assertRaises(UserError):
+            booking.trip_id.name = 'x'
+        with self.assertRaises(AccessError):
+            booking.trip_id.note = 'x'
+        # The requester can't fill in the desk's part, at any time.
+        for record in (trip, self._trip(bookings=[self._booking(supplier='x', actual_cost=5)])):
+            self.assertFalse(record.booking_ids.supplier)
+            with self.assertRaises(AccessError):
+                record.booking_ids.supplier = 'Qantas'
+            with self.assertRaises(AccessError):
+                record.booking_ids.action_book()
+        # A file of something the desk can't open is not taken over.
+        private = self.env['ir.attachment'].create({
+            'name': 'x', 'raw': b'x', 'res_model': 'travel.trip', 'res_id': self._trip().id})
+        with self.assertRaises(AccessError):
+            booking.ticket_ids = [(4, private.id)]
+
+    def test_price_rise(self):
+        trip = self._approved(bookings=[self._booking(cost=1400), self._booking('hotel', 100)])
+        flight, hotel = self._desk(trip).sorted('booking_type')
+        hotel.write({'supplier': 'Hilton', 'actual_cost': 200})
+        hotel.action_book()  # 1600 is within 10% of 1500
+        self.assertEqual((hotel.state, trip.state), ('booked', 'approved'))
+        flight.write({'supplier': 'Qantas', 'actual_cost': 1451})
+        self.assertEqual(flight.action_book()['tag'], 'display_notification')
+        self.assertEqual((flight.state, trip.state, trip.estimated_cost), ('to_book', 'submitted', 1651))
+        self.assertEqual(self._approvers(trip), self.mid_user)
+        trip.with_user(self.mid_user).action_approve()
+        flight.action_book()
+        self.assertEqual(trip.state, 'booked')
+        # The percentage is a setting.
+        self.env.company.travel_price_rise_percent = 0
+        other = self._approved()
+        self._book(other, 501)
+        self.assertEqual(other.state, 'submitted')
+
+    def test_change_and_cancel_booked(self):
+        trip = self._approved()
+        self._book(trip)
+        self.assertEqual(trip.state, 'booked')
+        with self.assertRaises(UserError):
+            self._desk(trip).actual_cost = 900
+        trip.action_change()
+        with self.assertRaises(UserError):
+            trip.booking_ids.unlink()
+        # Submitted again as it was: still booked.
+        trip.action_submit()
+        trip.with_user(self.low_user).action_approve()
+        self.assertEqual(trip.state, 'booked')
+        trip.action_change()
+        trip.booking_ids.date_to = date(2027, 3, 2)
+        self.assertEqual(trip.booking_ids.state, 'change')
+        trip.action_submit()
+        trip.with_user(self.low_user).action_approve()
+        self.assertEqual(trip.state, 'approved')
+        self._book(trip)
+        trip.action_change()
+        trip.traveller_ids = self.worker | self.mate
+        self.assertEqual(trip.booking_ids.state, 'change')
+        trip.action_cancel()
+        self.assertEqual(trip.booking_ids.state, 'to_cancel')
+        with self.assertRaises(UserError):
+            trip.sudo().unlink()
+        self._desk(trip).action_cancel_booking()
+        self.assertEqual(trip.booking_ids.state, 'cancelled')
+        trip.action_change()
+        self.assertEqual((trip.booking_ids.state, trip.estimated_cost), ('to_book', 500))
+
+    def test_traveller_details(self):
+        self.worker.write({'passport_id': 'PA1234567', 'birthday': date(1990, 5, 4),
+                           'passport_expiration_date': date(2027, 1, 1)})
+        trip = self._approved()
+        details = self._desk(trip).traveller_details
+        for text in ('PA1234567', '04/05/1990', 'expires before'):
+            self.assertIn(text, details)
+        for user in (self.low_user, self.any_user, self.worker_user):
+            with self.assertRaises(AccessError):
+                trip.booking_ids.with_user(user).read(['traveller_details'])
+        # Not before the trip is approved, even on the desk's own trip.
+        self.desk_user.group_ids += self.env.ref(G + 'trip_edit_own')
+        self.assertFalse(self._trip(self.desk_user).booking_ids.traveller_details)
+
+    def test_presence(self):
+        today = fields.Date.today()
+        day = lambda n: today + timedelta(days=n)  # noqa: E731
+        Location, Work = self.env['hr.employee.location'], self.env['hr.work.location']
+        address = self.env.company.partner_id.id
+        sydney, perth, home = Work.create([
+            {'name': name, 'address_id': address, 'location_type': kind}
+            for name, kind in (('Sydney', 'office'), ('Perth', 'office'), ('Home', 'home'))])
+        Location.create({'employee_id': self.worker.id, 'date': day(1), 'work_location_id': home.id})
+
+        def places():
+            return {place.date: place.work_location_id for place in Location.search(
+                [('employee_id', '=', self.worker.id)])}
+
+        dates = {'date_from': today, 'date_to': day(2)}
+        trip = self._approved(bookings=[self._booking(
+            **dates, destination_type='company', work_location_id=sydney.id)], **dates)
+        self._book(trip)
+        self.assertEqual(places(), {day(1): home})  # off by default
+        self.env.company.travel_presence = True
+        self.assertEqual(places(), {today: sydney, day(1): sydney, day(2): sydney})
+        self.assertEqual(self.worker.work_location_name, 'Sydney')
+        # The booking desk moves the days, someone picks another place on one.
+        booking = self._desk(trip)
+        booking.stay_to = day(1)
+        self.assertEqual(places(), {today: sydney, day(1): sydney})
+        booking.work_location_id = perth
+        self.assertEqual(places(), {today: perth, day(1): perth})
+        Location.search([('employee_id', '=', self.worker.id), ('date', '=', today)]).work_location_id = home
+        # A later arrival wins; cancelling puts back what was there.
+        later = self._approved(bookings=[self._booking(date_from=day(1), date_to=day(1), destination_type='company',
+                                                       work_location_id=sydney.id)], date_from=day(1), date_to=day(1))
+        self._book(later)
+        self.assertEqual(places(), {today: home, day(1): sydney})
+        later.action_cancel()
+        self.assertEqual(places(), {today: home, day(1): perth})
+        self.env.company.travel_presence = False
+        self.assertEqual(places(), {today: home, day(1): home})
+        self.assertFalse(self.env['travel.presence'].search([('employee_id', '=', self.worker.id)]))
+        with self.assertRaises(ValidationError):
+            self._trip(bookings=[self._booking(destination_type='company')])
+
+    def test_presence_travelling(self):
+        self.env.company.travel_presence = True
+        # A usual working location doesn't hide it.
+        office = self.env['hr.work.location'].create({'name': 'HQ', 'address_id': self.env.company.partner_id.id})
+        today = fields.Date.today()
+        self.mate[self.env['hr.employee']._get_current_day_location_field()] = office
+        dates = {'date_from': today, 'date_to': today + timedelta(days=1)}
+        trip = self._approved(self.mate_user, travellers=self.mate, bookings=[self._booking(**dates)], **dates)
+        self._book(trip)
+        self.mate.invalidate_recordset()
+        self.assertEqual(self.mate.hr_icon_display, 'presence_travel')
+        public = self.env['hr.employee.public'].with_user(self.stranger).browse(self.mate.id)
+        self.assertEqual(public.hr_icon_display, 'presence_travel')
+        self.assertEqual(self.mate.work_location_name, 'HQ')
+        trip.action_cancel()
+        self.mate.invalidate_recordset()
+        self.assertNotEqual(self.mate.hr_icon_display, 'presence_travel')
+
+    def test_sabre_connection(self):
+        settings = self.env['res.config.settings'].create({
+            'sabre_user': '1234', 'sabre_password': 'secret', 'sabre_pcc': 'AB12', 'sabre_domain': 'AA'})
+        request = settings._sabre_token_request()
+        self.assertEqual(request['url'], 'https://api.cert.platform.sabre.com/v2/auth/token')
+        pair = b64decode(request['headers']['Authorization'].split()[1]).decode().split(':')
+        self.assertEqual([b64decode(part) for part in pair], [b'V1:1234:AB12:AA', b'secret'])
+        post = 'odoo.addons.advanced_travel.models.res_config_settings.requests.post'
+        with patch(post) as mock:
+            mock.return_value.status_code = 200
+            mock.return_value.json.return_value = {'access_token': 'T1'}
+            self.assertEqual(settings.action_test_sabre()['params']['type'], 'success')
+            mock.return_value.status_code = 401
+            mock.return_value.json.return_value = {'error_description': 'Wrong clientID or clientSecret'}
+            with self.assertRaisesRegex(UserError, 'Wrong clientID'):
+                settings.action_test_sabre()
+            settings.sabre_password = False
+            with self.assertRaisesRegex(UserError, 'Enter the User ID'):
+                settings.action_test_sabre()
+
+
+@tagged('post_install', '-at_install')
 class TestTravelPortal(TravelCommon, HttpCase):
 
     def _post(self, **vals):
@@ -297,3 +519,27 @@ class TestTravelPortal(TravelCommon, HttpCase):
         self.assertEqual(self.url_open('/my/trips/%d' % other.id).status_code, 404)
         self.env.company.travel_portal_requests = False
         self.assertEqual(self.url_open('/my/trips/new').status_code, 404)
+
+    def test_portal_tickets_and_details(self):
+        trip = self._approved(self.low_user, travellers=self.volunteer)
+        ticket = self.env['ir.attachment'].with_user(self.desk_user).create({'name': 'ticket.txt', 'raw': b'boarding'})
+        self._book(trip, ticket_ids=[(4, ticket.id)])
+        self.portal_user.password = 'tr_portal_pw'
+        self.authenticate('tr_portal', 'tr_portal_pw')
+        url = '/my/trips/%d/tickets/%d' % (trip.id, ticket.id)
+        page = self.url_open('/my/trips/%d' % trip.id).text
+        self.assertIn(url, page)
+        self.assertIn('ABC123', page)
+        self.assertEqual(self.url_open(url).content, b'boarding')
+        from odoo import http
+        page = self.url_open('/my/trips/details', data={
+            'csrf_token': http.Request.csrf_token(self), 'legal_name': 'Val Portal', 'birthday': '1990-05-04',
+            'country_id': self.au.id, 'passport_id': 'PA7654321', 'passport_expiration_date': '2030-01-02'})
+        self.assertIn('Saved.', page.text)
+        self.assertEqual((self.volunteer.passport_id, self.volunteer.legal_name, self.volunteer.birthday),
+                         ('PA7654321', 'Val Portal', date(1990, 5, 4)))
+        self.assertIn('PA7654321', self._desk(trip).traveller_details)
+        new_test_user(self.env, 'tr_nosy', groups='base.group_portal', password='tr_nosy_pw')
+        self.authenticate('tr_nosy', 'tr_nosy_pw')
+        self.assertNotEqual(self.url_open(url).content, b'boarding')
+        self.assertEqual(self.url_open('/my/trips/details').status_code, 404)

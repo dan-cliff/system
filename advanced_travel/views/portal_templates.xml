@@ -13,7 +13,7 @@
     </template>
 
     <template id="portal_trip_badge" name="Trip Status">
-        <span t-attf-class="badge #{'text-bg-success' if trip.state == 'approved' else 'text-bg-warning' if trip.state == 'submitted' else 'text-bg-danger' if trip.state == 'refused' else 'text-bg-secondary'}"
+        <span t-attf-class="badge #{'text-bg-success' if trip.state in ('approved', 'booked', 'completed') else 'text-bg-warning' if trip.state == 'submitted' else 'text-bg-danger' if trip.state == 'refused' else 'text-bg-secondary'}"
               t-field="trip.state"/>
     </template>
 
@@ -23,7 +23,8 @@
             <div class="container mt-4 mb-5">
                 <div class="d-flex align-items-center mb-3">
                     <h3 class="mb-0">My Trips</h3>
-                    <a t-if="can_request" href="/my/trips/new" class="btn btn-primary ms-auto">Request a Trip</a>
+                    <a href="/my/trips/details" class="btn btn-link ms-auto">My Travel Details</a>
+                    <a t-if="can_request" href="/my/trips/new" class="btn btn-primary">Request a Trip</a>
                 </div>
                 <p t-if="not trips" class="text-muted">You have no trips yet.</p>
                 <table t-else="" class="table">
@@ -58,13 +59,23 @@
                 </dl>
                 <h5>Bookings</h5>
                 <table class="table">
-                    <thead><tr><th>Type</th><th>Where</th><th>Dates</th><th>Preferences</th><th class="text-end">Estimated Cost</th></tr></thead>
+                    <thead><tr><th>Type</th><th>Where</th><th>Dates</th><th>Preferences</th><th>Reference and Tickets</th><th class="text-end">Cost</th></tr></thead>
                     <tr t-foreach="trip.booking_ids" t-as="booking">
                         <td><span t-field="booking.booking_type"/></td>
                         <td><t t-if="booking.origin"><t t-out="booking.origin"/> to </t><t t-out="booking.destination"/></td>
                         <td><t t-out="booking.date_from.strftime('%d/%m/%Y')"/><t t-if="booking.date_to"> to <t t-out="booking.date_to.strftime('%d/%m/%Y')"/></t></td>
-                        <td t-out="booking.note"/>
-                        <td class="text-end"><span t-field="booking.estimated_cost"/></td>
+                        <td><t t-out="booking.note or ''"/></td>
+                        <td>
+                            <t t-if="booking.state in ('booked', 'change', 'to_cancel')">
+                                <div><t t-out="booking.supplier"/> <t t-out="booking.reference"/></div>
+                                <div t-if="booking.flight_number" t-out="booking.flight_number"/>
+                            </t>
+                            <div t-else="" class="text-muted"><span t-field="booking.state"/></div>
+                            <div t-foreach="booking.ticket_ids" t-as="ticket">
+                                <a t-attf-href="/my/trips/#{trip.id}/tickets/#{ticket.id}"><i class="fa fa-download"/> <t t-out="ticket.name"/></a>
+                            </div>
+                        </td>
+                        <td class="text-end"><span t-if="booking.state == 'booked'" t-field="booking.actual_cost"/><span t-else="" t-field="booking.estimated_cost"/></td>
                     </tr>
                 </table>
                 <form t-if="can_cancel" method="post" t-attf-action="/my/trips/#{trip.id}/cancel">
@@ -103,6 +114,12 @@
                             <input type="date" class="form-control" id="date_from" name="date_from" t-att-value="post.get('date_from')" required="1"/></div>
                         <div class="col-md-6"><label class="form-label" for="date_to">Last Travel Day</label>
                             <input type="date" class="form-control" id="date_to" name="date_to" t-att-value="post.get('date_to')" required="1"/></div>
+                        <div class="col-md-12"><label class="form-label" for="work_location_id">Is it one of our locations?</label>
+                            <select class="form-select" id="work_location_id" name="work_location_id">
+                                <option value="">No, somewhere else</option>
+                                <option t-foreach="locations" t-as="option" t-att-value="option.id" t-out="option.name"
+                                        t-att-selected="str(option.id) == str(post.get('work_location_id') or '')"/>
+                            </select></div>
                     </div>
                     <fieldset class="border rounded p-3 mb-3">
                         <div class="form-check mb-2">
@@ -163,6 +180,38 @@
                         <textarea class="form-control" id="note" name="note" rows="3"><t t-out="post.get('note') or ''"/></textarea></div>
                     <button type="submit" class="btn btn-primary">Submit for Approval</button>
                     <a href="/my/trips" class="btn btn-link">Back</a>
+                </form>
+            </div>
+        </t>
+    </template>
+    <template id="portal_travel_details" name="My Travel Details">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5" style="max-width: 700px">
+                <h3>My Travel Details</h3>
+                <p class="text-muted">Airlines ask for these when a trip is booked. The booking desk and Personnel can see them; the people who approve your trips can't.</p>
+                <div t-if="error" class="alert alert-danger" t-out="error"/>
+                <div t-if="saved" class="alert alert-success">Saved.</div>
+                <form method="post" action="/my/trips/details">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8"><label class="form-label" for="legal_name">Name on Your Passport or Licence</label>
+                            <input type="text" class="form-control" id="legal_name" name="legal_name" t-att-value="values.get('legal_name')" required="1"/></div>
+                        <div class="col-md-4"><label class="form-label" for="birthday">Date of Birth</label>
+                            <input type="date" class="form-control" id="birthday" name="birthday" t-att-value="values.get('birthday')"/></div>
+                        <div class="col-md-4"><label class="form-label" for="country_id">Nationality</label>
+                            <select class="form-select" id="country_id" name="country_id">
+                                <option value=""/>
+                                <option t-foreach="countries" t-as="option" t-att-value="option.id" t-out="option.name"
+                                        t-att-selected="str(option.id) == str(values.get('country_id') or '')"/>
+                            </select></div>
+                        <div class="col-md-4"><label class="form-label" for="passport_id">Passport Number</label>
+                            <input type="text" class="form-control" id="passport_id" name="passport_id" autocomplete="off" t-att-value="values.get('passport_id')"/></div>
+                        <div class="col-md-4"><label class="form-label" for="passport_expiration_date">Passport Expiry</label>
+                            <input type="date" class="form-control" id="passport_expiration_date" name="passport_expiration_date" t-att-value="values.get('passport_expiration_date')"/></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a href="/my/trips" class="btn btn-link">Back to My Trips</a>
                 </form>
             </div>
         </t>

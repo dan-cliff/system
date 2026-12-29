@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- On a trip: what is asked for, and what the booking desk booked. -->
+    <record id="travel_booking_view_list" model="ir.ui.view">
+        <field name="name">travel.booking.list</field>
+        <field name="model">travel.booking</field>
+        <field name="arch" type="xml">
+            <list string="Bookings" decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="booking_type"/>
+                <field name="origin" optional="show"/>
+                <field name="destination"/>
+                <field name="country_id" optional="hide"/>
+                <field name="date_from" options="{'numeric': True}"/>
+                <field name="date_to" options="{'numeric': True}"/>
+                <field name="cabin_class_id" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="estimated_cost"/>
+                <field name="reference" optional="show"/>
+                <field name="actual_cost" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-info="state == 'to_book'"
+                       decoration-warning="state in ('change', 'to_cancel')" decoration-success="state == 'booked'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_booking_view_form" model="ir.ui.view">
+        <field name="name">travel.booking.form</field>
+        <field name="model">travel.booking</field>
+        <field name="arch" type="xml">
+            <form string="Booking">
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="state" invisible="1"/>
+                    <group>
+                        <group name="request">
+                            <field name="booking_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="origin" invisible="booking_type != 'flight'" required="booking_type == 'flight'"
+                                   placeholder="e.g. Melbourne"/>
+                            <field name="origin_country_id" invisible="booking_type != 'flight'"
+                                   placeholder="Home country" options="{'no_create': True}"/>
+                            <field name="destination" placeholder="e.g. Sydney"/>
+                            <field name="country_id" options="{'no_create': True}"/>
+                            <field name="cabin_class_id" invisible="booking_type != 'flight'"
+                                   required="booking_type == 'flight'" options="{'no_create': True}"/>
+                        </group>
+                        <group name="dates">
+                            <label for="date_from" string="Departure" invisible="booking_type != 'flight'"/>
+                            <label for="date_from" string="Check-in" invisible="booking_type != 'hotel'"/>
+                            <label for="date_from" string="Pick-up" invisible="booking_type != 'car'"/>
+                            <field name="date_from" nolabel="1" options="{'numeric': True}"/>
+                            <label for="date_to" string="Return Flight" invisible="booking_type != 'flight'"/>
+                            <label for="date_to" string="Check-out" invisible="booking_type != 'hotel'"/>
+                            <label for="date_to" string="Drop-off" invisible="booking_type != 'car'"/>
+                            <field name="date_to" nolabel="1" options="{'numeric': True}"
+                                   required="booking_type != 'flight'"/>
+                            <field name="estimated_cost"/>
+                            <field name="note" placeholder="e.g. morning flight, twin room"/>
+                        </group>
+                        <group name="stay" string="Where They Will Be">
+                            <field name="destination_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="work_location_id" invisible="destination_type != 'company'"
+                                   required="destination_type == 'company'" options="{'no_create': True}"/>
+                            <field name="stay_from" options="{'numeric': True}"/>
+                            <field name="stay_to" options="{'numeric': True}"/>
+                        </group>
+                        <group name="booked" string="Booking" invisible="state == 'to_book'">
+                            <field name="supplier" readonly="1"/>
+                            <field name="reference" readonly="1"/>
+                            <field name="flight_number" readonly="1" invisible="booking_type != 'flight'"/>
+                            <field name="time_from" widget="float_time" readonly="1" invisible="not time_from"/>
+                            <field name="time_to" widget="float_time" readonly="1" invisible="not time_to"/>
+                            <field name="actual_cost" readonly="1"/>
+                            <field name="ticket_ids" widget="many2many_binary" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- The booking desk -->
+    <record id="travel_booking_view_list_desk" model="ir.ui.view">
+        <field name="name">travel.booking.list.desk</field>
+        <field name="model">travel.booking</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list string="Booking Desk" create="0" delete="0" decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="trip_id"/>
+                <field name="traveller_ids" widget="many2many_tags"/>
+                <field name="booking_type"/>
+                <field name="origin" optional="show"/>
+                <field name="destination"/>
+                <field name="date_from" options="{'numeric': True}"/>
+                <field name="date_to" options="{'numeric': True}"/>
+                <field name="supplier" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="estimated_cost" sum="Total" optional="show"/>
+                <field name="actual_cost" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="trip_state" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'to_book'"
+                       decoration-warning="state in ('change', 'to_cancel')" decoration-success="state == 'booked'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_booking_view_form_desk" model="ir.ui.view">
+        <field name="name">travel.booking.form.desk</field>
+        <field name="model">travel.booking</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <form string="Booking" create="0" delete="0">
+                <field name="can_book" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <header>
+                    <button name="action_book" type="object" string="Mark as Booked" class="btn-primary"
+                            invisible="not can_book or state not in ('to_book', 'change') or trip_state not in ('approved', 'booked')"/>
+                    <button name="action_change_booking" type="object" string="Change Booking"
+                            invisible="not can_book or state != 'booked'"/>
+                    <button name="action_cancel_booking" type="object" string="Mark as Cancelled"
+                            confirm="Has it been cancelled with the supplier, if it was booked?"
+                            invisible="not can_book or state == 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="to_book,booked"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="state != 'change'">
+                    The trip or this booking changed after it was booked: change it with the supplier, then mark it as booked again.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="state != 'to_cancel'">
+                    The trip was cancelled: cancel this with the supplier, then mark it as cancelled.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_trip" type="object" class="oe_stat_button" icon="fa-suitcase">
+                            <div class="o_stat_info"><span class="o_stat_text">Trip</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="display_name"/></h1></div>
+                    <group>
+                        <group name="request" string="What Was Approved">
+                            <field name="trip_id" readonly="1"/>
+                            <field name="trip_state" widget="badge"/>
+                            <field name="traveller_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="booking_type" readonly="1"/>
+                            <field name="origin" readonly="1" invisible="booking_type != 'flight'"/>
+                            <field name="destination" readonly="1"/>
+                            <field name="country_id" readonly="1"/>
+                            <field name="cabin_class_id" readonly="1" invisible="booking_type != 'flight'"/>
+                            <field name="date_from" readonly="1" options="{'numeric': True}"/>
+                            <field name="date_to" readonly="1" options="{'numeric': True}"/>
+                            <field name="estimated_cost" readonly="1"/>
+                            <field name="note" readonly="1"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="booked" string="Booking">
+                            <field name="supplier" readonly="not can_book"/>
+                            <field name="reference" readonly="not can_book"/>
+                            <field name="flight_number" readonly="not can_book" invisible="booking_type != 'flight'"/>
+                            <field name="time_from" widget="float_time" readonly="not can_book"/>
+                            <field name="time_to" widget="float_time" readonly="not can_book"/>
+                            <field name="actual_cost" readonly="not can_book or state == 'booked'"/>
+                            <field name="ticket_ids" widget="many2many_binary" readonly="not can_book"/>
+                            <field name="booked_by_id" invisible="not booked_by_id"/>
+                            <field name="booked_date" invisible="not booked_date" options="{'numeric': True}"/>
+                        </group>
+                        <group name="stay" string="Where They Will Be">
+                            <field name="destination_type" widget="radio" options="{'horizontal': true}" readonly="not can_book"/>
+                            <field name="work_location_id" invisible="destination_type != 'company'" readonly="not can_book"
+                                   required="destination_type == 'company'" options="{'no_create': True}"/>
+                            <field name="stay_from" options="{'numeric': True}" readonly="not can_book"/>
+                            <field name="stay_to" options="{'numeric': True}" readonly="not can_book"/>
+                        </group>
+                    </group>
+                    <separator string="Traveller Details"/>
+                    <field name="traveller_details" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="travel_booking_view_search" model="ir.ui.view">
+        <field name="name">travel.booking.search</field>
+        <field name="model">travel.booking</field>
+        <field name="arch" type="xml">
+            <search string="Bookings">
+                <field name="trip_id"/>
+                <field name="reference"/>
+                <field name="supplier"/>
+                <field name="destination"/>
+                <field name="traveller_ids"/>
+                <filter name="to_do" string="To Do"
+                        domain="['|', ('state', '=', 'to_cancel'), '&amp;', ('state', 'in', ('to_book', 'change')), ('trip_id.state', 'in', ('approved', 'booked'))]"/>
+                <separator/>
+                <filter name="booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter name="flight" string="Flights" domain="[('booking_type', '=', 'flight')]"/>
+                <filter name="hotel" string="Hotels" domain="[('booking_type', '=', 'hotel')]"/>
+                <filter name="car" string="Cars" domain="[('booking_type', '=', 'car')]"/>
+                <separator/>
+                <filter name="date_from" string="Start Date" date="date_from"/>
+                <group>
+                    <filter name="group_trip" string="Trip" context="{'group_by': 'trip_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'booking_type'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_booking_desk" model="ir.actions.act_window">
+        <field name="name">Booking Desk</field>
+        <field name="res_model">travel.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">['|', ('trip_id.state', 'in', ('approved', 'booked', 'completed')), ('state', 'in', ('booked', 'change', 'to_cancel'))]</field>
+        <field name="search_view_id" ref="travel_booking_view_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('travel_booking_view_list_desk')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('travel_booking_view_form_desk')})]"/>
+        <field name="context">{'search_default_to_do': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to book</p>
+            <p>The flights, hotels and cars of approved trips wait here.</p>
+        </field>
+    </record>
+
+    <record id="action_travel_details" model="ir.actions.act_url">
+        <field name="name">My Travel Details</field>
+        <field name="url">/my/trips/details</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

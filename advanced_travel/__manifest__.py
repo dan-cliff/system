@@ -1,9 +1,9 @@
 {
     'name': 'Travel',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Human Resources/Travel',
     'sequence': 72,
-    'summary': 'Travel requests for flights, hotels and cars, approved by rules you can edit',
+    'summary': 'Travel requests for flights, hotels and cars, approved by rules you can edit, and a booking desk',
     'description': """
 Travel (advanced_travel)
 ========================
@@ -27,21 +27,28 @@ Travel (advanced_travel)
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
-    'depends': ['advanced_hr', 'mail', 'base_setup', 'portal'],
+    'depends': ['advanced_hr', 'hr_homeworking', 'mail', 'base_setup', 'portal'],
     'data': [
         'security/advanced_travel_security.xml',
         'security/ir.model.access.csv',
         'data/res_lang_data.xml',
         'data/travel_data.xml',
         'data/travel_rule_data.xml',
+        'data/travel_cron_data.xml',
         'wizard/travel_refuse_wizard_views.xml',
         'views/travel_option_views.xml',
         'views/travel_rule_views.xml',
+        'views/travel_booking_views.xml',
         'views/travel_trip_views.xml',
         'views/res_config_settings_views.xml',
         'views/portal_templates.xml',
         'views/menus.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'advanced_travel/static/src/**/*',
+        ],
+    },
     'application': True,
     'installable': True,
 }

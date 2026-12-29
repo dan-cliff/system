@@ -24,67 +24,9 @@
                 <field name="estimated_cost" sum="Total" optional="show"/>
                 <field name="currency_id" column_invisible="True"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'"
-                       decoration-success="state == 'approved'" decoration-danger="state == 'refused'"
+                       decoration-success="state in ('approved', 'booked', 'completed')" decoration-danger="state == 'refused'"
                        decoration-muted="state == 'cancelled'"/>
             </list>
-        </field>
-    </record>
-
-    <record id="travel_booking_view_list" model="ir.ui.view">
-        <field name="name">travel.booking.list</field>
-        <field name="model">travel.booking</field>
-        <field name="arch" type="xml">
-            <list string="Bookings">
-                <field name="id" optional="show"/>
-                <field name="booking_type"/>
-                <field name="origin" optional="show"/>
-                <field name="destination"/>
-                <field name="country_id" optional="show"/>
-                <field name="date_from" options="{'numeric': True}"/>
-                <field name="date_to" options="{'numeric': True}"/>
-                <field name="cabin_class_id" optional="show"/>
-                <field name="note" optional="hide"/>
-                <field name="estimated_cost" sum="Total"/>
-                <field name="currency_id" column_invisible="True"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="travel_booking_view_form" model="ir.ui.view">
-        <field name="name">travel.booking.form</field>
-        <field name="model">travel.booking</field>
-        <field name="arch" type="xml">
-            <form string="Booking">
-                <sheet>
-                    <field name="currency_id" invisible="1"/>
-                    <group>
-                        <group>
-                            <field name="booking_type" widget="radio" options="{'horizontal': true}"/>
-                            <field name="origin" invisible="booking_type != 'flight'" required="booking_type == 'flight'"
-                                   placeholder="e.g. Melbourne"/>
-                            <field name="origin_country_id" invisible="booking_type != 'flight'"
-                                   placeholder="Home country" options="{'no_create': True}"/>
-                            <field name="destination" placeholder="e.g. Sydney"/>
-                            <field name="country_id" options="{'no_create': True}"/>
-                            <field name="cabin_class_id" invisible="booking_type != 'flight'"
-                                   required="booking_type == 'flight'" options="{'no_create': True}"/>
-                        </group>
-                        <group>
-                            <label for="date_from" string="Departure" invisible="booking_type != 'flight'"/>
-                            <label for="date_from" string="Check-in" invisible="booking_type != 'hotel'"/>
-                            <label for="date_from" string="Pick-up" invisible="booking_type != 'car'"/>
-                            <field name="date_from" nolabel="1" options="{'numeric': True}"/>
-                            <label for="date_to" string="Return Flight" invisible="booking_type != 'flight'"/>
-                            <label for="date_to" string="Check-out" invisible="booking_type != 'hotel'"/>
-                            <label for="date_to" string="Drop-off" invisible="booking_type != 'car'"/>
-                            <field name="date_to" nolabel="1" options="{'numeric': True}"
-                                   required="booking_type != 'flight'"/>
-                            <field name="estimated_cost"/>
-                            <field name="note" placeholder="e.g. morning flight, twin room"/>
-                        </group>
-                    </group>
-                </sheet>
-            </form>
         </field>
     </record>
 
@@ -104,10 +46,10 @@
                     <button name="action_refuse" type="object" string="Refuse" invisible="not can_approve"/>
                     <button name="action_change" type="object" string="Change Trip"
                             confirm="The trip goes back to draft and has to be submitted and approved again."
-                            invisible="state not in ('submitted', 'approved', 'cancelled') or not can_manage"/>
+                            invisible="state not in ('submitted', 'approved', 'booked', 'cancelled') or not can_manage"/>
                     <button name="action_cancel" type="object" string="Cancel Trip" confirm="Cancel this trip?"
-                            invisible="not id or state == 'cancelled' or not can_manage"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                            invisible="not id or state in ('completed', 'cancelled') or not can_manage"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,booked,completed"/>
                 </header>
                 <div class="alert alert-danger mb-0" role="alert" invisible="state != 'refused' or not refused_reason">
                     <strong>Refused:</strong> <field name="refused_reason" class="d-inline"/>
@@ -143,6 +85,9 @@
                         <page string="Bookings" name="bookings">
                             <field name="booking_ids" readonly="state not in ('draft', 'refused')"
                                    context="{'default_destination': destination, 'default_country_id': country_id, 'default_date_from': date_from, 'default_date_to': date_to}"/>
+                        </page>
+                        <page string="Tickets" name="tickets" invisible="not ticket_ids">
+                            <field name="ticket_ids" widget="many2many_binary" readonly="1"/>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="note" placeholder="Anything the approver or the booking desk should know..."/>
@@ -201,7 +146,7 @@
                         <footer>
                             <field name="activity_ids" widget="kanban_activity"/>
                             <field name="state" widget="label_selection" class="ms-auto"
-                                   options="{'classes': {'draft': 'info', 'submitted': 'warning', 'approved': 'success', 'refused': 'danger', 'cancelled': 'default'}}"/>
+                                   options="{'classes': {'draft': 'info', 'submitted': 'warning', 'approved': 'success', 'booked': 'success', 'completed': 'success', 'refused': 'danger', 'cancelled': 'default'}}"/>
                         </footer>
                     </t>
                 </templates>
@@ -274,6 +219,8 @@
                 <filter name="draft" string="Draft" domain="[('state', 'in', ('draft', 'refused'))]"/>
                 <filter name="submitted" string="Awaiting Approval" domain="[('state', '=', 'submitted')]"/>
                 <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="completed" string="Completed" domain="[('state', '=', 'completed')]"/>
                 <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
                 <separator/>
                 <filter name="international" string="International" domain="[('trip_type', '=', 'international')]"/>
