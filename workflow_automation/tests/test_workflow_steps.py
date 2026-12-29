@@ -478,8 +478,10 @@ class TestWorkflowSteps(TransactionCase):
 
     def test_email_recipients_specific_users(self):
         """Specific Users sends to the selected users' addresses, for any email type."""
-        user = self.env.user
-        user.partner_id.email = 'wf-user@example.com'
+        # An active user: OdooBot (the test user) is archived, so never listed
+        user = self.env['res.users'].create({
+            'name': 'WF User', 'login': 'wf_user', 'email': 'wf-user@example.com',
+        })
         for email_type in ('template', 'inline'):
             step = self._email_step({
                 'email_type': email_type,
@@ -523,3 +525,230 @@ class TestWorkflowSteps(TransactionCase):
         })
         recipients = step._get_email_recipients(self.partner)
         self.assertTrue({'a@example.com', 'b@example.com'} <= set(recipients))
+
+    # ------------------------------------------------------------------ #
+    # User selection: Current User / Specific User / User from Record Field #
+    # ------------------------------------------------------------------ #
+
+    def _users(self):
+        """A current, a specific and a record user, plus the partner's user field."""
+        current, specific, on_record = self.env['res.users'].create([
+            {'name': name, 'login': name, 'email': f'{name}@example.com'}
+            for name in ('wf_current', 'wf_specific', 'wf_on_record')
+        ])
+        self.partner.user_id = on_record
+        return current, specific, on_record, self._field('user_id')
+
+    def _field(self, name):
+        return self.env['ir.model.fields']._get('res.partner', name)
+
+    def _run_as(self, user, vals):
+        """Execute a step the way the engine does: sudo, as ``user``."""
+        step = self.env['wf.step'].create(dict(vals, workflow_id=self.wf.id, name='User step'))
+        signal = step.with_user(user).sudo()._execute(self.partner.with_user(user).sudo(), {})
+        self.assertEqual(signal, 'continue')
+        return step
+
+    def test_activity_user_options(self):
+        """The activity goes to the chosen user, or the current one when the field is empty."""
+        current, specific, on_record, user_field = self._users()
+        base = {
+            'step_type': 'add_activity',
+            'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
+        }
+        cases = [
+            ({'activity_user_type': 'current_user'}, current),
+            ({'activity_user_type': 'specific_user', 'activity_user_id': specific.id}, specific),
+            ({'activity_user_type': 'record_user', 'activity_user_field_id': user_field.id}, on_record),
+        ]
+        for i, (vals, expected) in enumerate(cases):
+            self._run_as(current, dict(base, activity_summary=f'WF user {i}', **vals))
+            activity = self.partner.activity_ids.filtered(lambda a: a.summary == f'WF user {i}')
+            self.assertEqual(activity.user_id, expected)
+        self.partner.user_id = False
+        self._run_as(current, dict(base, activity_summary='WF empty', **cases[2][0]))
+        activity = self.partner.activity_ids.filtered(lambda a: a.summary == 'WF empty')
+        self.assertEqual(activity.user_id, current)
+
+    def test_notification_user_options(self):
+        """The notification goes to the chosen user(s), or nobody when the field is empty."""
+        current, specific, on_record, user_field = self._users()
+        record_vals = {
+            'notification_target': 'record_user',
+            'notification_user_field_id': user_field.id,
+        }
+        cases = [
+            ({'notification_target': 'current_user'}, current),
+            ({'notification_target': 'specific_users',
+              'notification_user_ids': [(6, 0, (specific + current).ids)]}, specific + current),
+            (record_vals, on_record),
+        ]
+        sent = []
+
+        def _bus_send(user, *args, **kwargs):
+            sent.append(user.id)
+
+        self.patch(self.env.registry['res.users'], '_bus_send', _bus_send)
+        for vals, expected in cases:
+            sent.clear()
+            self._run_as(current, dict(vals, step_type='send_notification'))
+            self.assertEqual(set(sent), set(expected.ids))
+        self.partner.user_id = False
+        sent.clear()
+        self._run_as(current, dict(record_vals, step_type='send_notification'))
+        self.assertFalse(sent)
+
+    def test_email_user_options(self):
+        """Emails can go to the current user, specific users or a user field."""
+        current, specific, on_record, user_field = self._users()
+        template = self.env['mail.template'].create({
+            'name': 'WF', 'model_id': self.partner_model.id, 'subject': 'WF user mail',
+            'email_to': 'template@example.com',
+        })
+        cases = [
+            ({'email_to_type': 'current_user'}, current),
+            ({'email_to_type': 'specific_users', 'email_to_user_ids': [(6, 0, specific.ids)]}, specific),
+            ({'email_to_type': 'field', 'email_to_field_id': user_field.id}, on_record),
+        ]
+        Mail = self.env['mail.mail']
+        for email_type in ('inline', 'template'):
+            for vals, expected in cases:
+                before = Mail.search([])
+                created = []
+                self.patch(
+                    self.env.registry['mail.mail'], 'send',
+                    lambda mails, *a, **kw: created.extend(mails.mapped('email_to')),
+                )
+                step = self._run_as(current, dict(
+                    vals, step_type='send_email', email_type=email_type,
+                    email_template_id=template.id, email_subject='WF user mail',
+                    email_body='<p>Hi</p>',
+                ))
+                self.assertEqual(step.email_to_type, vals['email_to_type'])
+                self.assertEqual(created, [expected.email])
+                self.assertEqual(len(Mail.search([]) - before), 1)
+
+    def test_email_current_user_without_record(self):
+        """A scheduled workflow with no record can still email the current user."""
+        current = self._users()[0]
+        created = []
+        self.patch(
+            self.env.registry['mail.mail'], 'send',
+            lambda mails, *a, **kw: created.extend(mails.mapped('email_to')),
+        )
+        step = self._email_step({
+            'email_type': 'inline', 'email_to_type': 'current_user', 'email_subject': 'WF',
+        })
+        self.assertEqual(step.with_user(current).sudo()._execute_modelless({}), 'continue')
+        self.assertEqual(created, [current.email])
+
+    def test_field_mapping_user_options(self):
+        """User fields can be set to the current, a specific or the record's user."""
+        current, specific, on_record, user_field = self._users()
+        Mapping = self.env['wf.step.field.mapping']
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'Map', 'step_type': 'update_record',
+        })
+        record = self.partner.with_user(current).sudo()
+        cases = [
+            ({'value_type': 'current_user'}, current),
+            ({'value_type': 'specific_user', 'value_user_id': specific.id}, specific),
+            ({'value_type': 'record_user', 'value_user_field_id': user_field.id}, on_record),
+            # Existing ways to set a user keep working
+            ({'value_type': 'static', 'static_value': str(specific.id)}, specific),
+            ({'value_type': 'record_field', 'record_field_path': 'user_id'}, on_record),
+            ({'value_type': 'expression', 'expression_value': 'user.id'}, current),
+        ]
+        m2m_field = self.env['ir.model.fields']._get('res.groups', 'user_ids')
+        for vals, expected in cases:
+            mapping = Mapping.create(dict(vals, step_id=step.id, field_id=user_field.id))
+            mapping = mapping.with_user(current).sudo()
+            self.assertEqual(mapping.resolve_value(record, {}), expected.id)
+            mapping.field_id = m2m_field
+            self.assertEqual(mapping.resolve_value(record, {}), [(6, 0, expected.ids)])
+
+        self.partner.user_id = False
+        mapping = Mapping.create(dict(cases[2][0], step_id=step.id, field_id=user_field.id))
+        self.assertFalse(mapping.resolve_value(self.partner, {}))
+        self.assertFalse(mapping.resolve_value(None, {}))
+
+    def test_field_mapping_user_needs_user_field(self):
+        """A user can't be mapped to a field that doesn't hold users."""
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'Map', 'step_type': 'update_record',
+        })
+        with self.assertRaises(ValidationError):
+            self.env['wf.step.field.mapping'].create({
+                'step_id': step.id, 'field_id': self._field('name').id,
+                'value_type': 'current_user',
+            })
+
+    def test_user_from_related_record(self):
+        """Users can come from a record the trigger record links to."""
+        current, _specific, on_parent, _user_field = self._users()
+        parent = self.env['res.partner'].create({
+            'name': 'WF Parent', 'is_company': True, 'user_id': on_parent.id, 'email': 'wf-parent@example.com',
+        })
+        self.partner = self.env['res.partner'].create({'name': 'WF Child', 'parent_id': parent.id})
+        self.partner.user_id = False
+        path = 'parent_id.user_id'
+
+        self._run_as(current, {
+            'step_type': 'add_activity', 'activity_summary': 'WF path',
+            'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
+            'activity_user_type': 'record_user', 'activity_user_field_path': path,
+        })
+        self.assertEqual(self.partner.activity_ids.user_id, on_parent)
+
+        sent = []
+        self.patch(self.env.registry['res.users'], '_bus_send', lambda user, *a, **kw: sent.append(user.id))
+        self._run_as(current, {
+            'step_type': 'send_notification', 'notification_target': 'record_user',
+            'notification_user_field_path': path,
+        })
+        self.assertEqual(sent, on_parent.ids)
+
+        for email_path, email in ((path, on_parent.email), ('parent_id.email', 'wf-parent@example.com')):
+            step = self._email_step({
+                'email_type': 'inline', 'email_to_type': 'field', 'email_to_field_path': email_path,
+            })
+            self.assertEqual(step._get_email_recipients(self.partner), [email])
+
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'Map', 'step_type': 'update_record',
+        })
+        mapping = self.env['wf.step.field.mapping'].create({
+            'step_id': step.id, 'field_id': self._field('user_id').id,
+            'value_type': 'record_user', 'value_user_field_path': path,
+        })
+        self.assertEqual(mapping.resolve_value(self.partner, {}), on_parent.id)
+        self.assertEqual(mapping.value_user_field_label, 'Related Company › Salesperson')
+
+        # Nothing linked: nobody to notify
+        self.partner.parent_id = False
+        sent.clear()
+        self._run_as(current, {
+            'step_type': 'send_notification', 'notification_target': 'record_user',
+            'notification_user_field_path': path,
+        })
+        self.assertFalse(sent)
+
+    def test_user_path_must_lead_to_user(self):
+        """A path to something other than a user is refused."""
+        for path in ('parent_id', 'parent_id.name', 'nope.user_id'):
+            with self.assertRaises(ValidationError):
+                self.env['wf.step'].create({
+                    'workflow_id': self.wf.id, 'name': 'N', 'step_type': 'send_notification',
+                    'notification_target': 'record_user', 'notification_user_field_path': path,
+                })
+
+    def test_former_user_field_fills_path(self):
+        """Code that still sets the single field keeps working."""
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'N', 'step_type': 'send_notification',
+            'notification_target': 'record_user',
+            'notification_user_field_id': self._field('user_id').id,
+        })
+        self.assertEqual(step.notification_user_field_path, 'user_id')
+        step.notification_user_field_id = self._field('create_uid')
+        self.assertEqual(step.notification_user_field_path, 'create_uid')

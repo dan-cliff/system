@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_removal_log_list" model="ir.ui.view">
+        <field name="name">company.removal.log.list</field>
+        <field name="model">company.removal.log</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="state" widget="badge" decoration-warning="state == 'archived'"
+                       decoration-success="state == 'restored'" decoration-danger="state == 'deleted'"/>
+                <field name="record_count"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="date" options="{'numeric': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_company_removal_log_form" model="ir.ui.view">
+        <field name="name">company.removal.log.form</field>
+        <field name="model">company.removal.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0">
+                <header>
+                    <button name="action_restore" type="object" string="Restore Company" class="btn-primary"
+                            groups="company_removal.group_company_archive" invisible="state != 'archived'"
+                            confirm="Restore this company, with everything that was archived with it?"/>
+                    <field name="state" widget="statusbar" statusbar_visible=" "/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_names"/>
+                            <field name="record_count"/>
+                        </group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="date" options="{'numeric': True}"/>
+                            <field name="restore_user_id" invisible="state != 'restored'"/>
+                            <field name="restore_date" invisible="state != 'restored'" options="{'numeric': True}"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list>
+                            <field name="id" optional="show"/>
+                            <field name="name"/>
+                            <field name="model" optional="hide"/>
+                            <field name="effect"/>
+                            <field name="record_count"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="name"/>
+                                <field name="model"/>
+                                <field name="effect"/>
+                                <field name="record_count"/>
+                            </group>
+                        </form>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_company_removal_log_search" model="ir.ui.view">
+        <field name="name">company.removal.log.search</field>
+        <field name="model">company.removal.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="company_names" string="Company"/>
+                <field name="user_id"/>
+                <filter name="archived" string="Archived" domain="[('state', '=', 'archived')]"/>
+                <filter name="restored" string="Restored" domain="[('state', '=', 'restored')]"/>
+                <filter name="deleted" string="Deleted" domain="[('state', '=', 'deleted')]"/>
+                <separator/>
+                <filter name="date" string="Done At" date="date"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_company_removal_log" model="ir.actions.act_window">
+        <field name="name">Company Removals</field>
+        <field name="res_model">company.removal.log</field>
+        <field name="path">company-removals</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No company has been archived or deleted</p>
+            <p>Use Archive Company or Delete Company on a company's form.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_company_removal_log" action="action_company_removal_log" parent="base.menu_users"
+              sequence="90" groups="company_removal.group_company_archive,company_removal.group_company_delete"/>
+</odoo>

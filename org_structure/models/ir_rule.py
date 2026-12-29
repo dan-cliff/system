@@ -6,6 +6,20 @@ from odoo.tools import config
 class IrRule(models.Model):
     _inherit = 'ir.rule'
 
+    # With ``org_all_companies`` in the context, multi-company rules cover all
+    # the user's own companies instead of those ticked in the company switcher.
+    # The web client resets allowed_company_ids on every request, so the
+    # Generate Org Chart wizard can't use that key.
+    @api.model
+    def _eval_context(self):
+        context = super()._eval_context()
+        if self.env.context.get('org_all_companies'):
+            context['company_ids'] = self.env.user.company_ids.ids
+        return context
+
+    def _compute_domain_keys(self):
+        return super()._compute_domain_keys() + ['org_all_companies']
+
     @api.model
     @tools.conditional(
         'xml' not in config['dev_mode'],

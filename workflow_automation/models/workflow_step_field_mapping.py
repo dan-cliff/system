@@ -3,8 +3,10 @@
 import logging
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import ValidationError
 from odoo.tools import safe_eval
+
+from .field_path import path_fields, path_label, sync_paths, users_at
 
 _logger = logging.getLogger(__name__)
 
@@ -39,6 +41,9 @@ class WfStepFieldMapping(models.Model):
             ('expression', 'Python Expression'),
             ('record_field', 'Record Field Path'),
             ('variable', 'Context Variable'),
+            ('current_user', 'Current User'),
+            ('specific_user', 'Specific User'),
+            ('record_user', 'User from Record Field'),
         ],
         string='Value Source',
         default='static',
@@ -57,6 +62,27 @@ class WfStepFieldMapping(models.Model):
         string='Variable Name',
         help='Name of a context variable set by a previous step.',
     )
+    field_relation = fields.Char(related='field_id.relation', string='Field Relation')
+    workflow_model_id = fields.Many2one(related='step_id.workflow_model_id')
+    value_user_id = fields.Many2one(
+        'res.users',
+        string='Specific User',
+        help='User to set on the field.',
+    )
+    value_user_field_id = fields.Many2one(
+        'ir.model.fields',
+        string='User Field',
+        domain="[('model_id', '=', workflow_model_id), "
+               "('ttype', 'in', ['many2one', 'many2many', 'one2many']), "
+               "('relation', '=', 'res.users')]",
+        help='Former single-field choice: fills in the User Field path.',
+    )
+    workflow_model_name = fields.Char(related='step_id.workflow_model_name', string='Workflow Model Name')
+    value_user_field_path = fields.Char(
+        string='User Field Path',
+        help='Field on the trigger record, or on a record it links to, holding the user to set.',
+    )
+    value_user_field_label = fields.Char(string='User From', compute='_compute_value_user_field_label')
     m2m_operation = fields.Selection(
         selection=[
             ('set', 'Replace (set)'),
@@ -68,6 +94,44 @@ class WfStepFieldMapping(models.Model):
         default='set',
         help='How to apply the value for Many2many fields.',
     )
+
+    _PATH_FIELDS = {'value_user_field_id': 'value_user_field_path'}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([sync_paths(self.env, vals, self._PATH_FIELDS) for vals in vals_list])
+
+    def write(self, vals):
+        return super().write(sync_paths(self.env, vals, self._PATH_FIELDS))
+
+    @api.depends('value_user_field_path', 'workflow_model_name')
+    def _compute_value_user_field_label(self):
+        for mapping in self:
+            mapping.value_user_field_label = path_label(
+                self.env, mapping.workflow_model_name, mapping.value_user_field_path)
+
+    @api.constrains('value_type', 'value_user_field_path')
+    def _check_user_field_path(self):
+        for mapping in self:
+            if (mapping.value_type != 'record_user' or not mapping.value_user_field_path
+                    or not mapping.workflow_model_name):
+                continue
+            field = path_fields(self.env, mapping.workflow_model_name, mapping.value_user_field_path)[-1:]
+            if not field or not field[0].relational or field[0].comodel_name != 'res.users':
+                raise ValidationError(_(
+                    "Field '%s': choose a User Field that holds a user.", mapping.field_id.field_description,
+                ))
+
+    @api.constrains('field_id', 'value_type')
+    def _check_user_value_type(self):
+        for mapping in self:
+            if (mapping.value_type in ('current_user', 'specific_user', 'record_user')
+                    and mapping.field_id.relation != 'res.users'):
+                raise ValidationError(_(
+                    "Field '%s' does not hold a user, so its value can't come "
+                    "from a user. Choose another Value Source.",
+                    mapping.field_id.field_description,
+                ))
 
     # ------------------------------------------------------------------ #
     # Value resolution                                                     #
@@ -166,6 +230,19 @@ class WfStepFieldMapping(models.Model):
             if not self.variable_name:
                 return False
             return run_context.get('variables', {}).get(self.variable_name, False)
+
+        if vtype == 'current_user':
+            return self.env.user
+
+        if vtype == 'specific_user':
+            return self.value_user_id
+
+        if vtype == 'record_user':
+            if not record or not self.value_user_field_path:
+                return False
+            users = users_at(record, self.value_user_field_path)
+            # A single-user field takes the first of several users
+            return users if self.field_id.ttype == 'many2many' else users[:1]
 
         return False
 

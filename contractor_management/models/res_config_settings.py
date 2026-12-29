@@ -14,7 +14,6 @@ INTEGRATIONS = [
     ('dangerous_goods', 'contractor_management_dangerous_goods', 'dangerous_goods'),
     ('checklists', 'contractor_management_checklists', 'checklists'),
     ('signr', 'contractor_management_signr', 'signr'),
-    ('workflow', 'contractor_management_workflow', 'workflow_automation'),
     ('risk', 'contractor_management_risk', 'risk_management'),
     ('purchasing', 'contractor_management_purchasing', 'advanced_purchasing'),
     ('onsite', 'contractor_management_onsite', 'advanced_attendance'),
@@ -44,7 +43,6 @@ class ResConfigSettings(models.TransientModel):
     module_contractor_management_dangerous_goods = fields.Boolean('Contractors in Dangerous Goods')
     module_contractor_management_checklists = fields.Boolean('Contractors in Checklists')
     module_contractor_management_signr = fields.Boolean("Contractors in Sign'r")
-    module_contractor_management_workflow = fields.Boolean('Contractors in Workflow Engine')
     module_contractor_management_risk = fields.Boolean('Contractors in Risk Management')
     module_contractor_management_purchasing = fields.Boolean('Contractors in Purchasing')
     module_contractor_management_onsite = fields.Boolean('Contractors in On Site')
@@ -62,7 +60,6 @@ class ResConfigSettings(models.TransientModel):
     contractor_dangerous_goods_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
     contractor_checklists_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
     contractor_signr_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
-    contractor_workflow_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
     contractor_risk_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
     contractor_purchasing_installed = fields.Boolean(compute='_compute_contractor_apps_installed')
     contractor_onsite_installed = fields.Boolean(compute='_compute_contractor_apps_installed')

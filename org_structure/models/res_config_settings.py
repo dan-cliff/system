@@ -64,3 +64,16 @@ class ResConfigSettings(models.TransientModel):
         if values != {level: {k: v for k, v in config._get_config()[level].items() if k in values[level]}
                       for level in ORG_LEVELS}:
             config._set_config(values)
+
+    def action_org_chart(self):
+        """Open the Generate Org Chart wizard on all the user's companies,
+        not only those ticked in the company switcher."""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Generate Org Chart"),
+            'res_model': 'org.chart.wizard',
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'new',
+            'context': {'org_all_companies': True},
+        }
