@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_removal" model="ir.ui.view">
+        <field name="name">res.company.form.removal</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <!-- Odoo's own Delete fails as soon as anything belongs to the company. -->
+            <xpath expr="//form" position="attributes">
+                <attribute name="delete">0</attribute>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_company_restore" type="object" string="Restore Company"
+                            class="btn-primary" invisible="not company_is_archived or not company_can_archive"
+                            confirm="Restore this company, with everything that was archived with it?"/>
+                    <button name="action_company_archive_wizard" type="object" string="Archive Company"
+                            invisible="not id or company_is_archived or not company_can_archive"/>
+                    <button name="action_company_delete_wizard" type="object" string="Delete Company"
+                            invisible="not id or not company_can_delete"/>
+                </header>
+            </xpath>
+            <xpath expr="//sheet/*[1]" position="before">
+                <field name="company_is_archived" invisible="1"/>
+                <field name="company_can_archive" invisible="1"/>
+                <field name="company_can_delete" invisible="1"/>
+                <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="not company_is_archived"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_company_list_removal" model="ir.ui.view">
+        <field name="name">res.company.list.removal</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="delete">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='logo']" position="before">
+                <field name="id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_company_search_removal" model="ir.ui.view">
+        <field name="name">res.company.search.removal</field>
+        <field name="model">res.company</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="parent_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Archive in the list's Actions menu opens the same preview. -->
+    <record id="base.action_res_company_form" model="ir.actions.act_window">
+        <field name="context">{'company_removal_ui': True}</field>
+    </record>
+</odoo>

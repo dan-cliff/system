@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_removal_wizard_form" model="ir.ui.view">
+        <field name="name">company.removal.wizard.form</field>
+        <field name="model">company.removal.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="operation" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not blockers">
+                        <strong>This can't be done yet:</strong>
+                        <field name="blockers" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="operation != 'delete' or blockers">
+                        <strong>This is permanent.</strong> Everything listed as Delete below is gone for good and can only
+                        come back from a backup, so take one first. If you may still need the records (tax and payroll
+                        records usually have to be kept for years), archive the company instead.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="operation != 'archive' or blockers">
+                        The company and the records below are hidden, not deleted. Restore Company brings them all back.
+                    </div>
+                    <group>
+                        <field name="target_name"/>
+                        <field name="branch_names" invisible="not branch_names"/>
+                        <field name="move_user_names" invisible="not move_user_names"/>
+                        <field name="archive_user_names" invisible="not archive_user_names"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="not attention or blockers">
+                        <strong>This company still has:</strong>
+                        <field name="attention" readonly="1" nolabel="1"/>
+                        <div>
+                            <field name="accept_attention" class="oe_inline"/>
+                            <label for="accept_attention"/>
+                        </div>
+                    </div>
+                    <group invisible="blockers">
+                        <field name="confirm_name" placeholder="Company name" autocomplete="off"/>
+                    </group>
+                    <field name="line_ids">
+                        <list>
+                            <field name="id" optional="show"/>
+                            <field name="name"/>
+                            <field name="model" optional="hide"/>
+                            <field name="effect" widget="badge" decoration-danger="effect == 'delete'"
+                                   decoration-warning="effect == 'archive'" decoration-info="effect in ('keep', 'unlink')"/>
+                            <field name="record_count"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="name"/>
+                                <field name="model"/>
+                                <field name="effect"/>
+                                <field name="record_count"/>
+                            </group>
+                        </form>
+                    </field>
+                </sheet>
+                <footer>
+                    <button name="action_confirm" type="object" string="Archive Company" class="btn-primary"
+                            invisible="operation != 'archive' or blockers"/>
+                    <button name="action_confirm" type="object" string="Delete Permanently" class="btn-danger"
+                            invisible="operation != 'delete' or blockers"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
