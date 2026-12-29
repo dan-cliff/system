@@ -138,6 +138,14 @@ class TestAirports(TransactionCase):
             'advanced_travel_airports.menu_airports_list') | self.env.ref('advanced_travel_airports.menu_airports_log')
         self.assertFalse(menus.with_user(traveller)._filter_visible_menus())
         self.assertEqual(menus.with_user(admin)._filter_visible_menus(), menus)
+        # Also under Travel > Configuration, still for system administrators only.
+        both = new_test_user(self.env, 'air_both', groups='advanced_travel.group_travel_admin,base.group_system')
+        in_travel = self.env.ref('advanced_travel_airports.menu_travel_airports_list') | self.env.ref(
+            'advanced_travel_airports.menu_travel_airports_log')
+        shown = self.env['ir.ui.menu'].with_user(both).load_menus(False)
+        config = shown[self.env.ref('advanced_travel.menu_travel_config').id]
+        self.assertLessEqual(set(in_travel.ids), set(config['children']))
+        self.assertFalse(in_travel.with_user(traveller)._filter_visible_menus())
         # Travellers can pick an airport on a trip, nothing more.
         self.assertTrue(self.env['travel.airport'].with_user(traveller).search([]))
         with self.assertRaises(AccessError):
