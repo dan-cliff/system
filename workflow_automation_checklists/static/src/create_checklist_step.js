@@ -1,8 +1,8 @@
 import { registry } from "@web/core/registry";
 import {
-    FieldSelectorField,
-    fieldSelectorField,
-} from "@web/views/fields/field_selector/field_selector_field";
+    MatchingFieldSelectorField,
+    matchingFieldSelectorField,
+} from "@workflow_automation/js/matching_field_selector";
 
 // Offer the step in the visual editor, next to Create Record.
 registry.category("workflow_automation.step_types").add(
@@ -12,40 +12,35 @@ registry.category("workflow_automation.step_types").add(
 );
 
 const RELATIONAL = ["many2one", "one2many", "many2many"];
+const NUMERIC = ["integer", "float", "monetary"];
+const ACCEPTED_TYPES = {
+    date: ["date", "datetime"],
+    datetime: ["date", "datetime"],
+    integer: NUMERIC,
+    float: NUMERIC,
+    monetary: NUMERIC,
+    boolean: ["boolean"],
+    selection: ["selection", "char"],
+};
 
 /**
- * Field selector that only lists the fields whose value fits the target field
- * (`field_type` / `field_relation` on the record), plus the links to follow to
- * reach one on a related record.
+ * Lists the fields whose value fits the checklist field being set
+ * (`field_type` / `field_relation` on the record).
  */
-export class MatchingFieldSelectorField extends FieldSelectorField {
-    filter(fieldDef) {
-        if (!super.filter(fieldDef) || fieldDef.type === "properties") {
-            return false;
-        }
-        if (fieldDef.type === "many2one") {
-            return true;
-        }
+export class ChecklistValueFieldSelectorField extends MatchingFieldSelectorField {
+    matches(fieldDef) {
         const { field_type: type, field_relation: relation } = this.props.record.data;
         if (RELATIONAL.includes(type)) {
             return RELATIONAL.includes(fieldDef.type) && fieldDef.relation === relation;
         }
-        const accepted = {
-            date: ["date", "datetime"],
-            datetime: ["date", "datetime"],
-            integer: ["integer", "float", "monetary"],
-            float: ["integer", "float", "monetary"],
-            monetary: ["integer", "float", "monetary"],
-            boolean: ["boolean"],
-            selection: ["selection", "char"],
-        }[type];
+        const accepted = ACCEPTED_TYPES[type];
         return accepted
             ? accepted.includes(fieldDef.type)
             : !["binary", "json", "one2many", "many2many"].includes(fieldDef.type);
     }
 }
 
-registry.category("fields").add("wf_matching_field_selector", {
-    ...fieldSelectorField,
-    component: MatchingFieldSelectorField,
+registry.category("fields").add("wf_checklist_value_field_selector", {
+    ...matchingFieldSelectorField,
+    component: ChecklistValueFieldSelectorField,
 });

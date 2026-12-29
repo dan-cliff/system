@@ -6,6 +6,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import safe_eval
 
+from .field_path import path_fields, path_label, sync_paths, users_at
+
 _logger = logging.getLogger(__name__)
 
 
@@ -73,8 +75,14 @@ class WfStepFieldMapping(models.Model):
         domain="[('model_id', '=', workflow_model_id), "
                "('ttype', 'in', ['many2one', 'many2many', 'one2many']), "
                "('relation', '=', 'res.users')]",
-        help='Field on the trigger record holding the user to set.',
+        help='Former single-field choice: fills in the User Field path.',
     )
+    workflow_model_name = fields.Char(related='step_id.workflow_model_name', string='Workflow Model Name')
+    value_user_field_path = fields.Char(
+        string='User Field Path',
+        help='Field on the trigger record, or on a record it links to, holding the user to set.',
+    )
+    value_user_field_label = fields.Char(string='User From', compute='_compute_value_user_field_label')
     m2m_operation = fields.Selection(
         selection=[
             ('set', 'Replace (set)'),
@@ -86,6 +94,33 @@ class WfStepFieldMapping(models.Model):
         default='set',
         help='How to apply the value for Many2many fields.',
     )
+
+    _PATH_FIELDS = {'value_user_field_id': 'value_user_field_path'}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([sync_paths(self.env, vals, self._PATH_FIELDS) for vals in vals_list])
+
+    def write(self, vals):
+        return super().write(sync_paths(self.env, vals, self._PATH_FIELDS))
+
+    @api.depends('value_user_field_path', 'workflow_model_name')
+    def _compute_value_user_field_label(self):
+        for mapping in self:
+            mapping.value_user_field_label = path_label(
+                self.env, mapping.workflow_model_name, mapping.value_user_field_path)
+
+    @api.constrains('value_type', 'value_user_field_path')
+    def _check_user_field_path(self):
+        for mapping in self:
+            if (mapping.value_type != 'record_user' or not mapping.value_user_field_path
+                    or not mapping.workflow_model_name):
+                continue
+            field = path_fields(self.env, mapping.workflow_model_name, mapping.value_user_field_path)[-1:]
+            if not field or not field[0].relational or field[0].comodel_name != 'res.users':
+                raise ValidationError(_(
+                    "Field '%s': choose a User Field that holds a user.", mapping.field_id.field_description,
+                ))
 
     @api.constrains('field_id', 'value_type')
     def _check_user_value_type(self):
@@ -203,9 +238,9 @@ class WfStepFieldMapping(models.Model):
             return self.value_user_id
 
         if vtype == 'record_user':
-            if not record or not self.value_user_field_id:
+            if not record or not self.value_user_field_path:
                 return False
-            users = record[self.value_user_field_id.name]
+            users = users_at(record, self.value_user_field_path)
             # A single-user field takes the first of several users
             return users if self.field_id.ttype == 'many2many' else users[:1]
 

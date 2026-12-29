@@ -7,6 +7,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import html2plaintext, is_html_empty
 
+from odoo.addons.workflow_automation.models.field_path import follow_path, path_fields, path_label
+
 NUMERIC_TYPES = ('integer', 'float', 'monetary')
 DATE_TYPES = ('date', 'datetime')
 TEXT_TYPES = ('char', 'text', 'html')
@@ -226,14 +228,7 @@ class WfStepChecklistValue(models.Model):
     def _path_fields(self):
         """The fields along ``record_field_path``, or [] when it isn't valid."""
         self.ensure_one()
-        result, model = [], self.workflow_model_name
-        for name in (self.record_field_path or '').split('.'):
-            field = self.env[model]._fields.get(name) if model in self.env else None
-            if field is None:
-                return []
-            result.append(field)
-            model = field.comodel_name if field.relational else None
-        return result
+        return path_fields(self.env, self.workflow_model_name, self.record_field_path)
 
     def _accepts(self, source):
         """Whether the value of the ``source`` field fits this checklist field."""
@@ -304,12 +299,8 @@ class WfStepChecklistValue(models.Model):
         if source == 'text':
             return self._text_summary()
         if source == 'record_field':
-            path = self._path_fields()
-            text = path and _('Record: %s', ' › '.join(
-                self.env[field.model_name].fields_get([field.name], ['string'])
-                .get(field.name, {}).get('string') or field.string
-                for field in path
-            ))
+            label = path_label(self.env, self.workflow_model_name, self.record_field_path)
+            text = label and _('Record: %s', label)
         elif source == 'variable':
             text = self.variable_name and _('Variable: %s', self.variable_name)
         else:
@@ -378,10 +369,7 @@ class WfStepChecklistValue(models.Model):
         elif not record or not self.record_field_path:
             return None
         else:
-            value = record
-            for name in self.record_field_path.split('.'):
-                # Several linked records: relational values take them all, others the first
-                value = value.mapped(name) if value._fields[name].relational else value[:1][name]
+            value = follow_path(record, self.record_field_path)
         return self._offset_date(value) if self.field_type in DATE_TYPES else value
 
     def _timezone(self):

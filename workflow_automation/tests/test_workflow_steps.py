@@ -682,3 +682,73 @@ class TestWorkflowSteps(TransactionCase):
                 'step_id': step.id, 'field_id': self._field('name').id,
                 'value_type': 'current_user',
             })
+
+    def test_user_from_related_record(self):
+        """Users can come from a record the trigger record links to."""
+        current, _specific, on_parent, _user_field = self._users()
+        parent = self.env['res.partner'].create({
+            'name': 'WF Parent', 'is_company': True, 'user_id': on_parent.id, 'email': 'wf-parent@example.com',
+        })
+        self.partner = self.env['res.partner'].create({'name': 'WF Child', 'parent_id': parent.id})
+        self.partner.user_id = False
+        path = 'parent_id.user_id'
+
+        self._run_as(current, {
+            'step_type': 'add_activity', 'activity_summary': 'WF path',
+            'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
+            'activity_user_type': 'record_user', 'activity_user_field_path': path,
+        })
+        self.assertEqual(self.partner.activity_ids.user_id, on_parent)
+
+        sent = []
+        self.patch(self.env.registry['res.users'], '_bus_send', lambda user, *a, **kw: sent.append(user.id))
+        self._run_as(current, {
+            'step_type': 'send_notification', 'notification_target': 'record_user',
+            'notification_user_field_path': path,
+        })
+        self.assertEqual(sent, on_parent.ids)
+
+        for email_path, email in ((path, on_parent.email), ('parent_id.email', 'wf-parent@example.com')):
+            step = self._email_step({
+                'email_type': 'inline', 'email_to_type': 'field', 'email_to_field_path': email_path,
+            })
+            self.assertEqual(step._get_email_recipients(self.partner), [email])
+
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'Map', 'step_type': 'update_record',
+        })
+        mapping = self.env['wf.step.field.mapping'].create({
+            'step_id': step.id, 'field_id': self._field('user_id').id,
+            'value_type': 'record_user', 'value_user_field_path': path,
+        })
+        self.assertEqual(mapping.resolve_value(self.partner, {}), on_parent.id)
+        self.assertEqual(mapping.value_user_field_label, 'Related Company › Salesperson')
+
+        # Nothing linked: nobody to notify
+        self.partner.parent_id = False
+        sent.clear()
+        self._run_as(current, {
+            'step_type': 'send_notification', 'notification_target': 'record_user',
+            'notification_user_field_path': path,
+        })
+        self.assertFalse(sent)
+
+    def test_user_path_must_lead_to_user(self):
+        """A path to something other than a user is refused."""
+        for path in ('parent_id', 'parent_id.name', 'nope.user_id'):
+            with self.assertRaises(ValidationError):
+                self.env['wf.step'].create({
+                    'workflow_id': self.wf.id, 'name': 'N', 'step_type': 'send_notification',
+                    'notification_target': 'record_user', 'notification_user_field_path': path,
+                })
+
+    def test_former_user_field_fills_path(self):
+        """Code that still sets the single field keeps working."""
+        step = self.env['wf.step'].create({
+            'workflow_id': self.wf.id, 'name': 'N', 'step_type': 'send_notification',
+            'notification_target': 'record_user',
+            'notification_user_field_id': self._field('user_id').id,
+        })
+        self.assertEqual(step.notification_user_field_path, 'user_id')
+        step.notification_user_field_id = self._field('create_uid')
+        self.assertEqual(step.notification_user_field_path, 'create_uid')

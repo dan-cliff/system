@@ -2,7 +2,7 @@
 
 {
     'name': 'Workflow Automation - Checklists',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Create Checklist step for workflows',
     'description': """
 Workflow Automation - Checklists
