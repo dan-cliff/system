@@ -1,6 +1,6 @@
 from odoo.exceptions import AccessError
 from odoo.fields import Command
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from .common import EventCase
 
@@ -97,3 +97,19 @@ class TestAccess(EventCase):
         user = self._user('u', 'event_view_all')
         with self.assertRaises(AccessError):
             event.with_user(user).read(['name'])
+
+    def test_forms_open_with_only_events_permissions(self):
+        """Also with whatever the installed integration modules add."""
+        planner = self._user('planner', 'event_edit_all', 'registration_edit_all')
+        event = self.event.with_user(planner)
+        for name in ('action_em_create_work_type', 'action_em_create_duty', 'action_em_create_helpdesk_team',
+                     'action_em_create_onsite_location'):
+            if hasattr(event, name):
+                getattr(event, name)()
+        registration = self._register('vendor', {self.stall: 1}, business_name='B').with_user(planner)
+        self.env.invalidate_all()
+        for record in (event, registration):
+            with Form(record) as form:
+                form.note = '<p>Seen</p>'
+            for view_type in ('list', 'search') + (('calendar',) if record is event else ()):
+                record.get_views([(False, view_type)])

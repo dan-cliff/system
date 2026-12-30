@@ -296,6 +296,17 @@ class EmEvent(models.Model):
         self.ensure_one()
         return self.series_id._em_apply_to_following(self)
 
+    def _em_series_values(self):
+        """What "copy to the following events" copies, besides the dates and what
+        can be booked. The integration modules add their own fields."""
+        self.ensure_one()
+        return {
+            **{name: self[name].id for name in ('type_id', 'user_id', 'venue_id', 'website_id')},
+            **{name: self[name] for name in (
+                'tz', 'summary', 'description', 'max_attendees', 'vendor_online_purchase', 'vendor_info',
+                'help_email', 'help_url', 'image_1920')},
+        }
+
     def action_email_registrations(self):
         """Write one email that goes to every confirmed registration."""
         self.ensure_one()

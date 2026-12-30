@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_registration_view_form" model="ir.ui.view">
+        <field name="name">em.registration.form.advanced_accounts</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='contact']/field[@name='partner_id']" position="before">
+                <field name="adv_account_id" options="{'no_quick_create': True}" placeholder="Type to find an Account..."/>
+                <field name="adv_contact_id" options="{'no_quick_create': True}" context="{'default_account_id': adv_account_id}"/>
+            </xpath>
+            <xpath expr="//group[@name='contact']/field[@name='partner_id']" position="attributes">
+                <attribute name="invisible">adv_account_id or adv_contact_id or not partner_id</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="em_registration_view_list" model="ir.ui.view">
+        <field name="name">em.registration.list.advanced_accounts</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_list"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="before">
+                <field name="adv_account_id" optional="show"/>
+                <field name="adv_contact_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="em_registration_view_search" model="ir.ui.view">
+        <field name="name">em.registration.search.advanced_accounts</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_search"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="before">
+                <field name="adv_account_id"/>
+                <field name="adv_contact_id"/>
+            </field>
+            <filter name="group_event" position="after">
+                <filter name="group_adv_account" string="Account" context="{'group_by': 'adv_account_id'}"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

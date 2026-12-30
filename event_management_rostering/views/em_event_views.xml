@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_event_view_form" model="ir.ui.view">
+        <field name="name">em.event.form.rostering</field>
+        <field name="model">em.event</field>
+        <field name="inherit_id" ref="event_management.em_event_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_em_shifts" type="object" class="oe_stat_button" icon="fa-users"
+                        invisible="not em_shift_count" groups="advanced_rostering.group_rostering_user">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="em_shift_count"/></span>
+                        <span class="o_stat_text">Shifts</span>
+                        <span class="o_stat_text text-warning" invisible="not em_open_shift_count"><field name="em_open_shift_count"/> unfilled</span>
+                    </div>
+                </button>
+            </div>
+            <xpath expr="//notebook/page[@name='website']" position="before">
+                <page string="Staffing" name="staffing">
+                    <group>
+                        <label for="duty_ids"/>
+                        <div class="d-flex gap-2">
+                            <field name="duty_ids" widget="many2many_tags" class="flex-grow-1"
+                                   options="{'no_create': True, 'color_field': 'color'}"/>
+                            <button name="action_em_create_duty" type="object" string="Create Duty" class="btn-secondary btn-sm"
+                                    invisible="not id"/>
+                        </div>
+                        <field name="em_open_shift_count" invisible="not em_shift_count"
+                               groups="advanced_rostering.group_rostering_user"/>
+                    </group>
+                    <button name="action_em_add_shifts" type="object" string="Add Shifts" class="btn-secondary mb-2"
+                            invisible="not id" groups="advanced_rostering.group_roster_edit_draft"/>
+                    <field name="em_shift_ids" readonly="1" groups="advanced_rostering.group_rostering_user">
+                        <list string="Shifts" decoration-warning="not is_assigned">
+                            <field name="id" optional="show"/>
+                            <field name="date" options="{'numeric': True}"/>
+                            <field name="start_time" widget="float_time"/>
+                            <field name="end_time" widget="float_time"/>
+                            <field name="duty_id"/>
+                            <field name="person_name"/>
+                            <field name="roster_id" optional="show"/>
+                            <field name="roster_state" optional="show"/>
+                            <field name="is_assigned" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="em_shift_wizard_view_form" model="ir.ui.view">
+        <field name="name">em.shift.wizard.form</field>
+        <field name="model">em.shift.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Shifts">
+                <group>
+                    <group>
+                        <field name="event_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="duty_id"/>
+                        <field name="quantity"/>
+                        <field name="user_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Open shifts"/>
+                        <field name="roster_id" options="{'no_create': True}" placeholder="Automatic"/>
+                    </group>
+                    <group>
+                        <field name="date_from" options="{'numeric': True}"/>
+                        <field name="date_to" options="{'numeric': True}"/>
+                        <field name="start_time" widget="float_time"/>
+                        <field name="end_time" widget="float_time"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_add" type="object" string="Add Shifts" class="btn-primary"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

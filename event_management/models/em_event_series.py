@@ -225,10 +225,7 @@ class EmEventSeries(models.Model):
             day = other._em_local(other.date_start).date()
             values = self._em_occurrence_values(day)
             values.pop('state')
-            values.update({name: event[name].id for name in ('type_id', 'user_id', 'venue_id', 'website_id')})
-            values.update({name: event[name] for name in (
-                'tz', 'summary', 'description', 'max_attendees', 'vendor_online_purchase', 'vendor_info',
-                'help_email', 'help_url', 'image_1920')})
+            values.update(event._em_series_values())
             replace = not other.sudo().registration_ids
             if replace:
                 other.ticket_ids.unlink()

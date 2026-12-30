@@ -480,6 +480,12 @@
             ]);
             return;
         }
+        if (response.data.result) {
+            // Not an employee's badge, but a code another app handled (e.g. an event ticket).
+            const result = response.data.result;
+            showResult(result.kind, result.title, result.lines);
+            return;
+        }
         const employee = mergeEmployee(response.data.employee);
         showEmployee(employee, response.data.ticket, response.data.due);
     }
