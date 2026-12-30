@@ -1,6 +1,6 @@
 {
     'name': 'Social Manager',
-    'version': '19.0.1.0.1',
+    'version': '19.0.2.0.0',
     'category': 'Marketing/Social Manager',
     'summary': 'Manage Facebook, X, LinkedIn, Instagram, TikTok and YouTube pages: posts, '
                'scheduling, comments, moderation, monetisation and AI insights',
@@ -15,7 +15,10 @@ Social Manager
   them, with an approval step for users who may only draft.
 * Likes, reactions, comments, shares and views are synchronised from each
   platform; comments can be replied to, hidden or deleted from Odoo.
-* Permissions are created automatically for every Platform and every Page /
+* App-wide permissions per record type (create, edit own / my team / all, view,
+  delete) plus Publish, Approve and Moderate, with standard roles when
+  Permission Management is installed.
+* Permissions are also created automatically for every Platform and every Page /
   Channel: Create and Edit Draft, Create and Edit Published, Approve Posts,
   Moderate Posts and Delete Posts. A level on a Platform covers all of its
   Pages / Channels. When Permission Management is installed a role is created
@@ -29,7 +32,8 @@ Social Manager
     is kept on the Social Manager side; the invoice only gets the references
     as text in its line descriptions.
   - AI Analysis: comment sentiment, moderation flags, recommended actions and
-    post performance ranking, using the AI keys from General Settings.
+    post performance ranking, using the AI keys from General Settings or the
+    Odoo AI app. Without a key the AI features stay hidden.
   - AI Recommendations: a weekly scheduled action asks the AI for proposed
     posts (draft copy and action items) for upcoming special events and
     company releases, building on the best performing posts. Proposals are
@@ -37,7 +41,7 @@ Social Manager
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
-    'depends': ['base_setup', 'mail', 'account', 'claude_ai_settings'],
+    'depends': ['base_setup', 'mail', 'account', 'hr'],
     'data': [
         'security/social_security.xml',
         'security/ir.model.access.csv',

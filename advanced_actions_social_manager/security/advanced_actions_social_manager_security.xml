@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Actions raised from a post follow the post's permissions. The Social Manager
+         user group holds the ACL; without one of these rules (or an Actions permission)
+         nothing opens. -->
+    <record id="rule_advanced_action_social_page" model="ir.rule">
+        <field name="name">Actions: posts on pages with a permission</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_user'))]"/>
+        <field name="domain_force">[('social_post_id.channel_ids.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_create_only" model="ir.rule">
+        <field name="name">Actions: Posts Create Only</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_create_only'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False), '|', ('social_post_id.create_uid', '=', user.id), ('social_post_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_edit_own" model="ir.rule">
+        <field name="name">Actions: Posts Create and Edit Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_edit_own'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False), '|', ('social_post_id.create_uid', '=', user.id), ('social_post_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_edit_team" model="ir.rule">
+        <field name="name">Actions: Posts Create and Edit My Team</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_edit_team'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False), '|', '|', '|', ('social_post_id.create_uid', '=', user.id), ('social_post_id.user_id', '=', user.id), ('social_post_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('social_post_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_edit_all" model="ir.rule">
+        <field name="name">Actions: Posts Create and Edit All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_edit_all'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_view_all" model="ir.rule">
+        <field name="name">Actions: Posts View All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_view_all'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_delete_own" model="ir.rule">
+        <field name="name">Actions: Posts Delete Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_delete_own'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False), '|', ('social_post_id.create_uid', '=', user.id), ('social_post_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_social_delete_all" model="ir.rule">
+        <field name="name">Actions: Posts Delete All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('social_manager.group_social_post_delete_all'))]"/>
+        <field name="domain_force">[('social_post_id', '!=', False)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+</odoo>

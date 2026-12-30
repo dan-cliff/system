@@ -7,8 +7,10 @@ on the user form (a user can be e.g. both an Approver and a Moderator):
     Facebook / Approve Posts
     Facebook - Cliff's Country Crafts / Moderate Posts
 
-A level granted on a Platform covers every Page / Channel of that Platform.
-Every group implies Social Manager / User (app access), and "Create and Edit
+A level granted on a Platform covers every Page / Channel of that Platform. The
+app-wide workflow permissions (Posts: Publish, Posts: Approve, Comments: Moderate,
+see security/social_security.xml) give their level on every Page / Channel.
+Every group implies the technical Social Manager user group (app access), and "Create and Edit
 Published" implies "Create and Edit Draft" of the same Platform / Page.
 When Permission Management is installed a role is created for each level too.
 """
@@ -26,6 +28,12 @@ LEVELS = [
 ]
 LEVEL_KEYS = [key for key, _label, _comment in LEVELS]
 LEVEL_LABELS = {key: label for key, label, _comment in LEVELS}
+# App-wide permissions that give a level on every Page / Channel.
+APP_WIDE_LEVEL_GROUPS = {
+    'publish': 'social_manager.group_social_post_publish',
+    'approve': 'social_manager.group_social_post_approve',
+    'moderate': 'social_manager.group_social_comment_moderate',
+}
 ROLE_PREFIX = 'Social Manager: '
 
 

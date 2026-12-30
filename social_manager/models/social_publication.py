@@ -99,8 +99,8 @@ class SocialPostPublication(models.Model):
             publication.last_sync = fields.Datetime.now()
 
     def _delete_on_platform(self):
+        """The caller (social.post.action_delete_from_platforms) checks the user's permission."""
         for publication in self:
-            publication.channel_id._check_level('delete', 'delete posts')
             provider = publication.channel_id._get_provider()
             provider.delete_post(publication)
             publication.sudo().state = 'deleted'
