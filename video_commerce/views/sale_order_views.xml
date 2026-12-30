@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_video_commerce" model="ir.ui.view">
+        <field name="name">sale.order.form.video.commerce</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='campaign_id']" position="before">
+                <field name="video_commerce_id" options="{'no_create': True}"
+                       groups="video_commerce.group_video_commerce_user"/>
+                <field name="video_commerce_source" invisible="not video_commerce_id"
+                       groups="video_commerce.group_video_commerce_user"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_sales_order_filter_video_commerce" model="ir.ui.view">
+        <field name="name">sale.order.search.video.commerce</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="video_commerce_id" groups="video_commerce.group_video_commerce_user"/>
+                <filter string="From a Video" name="from_video" domain="[('video_commerce_id', '!=', False)]"
+                        groups="video_commerce.group_video_commerce_user"/>
+            </xpath>
+            <xpath expr="//filter[@name='customer']" position="after">
+                <filter string="Video" name="group_video" context="{'group_by': 'video_commerce_id'}"
+                        groups="video_commerce.group_video_commerce_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
