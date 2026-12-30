@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- 15:30 UTC is 01:30 in Melbourne, 02:30 in summer. -->
+    <record id="ir_cron_load_airports" model="ir.cron">
+        <field name="name">Travel: load airports from OurAirports</field>
+        <field name="model_id" ref="model_travel_airport"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_load()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(datetime.utcnow() + timedelta(days=1 if datetime.utcnow().strftime('%H:%M') &gt;= '15:30' else 0)).strftime('%Y-%m-%d 15:30:00')"/>
+    </record>
+    <!-- The first load, right after installing. -->
+    <function model="ir.cron" name="_trigger">
+        <value eval="[ref('ir_cron_load_airports')]"/>
+    </function>
+</odoo>

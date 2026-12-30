@@ -1,6 +1,6 @@
 {
     'name': 'Organisation Structure',
-    'version': '19.0.1.3.0',
+    'version': '19.0.1.4.0',
     'category': 'Administration',
     'summary': 'Divisions, Business Units, Locations and Departments with per-user record scoping',
     'description': """
@@ -20,10 +20,13 @@ and record scoping. Records created from a parent record copy the parent's
 Organisation. Other models can inherit ``org.scope.mixin``.
 
 Settings > Organisational Management enables/disables levels, relabels
-them everywhere and sets which level each one sits under.
+them everywhere and sets which level each one sits under. Its Generate Org
+Chart button draws the hierarchy as a PDF, PNG or JPG (A5 to A0 or a
+PowerPoint slide).
 """,
     'author': "Cliff's Country Crafts",
-    'depends': ['base', 'base_setup'],
+    'depends': ['base', 'base_setup', 'web'],
+    'external_dependencies': {'python': ['Pillow', 'reportlab']},
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
@@ -35,8 +38,14 @@ them everywhere and sets which level each one sits under.
         'views/org_department_views.xml',
         'views/res_users_views.xml',
         'views/res_config_settings_views.xml',
+        'wizard/org_chart_wizard_views.xml',
         'data/org_config_data.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'org_structure/static/src/org_chart/download_org_chart.js',
+        ],
+    },
     'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': True,

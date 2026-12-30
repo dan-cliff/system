@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Archiving and deleting a company are workflow permissions: the actions
+         check them and then work with sudo(). The log can only be read. -->
+    <data noupdate="1">
+        <record id="module_category_company_removal" model="ir.module.category">
+            <field name="name">Company Removal</field>
+            <field name="description">Archive, restore and delete companies.</field>
+            <field name="sequence">26</field>
+        </record>
+    </data>
+
+    <record id="privilege_company_archive" model="res.groups.privilege">
+        <field name="name">Companies: Archive and Restore</field>
+        <field name="category_id" ref="module_category_company_removal"/>
+        <field name="sequence">20</field>
+        <field name="description">Archive a company with everything that belongs to it, and restore it.</field>
+    </record>
+    <record id="group_company_archive" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_company_archive"/>
+        <field name="comment">Archive a company with everything that belongs to it, and restore it.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="privilege_company_delete" model="res.groups.privilege">
+        <field name="name">Companies: Delete</field>
+        <field name="category_id" ref="module_category_company_removal"/>
+        <field name="sequence">30</field>
+        <field name="description">Permanently delete a company with everything that belongs to it.</field>
+    </record>
+    <record id="group_company_delete" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_company_delete"/>
+        <field name="comment">Permanently delete a company with everything that belongs to it.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="privilege_company_removal" model="res.groups.privilege">
+        <field name="name">Company Removal</field>
+        <field name="category_id" ref="module_category_company_removal"/>
+        <field name="sequence">10</field>
+    </record>
+    <record id="group_company_removal_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_company_removal"/>
+        <field name="comment">Archive, restore and permanently delete companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_company_archive')), (4, ref('group_company_delete'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

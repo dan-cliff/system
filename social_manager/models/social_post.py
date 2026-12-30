@@ -6,8 +6,8 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .social_ai import (
-    PARAM_AI_ANALYSIS, PARAM_AI_RECOMMENDATIONS, ai_check, ai_job_action, ai_provider_label,
-    ai_request_json, plural,
+    PARAM_AI_ANALYSIS, PARAM_AI_RECOMMENDATIONS, ai_analysis_enabled, ai_check, ai_job_action,
+    ai_provider_label, ai_recommendations_enabled, ai_request_json, plural,
 )
 
 _logger = logging.getLogger(__name__)
@@ -24,9 +24,13 @@ LIFECYCLE_FIELDS = {
 
 class SocialPost(models.Model):
     _name = 'social.post'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'social.ai.view.mixin']
     _description = 'Social Post'
     _order = 'id desc'
+    _ai_header_buttons = {
+        'action_ai_rank': ai_analysis_enabled,
+        'action_ai_recommend': ai_recommendations_enabled,
+    }
 
     name = fields.Char(string='Title', required=True, tracking=True,
                        help='Used as the video title on YouTube and as a reference everywhere else.')
@@ -92,6 +96,8 @@ class SocialPost(models.Model):
     ai_recommendations_available = fields.Boolean(compute='_compute_ai_flags')
 
     # Which actions the current user may take, for the form's buttons.
+    can_edit = fields.Boolean(compute='_compute_user_rights')
+    can_submit = fields.Boolean(compute='_compute_user_rights')
     can_publish = fields.Boolean(compute='_compute_user_rights')
     can_approve = fields.Boolean(compute='_compute_user_rights')
     can_delete = fields.Boolean(compute='_compute_user_rights')
@@ -134,7 +140,6 @@ class SocialPost(models.Model):
             post.is_monetised = any(post.channel_ids.mapped('is_monetised'))
 
     def _compute_ai_flags(self):
-        from .social_ai import ai_analysis_enabled, ai_recommendations_enabled
         analysis = ai_analysis_enabled(self.env)
         recommendations = ai_recommendations_enabled(self.env)
         for post in self:
@@ -144,28 +149,89 @@ class SocialPost(models.Model):
     @api.depends('channel_ids')
     @api.depends_context('uid')
     def _compute_user_rights(self):
+        Channel = self.env['social.channel']
+        any_page = Channel._is_social_admin() or self.env.user.social_page_permission
         for post in self:
-            channels = post.channel_ids
-            post.can_publish = channels._user_has_level('publish') if channels else True
-            post.can_approve = channels._user_has_level('approve') if channels else True
-            post.can_delete = channels._user_has_level('delete') if channels else True
+            channels = post._all_channels()
+            post.can_edit = not post._origin or (post.has_access('write') and post._user_can_edit())
+            post.can_submit = post.can_edit or post._privilege_covers('create')
+            # Without a Page / Channel yet, any Page's permission may turn out to apply.
+            post.can_publish = (channels._user_has_level('publish') if channels
+                                else any_page or Channel._user_has_app_level('publish'))
+            post.can_approve = (channels._user_has_level('approve') if channels
+                                else Channel._is_social_admin() or Channel._user_has_app_level('approve'))
+            post.can_delete = (post._privilege_covers('unlink')
+                               or bool(channels) and channels._user_has_level('delete'))
 
     # ------------------------------------------------------------------
     # Permissions
     # ------------------------------------------------------------------
-    def _check_edit_rights(self, channels=None):
+    # Two sets of permissions reach a post: the app-wide Posts privileges (own / team / all) and
+    # the levels on its Pages / Channels. The record rules open the post when either applies; the
+    # checks below decide what a Page level is enough for, which rules can't express.
+    def _all_channels(self):
+        """The posts' Pages / Channels including the ones the user can't see: a permission on one
+        of a post's Pages must not be taken for a permission on all of them."""
+        return self.sudo().channel_ids.sudo(self.env.su)
+
+    def _privilege_covers(self, operation):
+        """True when the user's app-wide Posts privileges allow `operation` ('create', 'write' or
+        'unlink') on this post, whatever its Pages / Channels."""
+        self.ensure_one()
+        if self.env.su:
+            return True
+        user = self.env.user
+
+        def has(permission):
+            return user.has_group('social_manager.group_social_post_%s' % permission)
+        post = self.sudo()
+        mine = not post._origin or user in (post.create_uid | post.user_id)
+        if operation == 'unlink':
+            return has('delete_all') or (mine and has('delete_own'))
+        if has('edit_all'):
+            return True
+        if mine and (has('edit_own') or has('edit_team') or (operation == 'create' and has('create_only'))):
+            return True
+        return has('edit_team') and bool(post.filtered_domain([
+            '|', ('create_uid.employee_ids', 'child_of', user.employee_ids.ids),
+            ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]))
+
+    def _user_can_edit(self, operation='write'):
+        """Whether the permissions allow editing this post in its current state."""
+        self.ensure_one()
+        channels = self._all_channels()
+        if self.state not in DRAFT_STATES + ('pending',):
+            return channels._user_has_level('publish')
+        return (self._privilege_covers(operation) or channels._user_has_level('draft')
+                or channels._user_has_level('publish'))
+
+    def _check_edit_rights(self, operation='write'):
         for post in self:
-            target = channels if channels is not None else post.channel_ids
+            if post._user_can_edit(operation):
+                continue
             if post.state in DRAFT_STATES or post.state == 'pending':
-                if not (target._user_has_level('draft') or target._user_has_level('publish')):
-                    target._check_level('draft', 'edit this post')
+                post._all_channels()._check_level('draft', 'edit this post')
             else:
-                target._check_level('publish', 'edit a scheduled or published post')
+                post._all_channels()._check_level('publish', 'edit a scheduled or published post')
+
+    def _check_workflow_edit(self):
+        """For the buttons that move a post on as part of editing it (their write is sudo)."""
+        self.check_access('write')
+        self._check_edit_rights()
+
+    @api.model
+    def _check_can_propose(self):
+        user = self.env.user
+        if not (self.env['social.channel']._is_social_admin() or user.social_page_permission or any(
+                user.has_group('social_manager.group_social_post_%s' % permission)
+                for permission in ('create_only', 'edit_own', 'edit_team', 'edit_all'))):
+            raise AccessError('You need a permission to create posts to ask the AI for proposals.')
 
     def _set_state(self, state, **vals):
-        """Workflow state changes go through here; direct writes of `state` are refused."""
+        """Workflow state changes go through here, once the caller has checked the user's
+        permission; direct writes of `state` are refused."""
         vals['state'] = state
-        return self.with_context(social_post_workflow=True).write(vals)
+        return self.sudo().with_context(social_post_workflow=True).write(vals)
 
     def _check_state_write(self, vals):
         if 'state' in vals and not self.env.su and not self.env.context.get('social_post_workflow'):
@@ -179,7 +245,7 @@ class SocialPost(models.Model):
                     raise AccessError('New posts start as drafts.')
         posts = super().create(vals_list)
         if not self.env.su:
-            posts._check_edit_rights()
+            posts._check_edit_rights('create')
         return posts
 
     def write(self, vals):
@@ -195,8 +261,10 @@ class SocialPost(models.Model):
     def unlink(self):
         if not self.env.su:
             for post in self:
-                if post.state not in ('proposed', 'dismissed') or post.channel_ids:
-                    post.channel_ids._check_level('delete', 'delete posts')
+                channels = post._all_channels()
+                if not post._privilege_covers('unlink') and (
+                        post.state not in ('proposed', 'dismissed') or channels):
+                    channels._check_level('delete', 'delete posts')
         return super().unlink()
 
     def copy_data(self, default=None):
@@ -210,12 +278,12 @@ class SocialPost(models.Model):
     # ------------------------------------------------------------------
     def _check_ready(self):
         for post in self:
-            if not post.channel_ids:
+            if not post._all_channels():
                 raise UserError('Choose at least one Page / Channel for "%s".' % post.name)
             if not (post.message or post.attachment_ids or post.link_url):
                 raise UserError('"%s" has nothing to post - add content, a link or an image / video.' % post.name)
-            for channel in post.channel_ids:
-                channel._get_provider().check_post(post, channel)
+            for channel in post._all_channels():
+                channel.sudo()._get_provider().check_post(post, channel.sudo())
 
     def _approvers(self):
         """Users who can approve this post."""
@@ -224,7 +292,8 @@ class SocialPost(models.Model):
         for channel in self.channel_ids.sudo():
             groups = channel.group_approve_id | channel.platform_id.group_approve_id
             users |= groups.all_user_ids
-        users |= self.env.ref('social_manager.group_social_manager').sudo().all_user_ids
+        for xmlid in ('social_manager.group_social_post_approve', 'social_manager.group_social_manager'):
+            users |= self.env.ref(xmlid).sudo().all_user_ids
         return users.filtered(lambda u: not u.share and u.active)
 
     def action_submit(self):
@@ -233,13 +302,14 @@ class SocialPost(models.Model):
         for post in self:
             if post.state not in DRAFT_STATES:
                 raise UserError('Only draft posts can be submitted for approval.')
-            if not (post.channel_ids._user_has_level('draft') or post.channel_ids._user_has_level('publish')):
-                post.channel_ids._check_level('draft', 'submit posts for approval')
+            # Someone who may only create posts can still submit their own.
+            if not post._privilege_covers('create'):
+                post._check_workflow_edit()
             post._set_state('pending')
             approvers = post._approvers() - self.env.user
             if approvers:
-                post.message_subscribe(partner_ids=approvers.partner_id.ids)
-            post.message_post(
+                post.sudo().message_subscribe(partner_ids=approvers.partner_id.ids)
+            post.sudo().message_post(
                 body='Submitted for approval by %s.' % self.env.user.name,
                 partner_ids=approvers.partner_id.ids,
                 subtype_xmlid='mail.mt_comment',
@@ -250,15 +320,15 @@ class SocialPost(models.Model):
         for post in self:
             if post.state != 'pending':
                 raise UserError('Only posts awaiting approval can be approved.')
-            post.channel_ids._check_level('approve', 'approve posts')
-            post.write({'approved_by_id': self.env.user.id, 'approval_date': fields.Datetime.now()})
-            post.message_post(body='Approved by %s.' % self.env.user.name)
+            post._all_channels()._check_level('approve', 'approve posts')
+            post.sudo().write({'approved_by_id': self.env.user.id, 'approval_date': fields.Datetime.now()})
+            post.sudo().message_post(body='Approved by %s.' % self.env.user.name)
             post.sudo()._schedule_or_publish()
         return True
 
     def action_reject(self):
         self.ensure_one()
-        self.channel_ids._check_level('approve', 'reject posts')
+        self._all_channels()._check_level('approve', 'reject posts')
         return {
             'type': 'ir.actions.act_window',
             'name': 'Reject Post',
@@ -270,25 +340,29 @@ class SocialPost(models.Model):
 
     def _reject(self, reason):
         self.ensure_one()
-        self.channel_ids._check_level('approve', 'reject posts')
+        if self.state != 'pending':
+            raise UserError('Only posts awaiting approval can be rejected.')
+        self._all_channels()._check_level('approve', 'reject posts')
         self._set_state('rejected', rejection_reason=reason)
-        self.message_post(body='Rejected by %s: %s' % (self.env.user.name, reason or ''),
-                          partner_ids=self.user_id.partner_id.ids, subtype_xmlid='mail.mt_comment')
+        self.sudo().message_post(body='Rejected by %s: %s' % (self.env.user.name, reason or ''),
+                                 partner_ids=self.user_id.partner_id.ids, subtype_xmlid='mail.mt_comment')
 
     def action_publish_now(self):
         self._check_ready()
         for post in self:
-            post.channel_ids._check_level('publish', 'publish posts')
+            post._all_channels()._check_level('publish', 'publish posts')
             if post.state not in DRAFT_STATES + ('pending', 'scheduled'):
                 raise UserError('"%s" has already been published.' % post.name)
-            post.scheduled_date = False
+            post.sudo().scheduled_date = False
             post.sudo()._publish()
         return True
 
     def action_schedule(self):
         self._check_ready()
         for post in self:
-            post.channel_ids._check_level('publish', 'schedule posts')
+            if post.state not in DRAFT_STATES + ('pending',):
+                raise UserError('"%s" has already been scheduled or published.' % post.name)
+            post._all_channels()._check_level('publish', 'schedule posts')
             if not post.scheduled_date:
                 raise UserError('Set the date and time to publish "%s" first.' % post.name)
             if post.scheduled_date <= fields.Datetime.now():
@@ -301,7 +375,9 @@ class SocialPost(models.Model):
             if post.state not in ('pending', 'scheduled', 'rejected', 'failed'):
                 raise UserError('Only posts that are not yet published can go back to draft.')
             if post.state == 'scheduled':
-                post.channel_ids._check_level('publish', 'unschedule posts')
+                post._all_channels()._check_level('publish', 'unschedule posts')
+            else:
+                post._check_workflow_edit()
             post._set_state('draft')
         return True
 
@@ -335,15 +411,16 @@ class SocialPost(models.Model):
 
     def action_retry(self):
         self.ensure_one()
-        self.channel_ids._check_level('publish', 'publish posts')
+        self._all_channels()._check_level('publish', 'publish posts')
         self.sudo()._publish()
         return True
 
     def action_delete_from_platforms(self):
         """Delete the published posts on the platforms; the post stays in Odoo as a record."""
         for post in self:
-            post.channel_ids._check_level('delete', 'delete posts')
-            post.publication_ids.filtered(lambda p: p.state == 'posted')._delete_on_platform()
+            if not post._privilege_covers('unlink'):
+                post._all_channels()._check_level('delete', 'delete posts')
+            post.sudo().publication_ids.filtered(lambda p: p.state == 'posted')._delete_on_platform()
         return True
 
     def action_sync(self):
@@ -368,18 +445,21 @@ class SocialPost(models.Model):
     def action_accept_proposal(self):
         """Progress an AI proposal: it becomes an ordinary draft post."""
         for post in self.filtered(lambda p: p.state in ('proposed', 'dismissed')):
+            post._check_workflow_edit()
             post._set_state('draft')
-            post.message_post(body='AI proposal accepted by %s.' % self.env.user.name)
+            post.sudo().message_post(body='AI proposal accepted by %s.' % self.env.user.name)
         return True
 
     def action_dismiss_proposal(self):
         for post in self.filtered(lambda p: p.state == 'proposed'):
+            post._check_workflow_edit()
             post._set_state('dismissed')
-            post.message_post(body='AI proposal dismissed by %s.' % self.env.user.name)
+            post.sudo().message_post(body='AI proposal dismissed by %s.' % self.env.user.name)
         return True
 
     def action_ai_recommend(self):
         """Ask the AI for proposed posts now (the weekly scheduled action does the same)."""
+        self._check_can_propose()
         ai_check(self.env, PARAM_AI_RECOMMENDATIONS, 'AI Recommendations')
         return ai_job_action(self.env['social.post'], 'ai_job_recommend', 'Proposing posts by AI')
 
@@ -429,7 +509,8 @@ class SocialPost(models.Model):
             'title': self.name,
             'content': (self.message or '')[:1500],
             'platforms': ', '.join(self.channel_ids.mapped(lambda c: '%s (%s)' % (c.name, c.platform_id.name))),
-            'published': self.published_date.strftime('%d/%m/%Y %H:%M') if self.published_date else '',
+            'published': (fields.Datetime.context_timestamp(self, self.published_date).strftime('%d/%m/%Y %H:%M')
+                          if self.published_date else ''),
             'has_media': bool(self.attachment_ids),
             'likes': self.likes_count,
             'reactions': self.reactions_count,
@@ -475,6 +556,7 @@ class SocialPost(models.Model):
         return {'type': 'success', 'message': 'Ranked %s by performance.' % plural(updated, 'post')}
 
     def ai_job_recommend(self):
+        self._check_can_propose()
         ai_check(self.env, PARAM_AI_RECOMMENDATIONS, 'AI Recommendations')
         count = self._ai_generate_proposals()
         if not count:
@@ -483,7 +565,6 @@ class SocialPost(models.Model):
 
     @api.model
     def _cron_ai_recommendations(self):
-        from .social_ai import ai_recommendations_enabled
         if not ai_recommendations_enabled(self.env):
             return
         try:

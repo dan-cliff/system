@@ -2,7 +2,7 @@
 
 {
     'name': 'Workflow Automation Engine',
-    'version': '19.0.1.0.5',
+    'version': '19.0.1.4.0',
     'summary': 'Complex multi-step workflow automation triggered by model events or schedules',
     'description': """
 Workflow Automation Engine
@@ -48,6 +48,7 @@ Features:
     'assets': {
         'web.assets_backend': [
             'workflow_automation/static/src/js/workflow_canvas_action.js',
+            'workflow_automation/static/src/js/matching_field_selector.js',
             'workflow_automation/static/src/xml/workflow_canvas.xml',
             'workflow_automation/static/src/scss/workflow_canvas.scss',
         ],

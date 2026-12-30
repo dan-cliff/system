@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Personnel',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Human Resources/Employees',
     'sequence': 95,
     'summary': 'A modern Employees app: people, departments, ID badges and an audit trail',
