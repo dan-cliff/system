@@ -6,7 +6,7 @@ from .org_scope_mixin import ORG_FIELD_NAMES, ORG_LEVEL_MODELS, ORG_LEVELS
 
 ORG_UNIT_MODELS = set(ORG_LEVEL_MODELS.values())
 # Models whose views and fields are all about the organisation structure.
-ORG_VIEW_MODELS = ORG_UNIT_MODELS | {'res.users.org.scope'}
+ORG_VIEW_MODELS = ORG_UNIT_MODELS | {'res.users.org.scope', 'org.chart.wizard'}
 # Fields of res.users / res.config.settings named after the levels.
 ORG_FIELD_PREFIXES = ('org_', 'home_')
 

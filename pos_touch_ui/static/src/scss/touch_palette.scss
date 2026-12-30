@@ -1,0 +1,104 @@
+// Point of Sale - Touch Interface: palette and sizes.
+//
+// Accents come from our house palette (CLAUDE.md > Icon style). Neutral
+// surfaces and text keep Odoo's variables, so the till still follows the
+// light and dark bundles.
+
+// House palette
+$pt-coral: #FF5A6E;
+$pt-pink: #F9A3A3;
+$pt-yellow: #FFC93C;
+$pt-orange: #FF9F1C;
+$pt-sky: #3BB8FF;
+$pt-blue: #0A6CF0;
+$pt-teal: #14C9A5;
+$pt-teal-deep: #14A3A3;
+$pt-violet: #8E5CF0;
+$pt-purple: #5B3DB8;
+$pt-plum: #8E2F7A;
+$pt-navy: #2A3F8F;
+$pt-lavender: #A9ABDC;
+$pt-panel: #F2F2FA;
+
+// Gradients (top to bottom, as on the icons)
+$pt-grad-violet: linear-gradient(180deg, $pt-violet 0%, $pt-purple 100%);
+$pt-grad-teal: linear-gradient(180deg, $pt-teal 0%, $pt-teal-deep 100%);
+$pt-grad-coral: linear-gradient(180deg, $pt-pink -40%, $pt-coral 100%);
+$pt-grad-gold: linear-gradient(180deg, $pt-yellow 0%, $pt-orange 100%);
+$pt-grad-blue: linear-gradient(180deg, $pt-sky 0%, $pt-blue 100%);
+$pt-grad-tile: linear-gradient(135deg, #B65CCB 0%, #5B2E9E 45%, $pt-teal-deep 100%);
+// Soft top highlight laid over a gradient ("clay" shading)
+$pt-gloss: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 55%);
+
+// Shapes and shadows
+$pt-radius-sm: 10px;
+$pt-radius: 14px;
+$pt-radius-lg: 20px;
+$pt-shadow-sm: 0 1px 2px rgba($pt-navy, .08), 0 2px 6px rgba($pt-navy, .06);
+$pt-shadow: 0 2px 4px rgba($pt-navy, .06), 0 6px 16px rgba($pt-navy, .10);
+$pt-shadow-lg: 0 12px 32px rgba($pt-navy, .22);
+$pt-shadow-action: 0 4px 12px rgba($pt-teal-deep, .35);
+$pt-shadow-primary: 0 4px 12px rgba($pt-purple, .30);
+
+// Touch sizes: nothing tappable is smaller than $pt-touch-min.
+$pt-touch-min: 48px;
+$pt-touch: 56px;
+$pt-touch-lg: 64px;
+$pt-key: clamp(52px, 7vh, 68px);
+$pt-gap: 8px;
+
+// Selection (selected order line, tab, payment line, active key)
+$pt-selected-bg: rgba($pt-violet, .12);
+$pt-selected-border: $pt-violet;
+
+// Surfaces and text (follow light/dark mode)
+$pt-surface: $o-view-background-color;
+$pt-canvas: mix($pt-panel, $o-view-background-color, 50%);
+$pt-line: rgba($pt-lavender, .55);
+$pt-text-muted: $o-gray-600;
+
+// Press feedback for anything tappable
+@mixin pt-pressable($scale: .97) {
+    touch-action: manipulation;
+    transition: transform 90ms ease-out, box-shadow 150ms ease-out,
+        background-color 150ms ease-out, border-color 150ms ease-out, filter 150ms ease-out;
+
+    &:active:not(:disabled):not(.disabled) {
+        transform: scale($scale);
+    }
+}
+
+// Coloured gradient button (Payment, Validate, primary actions, ...)
+@mixin pt-gradient-button($gradient, $base, $shadow) {
+    --btn-color: #{$o-white};
+    --btn-bg: #{$base};
+    --btn-border-color: transparent;
+    --btn-hover-color: #{$o-white};
+    --btn-hover-bg: #{$base};
+    --btn-hover-border-color: transparent;
+    --btn-active-color: #{$o-white};
+    --btn-active-bg: #{darken($base, 6%)};
+    --btn-active-border-color: transparent;
+    --btn-disabled-color: #{$o-white};
+    --btn-disabled-bg: #{$base};
+    --btn-disabled-border-color: transparent;
+    background-image: $pt-gloss, $gradient;
+    box-shadow: $shadow;
+    font-weight: 600;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .12);
+
+    @media (hover: hover) {
+        &:hover {
+            filter: brightness(1.05);
+        }
+    }
+
+    &:disabled, &.disabled {
+        background-image: none;
+        --btn-disabled-bg: #{$o-gray-300};
+        --btn-disabled-color: #{$o-gray-600};
+        box-shadow: none;
+        text-shadow: none;
+        opacity: 1;
+    }
+}

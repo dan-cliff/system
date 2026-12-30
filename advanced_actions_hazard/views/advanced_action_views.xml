@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_advanced_action_form_hazard" model="ir.ui.view">
+        <field name="name">advanced.action.form.hazard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='source_checklist_id']" position="after">
+                <field name="hazard_id" invisible="source_app != 'hazard'"
+                       required="source_app == 'hazard'" options="{'no_create': True}"/>
+                <field name="hazard_control_type_id" string="Control Type" invisible="source_app != 'hazard'"
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_advanced_action_search_hazard" model="ir.ui.view">
+        <field name="name">advanced.action.search.hazard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='checklist_template_id']" position="after">
+                <field name="hazard_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='app_checklists']" position="after">
+                <filter name="app_hazard" string="Hazards" domain="[('source_app', '=', 'hazard')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The Hazards app's list: the hazard and its Hierarchy of Controls type. -->
+    <record id="view_advanced_action_list_hazard" model="ir.ui.view">
+        <field name="name">advanced.action.list.hazard</field>
+        <field name="model">advanced.action</field>
+        <field name="inherit_id" ref="advanced_actions.view_advanced_action_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="hazard_id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="hazard_control_type_id" string="Control Type" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='source_app']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='source_display']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Hazards › Actions: filtered to Hazards, filter removable. -->
+    <record id="action_advanced_action_hazard" model="ir.actions.act_window">
+        <field name="name">Actions</field>
+        <field name="res_model">advanced.action</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_advanced_action_list_hazard')}),
+            (0, 0, {'view_mode': 'kanban'}),
+            (0, 0, {'view_mode': 'form'}),
+            (0, 0, {'view_mode': 'activity'})]"/>
+        <field name="context">{'search_default_app_hazard': 1, 'search_default_open': 1, 'default_source_app': 'hazard'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hazard actions yet</p>
+            <p>Actions are raised on a hazard to control it. Remove the Hazards filter to see actions from
+               every app.</p>
+        </field>
+    </record>
+
+    <record id="hazard_management.menu_hazard_actions" model="ir.ui.menu">
+        <field name="action" ref="action_advanced_action_hazard"/>
+    </record>
+</odoo>

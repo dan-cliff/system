@@ -30,6 +30,15 @@ CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 GEMINI_MODEL = 'gemini-2.5-flash'
 GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 
+MODEL_PARAM = 'claude_ai_settings.model'
+
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
 KEY_PARAMS = [
     ('claude', 'claude_ai_settings.api_key'),
     ('claude', 'ai.anthropic_key'),
@@ -96,7 +105,7 @@ def ai_read_file(env, prompt, data, mimetype, system='', schema=None, max_tokens
 def _claude(env, api_key, prompt, encoded, mimetype, system, schema, max_tokens, timeout):
     block_type = 'document' if mimetype == PDF_TYPE else 'image'
     body = {
-        'model': CLAUDE_MODEL,
+        'model': claude_model(env),
         'max_tokens': max_tokens,
         'messages': [{'role': 'user', 'content': [
             {'type': block_type, 'source': {'type': 'base64', 'media_type': mimetype, 'data': encoded}},

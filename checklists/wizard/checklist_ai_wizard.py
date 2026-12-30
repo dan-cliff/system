@@ -29,6 +29,15 @@ RETRY_STATUSES = (429, 500, 502, 503, 504, 529)
 GEMINI_MODEL = 'gemini-2.5-flash'
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 
+MODEL_PARAM = 'claude_ai_settings.model'
+
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
 # Question types the AI may use (Many2one / Many2Many need a model chosen by hand).
 AI_QUESTION_TYPES = [
     'buttons', 'select', 'radio', 'multi_select', 'multi_checkbox', 'slider',
@@ -176,7 +185,7 @@ class ChecklistAiWizard(models.TransientModel):
         template can take a while to write. The server-side fallback re-runs
         the request on another model if this one declines."""
         body = {
-            'model': CLAUDE_MODEL,
+            'model': claude_model(self.env),
             'max_tokens': 32000,
             'stream': True,
             'fallbacks': 'default',

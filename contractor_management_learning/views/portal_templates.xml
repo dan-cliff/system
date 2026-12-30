@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The worker's own training on the contractor portal overview. -->
+    <template id="portal_contractor_home_training" inherit_id="contractor_management.portal_contractor_home"
+              name="Contractor Portal: My Training">
+        <xpath expr="//div[@id='contractor_training_card']" position="inside">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">My Training</h5>
+                    <p class="mb-1">To do (inductions, licences, qualifications): <strong t-out="len(my_training_todo)"/></p>
+                    <p class="mb-1">Waiting for our verification: <strong t-out="len(my_training_waiting)"/></p>
+                    <p class="mb-2">Completed: <strong t-out="len(my_training_done)"/></p>
+                    <a href="/my/training" class="btn btn-primary btn-sm">Go to My Training</a>
+                    <div class="form-text">Complete your inductions and upload your licences and qualifications there.</div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- A manager's view of a worker's licences and qualifications. -->
+    <template id="portal_contractor_worker_training" inherit_id="contractor_management.portal_contractor_worker"
+              name="Contractor Portal: Worker Training">
+        <xpath expr="//div[@id='contractor_worker_training']" position="inside">
+            <t t-if="worker">
+                <h5>Licences, Qualifications and Training</h5>
+                <div t-if="request.params.get('upload_error')" class="alert alert-danger">The file could not be uploaded.</div>
+                <p t-if="not worker_training" class="text-muted">No training assigned yet.</p>
+                <table t-else="" class="table table-sm align-middle">
+                    <thead><tr><th>Course</th><th>Type</th><th>Status</th><th>Expires On</th><th>Upload Certificate / Licence</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="worker_training" t-as="rec">
+                            <td t-out="rec.course_id.name"/>
+                            <td><span t-field="rec.course_type"/></td>
+                            <td><span t-field="rec.state"/></td>
+                            <td><t t-if="rec.expiry_date" t-out="rec.expiry_date" t-options="{'widget': 'date'}"/></td>
+                            <td>
+                                <form t-if="rec.state in ('not_started', 'in_progress', 'pending_upload', 'pending_verification', 'expired')"
+                                      method="post" enctype="multipart/form-data" class="d-flex gap-2"
+                                      t-attf-action="/my/contractor/workers/#{worker.id}/training/#{rec.id}/upload">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="file" name="upload_file" class="form-control form-control-sm" required="1"/>
+                                    <button type="submit" class="btn btn-sm btn-primary">Upload</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+        </xpath>
+    </template>
+</odoo>

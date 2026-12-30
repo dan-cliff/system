@@ -57,7 +57,7 @@ class SocialManagerOAuth(http.Controller):
         if not data:
             return request.make_response(
                 'This sign-in link has expired or was not started from Social Manager. '
-                'Please start again from Social Manager > Platforms.', status=400)
+                'Please start again from Social Manager > Configuration > Platforms.', status=400)
         Platform = request.env['social.platform'].with_company(data['company_id'])
         platform = Platform.browse(data['platform_id']).exists()
         if not platform:

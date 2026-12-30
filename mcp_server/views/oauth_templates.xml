@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Stand-alone pages (no website or backend assets needed). -->
+    <template id="oauth_page_layout" name="MCP OAuth Page">&lt;!DOCTYPE html&gt;
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex"/>
+                <title t-out="page_title or 'Connect to Odoo'"/>
+                <style>
+                    :root { color-scheme: light dark; --bg: #F2F2FA; --card: #FFFFFF; --text: #2A3F8F;
+                            --muted: #5f6390; --border: #A9ABDC; --primary: #5B3DB8; --primary-text: #FFFFFF; }
+                    @media (prefers-color-scheme: dark) {
+                        :root { --bg: #15172b; --card: #1f2240; --text: #F2F2FA; --muted: #A9ABDC;
+                                --border: #3a3d66; --primary: #8E5CF0; }
+                    }
+                    * { box-sizing: border-box; }
+                    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+                           background: var(--bg); color: var(--text);
+                           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+                    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+                            max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 8px 24px rgba(42,63,143,.12); }
+                    .mark { width: 56px; height: 56px; margin-bottom: 12px; }
+                    h1 { font-size: 1.3rem; margin: 0 0 12px; }
+                    p { margin: 0 0 12px; }
+                    ul { margin: 0 0 16px; padding-left: 20px; }
+                    li { margin-bottom: 6px; }
+                    .muted { color: var(--muted); font-size: .9rem; }
+                    .actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+                    button { flex: 1; min-width: 140px; font: inherit; font-weight: 600; padding: 10px 16px;
+                             border-radius: 10px; cursor: pointer; border: 1px solid var(--border);
+                             background: transparent; color: var(--text); }
+                    button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+                    code { font-size: .9em; }
+                </style>
+            </head>
+            <body>
+                <main class="card">
+                    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#B65CCB"/><stop offset="1" stop-color="#14A3A3"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="64" height="64" rx="16" fill="url(#g)"/>
+                        <rect x="14" y="22" width="16" height="20" rx="5" fill="#FFFFFF"/>
+                        <rect x="34" y="22" width="16" height="20" rx="5" fill="#F9A3A3"/>
+                        <rect x="27" y="29" width="10" height="6" rx="3" fill="#FFFFFF"/>
+                    </svg>
+                    <t t-out="0"/>
+                </main>
+            </body>
+        </html>
+    </template>
+
+    <template id="oauth_consent" name="MCP OAuth Consent">
+        <t t-call="mcp_server.oauth_page_layout">
+            <t t-set="page_title">Connect to Odoo</t>
+            <h1>Allow <t t-out="client_name"/> to use your Odoo data?</h1>
+            <p>
+                You are signed in as <strong t-out="user.name"/> (<t t-out="user.login"/>)
+                at <t t-out="company_name"/>.
+            </p>
+            <p><strong t-out="client_name"/> will be able to:</p>
+            <ul>
+                <li>search and read records in the models your administrator has made available</li>
+                <li t-if="can_change">create, change or delete records, and run allowed actions, where your administrator allows it</li>
+            </ul>
+            <p class="muted">
+                It can only reach what you can reach in Odoo yourself, and acts as you: changes are
+                recorded under your name. You can disconnect it at any time in Odoo under
+                My Preferences › Security, or by removing the connector in <t t-out="client_name"/>.
+            </p>
+            <p class="muted">After you choose, you will be sent back to <code t-out="redirect_host"/>.</p>
+            <form method="post" action="/mcp/oauth/authorize/decide">
+                <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                <t t-foreach="params.items()" t-as="param">
+                    <input type="hidden" t-att-name="param[0]" t-att-value="param[1]"/>
+                </t>
+                <div class="actions">
+                    <button type="submit" name="decision" value="deny">Cancel</button>
+                    <button type="submit" name="decision" value="allow" class="primary">Allow</button>
+                </div>
+            </form>
+        </t>
+    </template>
+
+    <template id="oauth_error" name="MCP OAuth Error">
+        <t t-call="mcp_server.oauth_page_layout">
+            <t t-set="page_title">Can't connect to Odoo</t>
+            <h1>Can't connect to Odoo</h1>
+            <p t-out="message"/>
+            <p class="muted">Close this window and try again, or ask your Odoo administrator for help.</p>
+        </t>
+    </template>
+</odoo>

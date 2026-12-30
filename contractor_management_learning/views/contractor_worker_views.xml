@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contractor_worker_view_form" model="ir.ui.view">
+        <field name="name">contractor.worker.form.learning</field>
+        <field name="model">contractor.worker</field>
+        <field name="inherit_id" ref="contractor_management.contractor_worker_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                    <button name="action_enrol_training_package" type="object" string="Enrol in Training Package"
+                            class="btn-primary" invisible="not id"
+                            groups="learning_management.group_lms_manager"/>
+                    <button name="action_assign_training" type="object" string="Assign Training"
+                            invisible="not id" groups="learning_management.group_lms_facilitator"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_training_packages" type="object" class="oe_stat_button" icon="fa-graduation-cap"
+                        invisible="not id" groups="learning_management.group_lms_employee">
+                    <field name="training_package_count" widget="statinfo" string="Training Packages"/>
+                </button>
+                <button name="action_view_training_records" type="object" class="oe_stat_button" icon="fa-certificate"
+                        invisible="not id" groups="learning_management.group_lms_employee">
+                    <field name="training_record_count" widget="statinfo" string="Training Records"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='company_compliant']" position="after">
+                <field name="employee_id" invisible="not employee_id" groups="learning_management.group_lms_manager"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="contractor_company_view_form" model="ir.ui.view">
+        <field name="name">contractor.company.form.learning</field>
+        <field name="model">contractor.company</field>
+        <field name="inherit_id" ref="contractor_management.contractor_company_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_contractor_training" type="object" class="oe_stat_button" icon="fa-certificate">
+                    <field name="contractor_training_count" widget="statinfo" string="Training Records"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

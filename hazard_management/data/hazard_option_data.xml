@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Categories -->
+        <record id="category_physical" model="hazard.category">
+            <field name="name">Physical</field><field name="sequence">10</field>
+            <field name="description">Slips, trips and falls, working at heights, noise, vibration, heat and cold, falling objects.</field>
+        </record>
+        <record id="category_mechanical" model="hazard.category">
+            <field name="name">Plant and Machinery</field><field name="sequence">20</field>
+            <field name="description">Moving parts, missing guards, tools, vehicles and mobile plant.</field>
+        </record>
+        <record id="category_electrical" model="hazard.category">
+            <field name="name">Electrical</field><field name="sequence">30</field>
+            <field name="description">Damaged leads and plugs, overloaded outlets, exposed wiring, water near power.</field>
+        </record>
+        <record id="category_chemical" model="hazard.category">
+            <field name="name">Chemical</field><field name="sequence">40</field>
+            <field name="description">Hazardous substances, dusts, fumes, unlabelled or badly stored containers.</field>
+        </record>
+        <record id="category_fire" model="hazard.category">
+            <field name="name">Fire and Emergency</field><field name="sequence">50</field>
+            <field name="description">Ignition sources, blocked exits and extinguishers, flammable storage.</field>
+        </record>
+        <record id="category_ergonomic" model="hazard.category">
+            <field name="name">Ergonomic and Manual Handling</field><field name="sequence">60</field>
+            <field name="description">Lifting, awkward postures, repetitive tasks, workstation set-up.</field>
+        </record>
+        <record id="category_biological" model="hazard.category">
+            <field name="name">Biological</field><field name="sequence">70</field>
+            <field name="description">Animals, bodily fluids, mould, pests, contaminated water.</field>
+        </record>
+        <record id="category_psychosocial" model="hazard.category">
+            <field name="name">Psychosocial</field><field name="sequence">80</field>
+            <field name="description">Workload, fatigue, isolated work, aggression and harassment.</field>
+        </record>
+        <record id="category_housekeeping" model="hazard.category">
+            <field name="name">Housekeeping and Environment</field><field name="sequence">90</field>
+            <field name="description">Clutter, spills, poor lighting, weather and site conditions.</field>
+        </record>
+
+        <!-- Likelihood -->
+        <record id="likelihood_rare" model="hazard.likelihood">
+            <field name="name">Rare</field><field name="score">1</field>
+            <field name="description">Could happen only in exceptional circumstances.</field>
+        </record>
+        <record id="likelihood_unlikely" model="hazard.likelihood">
+            <field name="name">Unlikely</field><field name="score">2</field>
+            <field name="description">Could happen, but not expected.</field>
+        </record>
+        <record id="likelihood_possible" model="hazard.likelihood">
+            <field name="name">Possible</field><field name="score">3</field>
+            <field name="description">Might happen at some time.</field>
+        </record>
+        <record id="likelihood_likely" model="hazard.likelihood">
+            <field name="name">Likely</field><field name="score">4</field>
+            <field name="description">Will probably happen in most circumstances.</field>
+        </record>
+        <record id="likelihood_almost_certain" model="hazard.likelihood">
+            <field name="name">Almost Certain</field><field name="score">5</field>
+            <field name="description">Expected to happen, often.</field>
+        </record>
+
+        <!-- Consequence -->
+        <record id="consequence_insignificant" model="hazard.consequence">
+            <field name="name">Insignificant</field><field name="score">1</field>
+            <field name="description">No injury, or first aid only.</field>
+        </record>
+        <record id="consequence_minor" model="hazard.consequence">
+            <field name="name">Minor</field><field name="score">2</field>
+            <field name="description">Minor injury needing medical treatment.</field>
+        </record>
+        <record id="consequence_moderate" model="hazard.consequence">
+            <field name="name">Moderate</field><field name="score">3</field>
+            <field name="description">Injury causing lost time from work.</field>
+        </record>
+        <record id="consequence_major" model="hazard.consequence">
+            <field name="name">Major</field><field name="score">4</field>
+            <field name="description">Serious injury or long-term illness.</field>
+        </record>
+        <record id="consequence_catastrophic" model="hazard.consequence">
+            <field name="name">Catastrophic</field><field name="score">5</field>
+            <field name="description">Death or permanent disability.</field>
+        </record>
+
+        <!-- Risk levels (likelihood × consequence, 1 to 25) -->
+        <record id="risk_level_low" model="hazard.risk.level">
+            <field name="name">Low</field><field name="min_score">1</field><field name="color">10</field>
+            <field name="action_days">90</field>
+            <field name="description">Manage by routine procedures.</field>
+        </record>
+        <record id="risk_level_medium" model="hazard.risk.level">
+            <field name="name">Medium</field><field name="min_score">5</field><field name="color">3</field>
+            <field name="action_days">30</field>
+            <field name="description">Control within a month; management responsibility assigned.</field>
+        </record>
+        <record id="risk_level_high" model="hazard.risk.level">
+            <field name="name">High</field><field name="min_score">10</field><field name="color">2</field>
+            <field name="action_days">7</field>
+            <field name="description">Senior management attention; control within a week.</field>
+        </record>
+        <record id="risk_level_extreme" model="hazard.risk.level">
+            <field name="name">Extreme</field><field name="min_score">17</field><field name="color">1</field>
+            <field name="action_days">1</field>
+            <field name="description">Stop the activity and act immediately.</field>
+        </record>
+
+        <!-- Hierarchy of Controls, most effective first -->
+        <record id="control_type_eliminate" model="hazard.control.type">
+            <field name="name">Eliminate</field><field name="sequence">10</field>
+            <field name="description">Remove the hazard completely.</field>
+        </record>
+        <record id="control_type_substitute" model="hazard.control.type">
+            <field name="name">Substitute</field><field name="sequence">20</field>
+            <field name="description">Replace the hazard with something safer.</field>
+        </record>
+        <record id="control_type_isolate" model="hazard.control.type">
+            <field name="name">Isolate</field><field name="sequence">30</field>
+            <field name="description">Separate people from the hazard (barriers, distance, enclosures).</field>
+        </record>
+        <record id="control_type_engineering" model="hazard.control.type">
+            <field name="name">Engineering</field><field name="sequence">40</field>
+            <field name="description">Change plant, equipment or the workplace (guards, ventilation, interlocks).</field>
+        </record>
+        <record id="control_type_administrative" model="hazard.control.type">
+            <field name="name">Administrative</field><field name="sequence">50</field>
+            <field name="description">Procedures, training, signage, supervision and housekeeping.</field>
+        </record>
+        <record id="control_type_ppe" model="hazard.control.type">
+            <field name="name">PPE</field><field name="sequence">60</field>
+            <field name="description">Personal protective equipment, the last line of defence.</field>
+        </record>
+    </data>
+</odoo>

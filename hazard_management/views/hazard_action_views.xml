@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hazards' own actions, used while the Actions app isn't installed.
+         With Actions installed, advanced_actions_hazard moves them there and
+         points the Actions menu at the Actions app. -->
+
+    <record id="hazard_action_view_form" model="ir.ui.view">
+        <field name="name">hazard.action.form</field>
+        <field name="model">hazard.action</field>
+        <field name="arch" type="xml">
+            <form string="Action">
+                <header>
+                    <button name="action_start" type="object" string="Start" invisible="state != 'open'"/>
+                    <button name="action_done" type="object" string="Mark as Done" class="btn-primary"
+                            invisible="state not in ('open', 'in_progress')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('open', 'in_progress')"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state not in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,in_progress,done"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <field name="is_overdue" invisible="1"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="priority" widget="priority" class="me-3"/>
+                            <field name="name" placeholder="e.g. Replace the damaged lead"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="hazard_id" options="{'no_create': True}"/>
+                            <field name="control_type_id" options="{'no_create': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="date_deadline" options="{'numeric': True}"/>
+                            <field name="date_done" options="{'numeric': True}" invisible="not date_done"/>
+                            <field name="create_uid" string="Created By" readonly="1" widget="many2one_avatar_user"/>
+                            <field name="create_date" string="Created At" readonly="1" options="{'numeric': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="What needs to be done, and how?"/>
+                        </page>
+                        <page string="Completion" name="completion">
+                            <field name="completion_notes"
+                                   placeholder="How the action was completed, and any supporting evidence…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="hazard_action_view_list" model="ir.ui.view">
+        <field name="name">hazard.action.list</field>
+        <field name="model">hazard.action</field>
+        <field name="arch" type="xml">
+            <list string="Actions" decoration-danger="is_overdue" decoration-success="state == 'done'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="priority" widget="priority" optional="show" nolabel="1"/>
+                <field name="name"/>
+                <field name="hazard_id" optional="show"/>
+                <field name="control_type_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="date_deadline" options="{'numeric': True}"/>
+                <field name="date_done" options="{'numeric': True}" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'in_progress'" decoration-danger="is_overdue"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hazard_action_view_search" model="ir.ui.view">
+        <field name="name">hazard.action.search</field>
+        <field name="model">hazard.action</field>
+        <field name="arch" type="xml">
+            <search string="Actions">
+                <field name="name"/>
+                <field name="hazard_id"/>
+                <field name="user_id"/>
+                <field name="control_type_id"/>
+                <filter name="my_actions" string="My Actions" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('open', 'in_progress'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="overdue" string="Overdue" domain="[('is_overdue', '=', True)]"/>
+                <separator/>
+                <filter name="date_deadline" string="Due" date="date_deadline"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_hazard" string="Hazard" context="{'group_by': 'hazard_id'}"/>
+                    <filter name="group_user" string="Assigned To" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_control_type" string="Control Type" context="{'group_by': 'control_type_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hazard_action" model="ir.actions.act_window">
+        <field name="name">Actions</field>
+        <field name="res_model">hazard.action</field>
+        <field name="view_mode">list,form,activity</field>
+        <field name="search_view_id" ref="hazard_action_view_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hazard actions yet</p>
+            <p>Actions are raised on a hazard to control it: eliminate it, guard it, train people, …</p>
+        </field>
+    </record>
+</odoo>

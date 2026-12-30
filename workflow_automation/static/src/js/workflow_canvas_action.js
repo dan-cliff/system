@@ -24,7 +24,12 @@ const STEP_TYPE_CONFIG = {
     trigger_workflow:   { icon: "fa-bolt",           color: "#1ABC9C", label: "Trigger Workflow" },
 };
 
-const STEP_TYPES = Object.entries(STEP_TYPE_CONFIG).map(([value, cfg]) => ({ value, ...cfg }));
+// Modules add their own step types to this registry: key = step_type,
+// value = { icon, color, label }.
+const stepTypeRegistry = registry.category("workflow_automation.step_types");
+Object.entries(STEP_TYPE_CONFIG).forEach(([value, cfg], index) => {
+    stepTypeRegistry.add(value, cfg, { sequence: (index + 1) * 10 });
+});
 
 export class WorkflowCanvasAction extends Component {
     static template = "workflow_automation.WorkflowCanvasAction";
@@ -35,7 +40,7 @@ export class WorkflowCanvasAction extends Component {
         this.actionService = useService("action");
         this.notification = useService("notification");
         this.canvasOuter = useRef("canvasOuter");
-        this.stepTypes = STEP_TYPES;
+        this.stepTypes = stepTypeRegistry.getEntries().map(([value, cfg]) => ({ value, ...cfg }));
 
         // params is the canonical place for client-action data; context is the fallback.
         // Always coerce to Number — JSON can sometimes deliver strings.
@@ -172,7 +177,7 @@ export class WorkflowCanvasAction extends Component {
     }
 
     getStepConfig(type) {
-        return STEP_TYPE_CONFIG[type] || { icon: "fa-cog", color: "#95A5A6", label: type };
+        return stepTypeRegistry.get(type, null) || { icon: "fa-cog", color: "#95A5A6", label: type };
     }
 
     nodeStyle(step) {
@@ -440,7 +445,7 @@ export class WorkflowCanvasAction extends Component {
             ? Math.max(...this.state.steps.map((s) => s.sequence || 10)) + 10
             : 10;
 
-        const cfg = STEP_TYPE_CONFIG[stepType] || { label: "New Step" };
+        const cfg = stepTypeRegistry.get(stepType, { label: "New Step" });
         // orm.create() in Odoo 19 requires an array of record dicts and returns an array of IDs
         const [newId] = await this.orm.create("wf.step", [{
             workflow_id: this.workflowId,

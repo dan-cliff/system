@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="org_chart_wizard_view_form" model="ir.ui.view">
+        <field name="name">org.chart.wizard.view.form</field>
+        <field name="model">org.chart.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Org Chart">
+                <p class="text-muted">
+                    Select what to include. Anything left empty is not filtered, so leave
+                    everything empty for the whole organisation.
+                </p>
+                <group>
+                    <field name="company_ids" widget="many2many_tags" placeholder="All"
+                           domain="[('user_ids', 'in', uid)]"
+                           options="{'no_create': True}"/>
+                    <field name="division_ids" widget="many2many_tags" placeholder="All"
+                           domain="[('company_id', 'in', company_ids)] if company_ids else []"
+                           options="{'no_create': True}"/>
+                    <field name="business_unit_ids" widget="many2many_tags" placeholder="All"
+                           domain="([('company_id', 'in', company_ids)] if company_ids else [])
+                                   + ([('division_id', 'in', division_ids)] if division_ids else [])"
+                           options="{'no_create': True}"/>
+                    <field name="location_ids" widget="many2many_tags" placeholder="All"
+                           domain="([('company_id', 'in', company_ids)] if company_ids else [])
+                                   + ([('division_id', 'in', division_ids)] if division_ids else [])
+                                   + ([('business_unit_id', 'in', business_unit_ids)] if business_unit_ids else [])"
+                           options="{'no_create': True}"/>
+                    <field name="department_ids" widget="many2many_tags" placeholder="All"
+                           domain="([('company_id', 'in', company_ids)] if company_ids else [])
+                                   + ([('division_id', 'in', division_ids)] if division_ids else [])
+                                   + ([('business_unit_id', 'in', business_unit_ids)] if business_unit_ids else [])
+                                   + ([('location_id', 'in', location_ids)] if location_ids else [])"
+                           options="{'no_create': True}"/>
+                </group>
+                <group>
+                    <group string="Output">
+                        <field name="page_size"/>
+                        <field name="file_format" widget="radio" options="{'horizontal': True}"/>
+                    </group>
+                    <group string="Details to Include">
+                        <field name="show_name"/>
+                        <field name="show_code"/>
+                        <field name="show_manager"/>
+                        <field name="show_parent"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
