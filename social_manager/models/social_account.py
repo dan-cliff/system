@@ -76,7 +76,7 @@ class SocialAccount(models.Model):
                 raise
         elif expiring:
             account.state = 'expired'
-            raise UserError('The %s connection "%s" has expired - reconnect it from Platforms.'
+            raise UserError('The %s connection "%s" has expired - reconnect it from Configuration > Platforms.'
                             % (account.platform_id.name, account.name))
         return account.access_token
 

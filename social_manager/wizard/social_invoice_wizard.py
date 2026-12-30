@@ -24,7 +24,7 @@ class SocialInvoiceWizard(models.TransientModel):
     integrate_accounts = fields.Boolean(compute='_compute_integrate_accounts')
 
     def _compute_integrate_accounts(self):
-        enabled = self.env['ir.config_parameter'].sudo().get_param('social_manager.integrate_accounts') in ('True', '1')
+        enabled = self.env['ir.config_parameter'].sudo().get_param('social_manager.integrate_accounts') in ('True', 'true', '1')
         for wizard in self:
             wizard.integrate_accounts = enabled
 

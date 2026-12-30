@@ -1,6 +1,6 @@
 from odoo import fields
-from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -51,3 +51,24 @@ class TestSocialInvoice(AccountTestInvoicingCommon):
         again = env['social.invoice']._create_invoices(
             fields.Date.to_date('2026-09-01'), fields.Date.to_date('2026-09-30'), youtube)
         self.assertFalse(again)
+
+    def test_creating_needs_a_permission_and_bills_all_income(self):
+        platform = self.env.ref('social_manager.platform_youtube').sudo()
+        platform.write({'is_monetised': True, 'partner_id': self.partner_a.id, 'company_id': self.env.company.id})
+        channel = self.env['social.channel'].sudo().create(
+            {'name': 'Channel One', 'platform_id': platform.id, 'is_monetised': True})
+        self.env['social.income'].sudo().create(
+            {'name': 'Ads', 'channel_id': channel.id, 'amount': 10, 'date': '2026-09-05'})
+        dates = fields.Date.to_date('2026-09-01'), fields.Date.to_date('2026-09-30')
+        base = 'social_manager.group_social_invoice_'
+        viewer = new_test_user(self.env, 'smi_view', groups=base + 'view_all,account.group_account_invoice')
+        biller = new_test_user(self.env, 'smi_bill', groups=base + 'edit_own,account.group_account_invoice')
+        for user in (viewer, biller):
+            user.write({'company_ids': [(6, 0, self.env.company.ids)], 'company_id': self.env.company.id})
+        with self.assertRaises(AccessError):
+            self.env['social.invoice'].with_user(viewer)._create_invoices(*dates)
+        invoice = self.env['social.invoice'].with_user(biller)._create_invoices(*dates)
+        self.assertEqual(invoice.amount_total, 10)
+        self.assertEqual(invoice.line_ids.channel_id.name, 'Channel One')
+        self.assertTrue(invoice.move_id)
+        self.assertEqual(self.env['social.invoice'].with_user(viewer).search([('id', '=', invoice.id)]), invoice)

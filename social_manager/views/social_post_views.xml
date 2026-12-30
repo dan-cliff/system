@@ -9,6 +9,7 @@
                     <button name="action_ai_rank" type="object" string="Rank Performance by AI"
                             icon="fa-magic" display="always"/>
                 </header>
+                <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="channel_ids" widget="many2many_tags"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
@@ -116,11 +117,11 @@
                 <header>
                     <!-- AI proposals -->
                     <button name="action_accept_proposal" type="object" string="Progress This Post"
-                            class="btn-primary" invisible="state != 'proposed'"/>
+                            class="btn-primary" invisible="state != 'proposed' or not can_edit"/>
                     <button name="action_dismiss_proposal" type="object" string="Dismiss"
-                            invisible="state != 'proposed'"/>
+                            invisible="state != 'proposed' or not can_edit"/>
                     <button name="action_accept_proposal" type="object" string="Restore Proposal"
-                            invisible="state != 'dismissed'"/>
+                            invisible="state != 'dismissed' or not can_edit"/>
                     <!-- Drafting and approval -->
                     <button name="action_publish_now" type="object" string="Post Now" class="btn-primary"
                             invisible="state not in ('draft', 'rejected', 'failed') or not can_publish"
@@ -129,9 +130,9 @@
                             invisible="state not in ('draft', 'rejected', 'failed') or not can_publish"/>
                     <button name="action_submit" type="object" string="Submit for Approval"
                             class="btn-primary"
-                            invisible="state not in ('draft', 'rejected') or can_publish"/>
+                            invisible="state not in ('draft', 'rejected') or can_publish or not can_submit"/>
                     <button name="action_submit" type="object" string="Submit for Approval"
-                            invisible="state not in ('draft', 'rejected') or not can_publish"/>
+                            invisible="state not in ('draft', 'rejected') or not can_publish or not can_submit"/>
                     <button name="action_approve" type="object" string="Approve" class="btn-primary"
                             invisible="state != 'pending' or not can_approve"/>
                     <button name="action_reject" type="object" string="Reject"
@@ -139,7 +140,7 @@
                     <button name="action_publish_now" type="object" string="Post Now"
                             invisible="state != 'scheduled' or not can_publish"/>
                     <button name="action_back_to_draft" type="object" string="Back to Draft"
-                            invisible="state not in ('pending', 'scheduled', 'rejected', 'failed')"/>
+                            invisible="state not in ('pending', 'scheduled', 'rejected', 'failed') or not (can_edit or state == 'scheduled' and can_publish)"/>
                     <button name="action_retry" type="object" string="Retry Failed"
                             invisible="state != 'posted' or not has_failed_publications or not can_publish"/>
                     <!-- Published -->
@@ -196,6 +197,8 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="is_monetised" invisible="1"/>
+                            <field name="can_edit" invisible="1"/>
+                            <field name="can_submit" invisible="1"/>
                             <field name="can_publish" invisible="1"/>
                             <field name="can_approve" invisible="1"/>
                             <field name="can_delete" invisible="1"/>
@@ -239,6 +242,7 @@
                             </group>
                             <field name="publication_ids" readonly="1">
                                 <list decoration-danger="state == 'failed'">
+                                    <field name="id" optional="show"/>
                                     <field name="channel_id"/>
                                     <field name="platform_id"/>
                                     <field name="published_date" options="{'numeric': True}"/>
@@ -260,6 +264,7 @@
                         <page string="Publications" name="publications" invisible="state not in ('failed', 'posting')">
                             <field name="publication_ids" readonly="1">
                                 <list decoration-danger="state == 'failed'">
+                                    <field name="id" optional="show"/>
                                     <field name="channel_id"/>
                                     <field name="failure_reason"/>
                                     <field name="state" widget="badge"/>
@@ -283,6 +288,7 @@
                 <field name="channel_ids"/>
                 <field name="event_id"/>
                 <field name="user_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
                 <filter name="my_posts" string="My Posts" domain="[('user_id', '=', uid)]"/>
                 <separator/>
                 <filter name="draft" string="Drafts" domain="[('state', 'in', ('draft', 'rejected'))]"/>
@@ -331,6 +337,7 @@
                     <button name="action_accept_proposal" type="object" string="Progress"/>
                     <button name="action_dismiss_proposal" type="object" string="Dismiss"/>
                 </header>
+                <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="event_id"/>
                 <field name="ai_suggested_date" options="{'numeric': True}"/>

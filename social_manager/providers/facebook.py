@@ -40,7 +40,7 @@ class FacebookProvider(SocialProvider):
         return self._exchange_long_lived(token)
 
     def refresh_access_token(self, refresh_token):
-        raise UserError('The Facebook sign-in has expired - reconnect the account from Platforms.')
+        raise UserError('The Facebook sign-in has expired - reconnect the account from Configuration > Platforms.')
 
     def get_account_info(self, token):
         data = self._request('GET', 'me', token=token, params={'fields': 'id,name,picture'})

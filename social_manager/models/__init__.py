@@ -1,4 +1,6 @@
+from . import social_ai
 from . import social_access
+from . import res_users
 from . import social_options
 from . import social_platform
 from . import social_account

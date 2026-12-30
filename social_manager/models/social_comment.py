@@ -17,10 +17,11 @@ AI_BATCH_SIZE = 40
 
 class SocialComment(models.Model):
     _name = 'social.comment'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'social.ai.view.mixin']
     _description = 'Social Comment'
     _order = 'comment_date desc, id desc'
     _rec_name = 'author_name'
+    _ai_header_buttons = {'action_ai_analyse': ai_analysis_enabled}
 
     publication_id = fields.Many2one('social.post.publication', string='Publication', required=True,
                                      ondelete='cascade', index=True)
@@ -144,7 +145,7 @@ class SocialComment(models.Model):
             'comment_date': fields.Datetime.now(),
             'is_own': True,
         })
-        self.message_post(body='Replied by %s: %s' % (self.env.user.name, text))
+        self.sudo().message_post(body='Replied by %s: %s' % (self.env.user.name, text))
 
     def action_hide(self):
         for comment in self:
@@ -165,7 +166,7 @@ class SocialComment(models.Model):
         for comment in self:
             comment._check_moderate('delete comments')
             comment.channel_id._get_provider().delete_comment(comment)
-            comment.post_id.message_post(body='Comment by %s deleted by %s: %s' % (
+            comment.post_id.sudo().message_post(body='Comment by %s deleted by %s: %s' % (
                 comment.author_name, self.env.user.name, comment.message or ''))
         self.sudo().unlink()
         return {'type': 'ir.actions.act_window_close'}
