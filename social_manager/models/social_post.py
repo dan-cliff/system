@@ -35,7 +35,11 @@ class SocialPost(models.Model):
     name = fields.Char(string='Title', required=True, tracking=True,
                        help='Used as the video title on YouTube and as a reference everywhere else.')
     message = fields.Text(string='Post Content', tracking=True)
-    link_url = fields.Char(string='Link')
+    link_url = fields.Char(string='Link to Share',
+                           help='A web page to share in the post. The address of the post itself is '
+                                'shown under Link to Post once it is published.')
+    post_links = fields.Html(string='Link to Post', compute='_compute_post_links', sanitize=False,
+                             help='Opens the published post on each Page / Channel.')
     attachment_ids = fields.Many2many('ir.attachment', 'social_post_attachment_rel', 'post_id',
                                       'attachment_id', string='Images / Videos')
     channel_ids = fields.Many2many('social.channel', 'social_post_channel_rel', 'post_id', 'channel_id',
@@ -133,6 +137,17 @@ class SocialPost(models.Model):
     def _compute_has_failed_publications(self):
         for post in self:
             post.has_failed_publications = 'failed' in post.publication_ids.mapped('state')
+
+    @api.depends('publication_ids.state', 'publication_ids.external_url', 'publication_ids.channel_id')
+    def _compute_post_links(self):
+        link = Markup('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>')
+        for post in self:
+            published = post.publication_ids.filtered(
+                lambda p: p.state == 'posted' and (p.external_url or '').startswith(('https://', 'http://')))
+            links = [link % (p.external_url, p.external_url) for p in published]
+            if len(published) > 1:
+                links = [Markup('%s: %s') % (p.channel_id.display_name, url) for p, url in zip(published, links)]
+            post.post_links = Markup('<br/>').join(links)
 
     @api.depends('channel_ids.is_monetised')
     def _compute_is_monetised(self):
