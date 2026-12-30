@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="event_when_where" name="Event: when and where">
+        <div><i class="fa fa-calendar me-2 text-primary" role="img" aria-label="When"/><t t-out="event._em_dates_label()"/></div>
+        <div t-if="event.venue_id"><i class="fa fa-map-marker me-2 text-primary" role="img" aria-label="Where"/><t t-out="event.venue_id.name"/><t t-if="event.venue_id.city">, <t t-out="event.venue_id.city"/></t></div>
+    </template>
+
+    <template id="event_help" name="Event: help contact">
+        <p t-if="event.help_url or event.help_email" class="mb-0">
+            Questions?
+            <a t-if="event.help_url" t-att-href="event.help_url">Contact our help desk</a>
+            <t t-if="event.help_url and event.help_email"> or email </t>
+            <a t-if="event.help_email" t-attf-href="mailto:{{ event.help_email }}" t-out="event.help_email"/>
+        </p>
+    </template>
+
+    <!-- One row per ticket, stall or place to stay, with a quantity to pick -->
+    <template id="event_option_rows" name="Event: options">
+        <div t-foreach="options" t-as="option" class="d-flex align-items-center gap-3 py-3 border-bottom">
+            <div class="flex-grow-1">
+                <strong t-out="option.name"/>
+                <div t-if="option.description" class="text-muted small" t-out="option.description"/>
+                <div class="text-muted small">
+                    <t t-if="option._name == 'em.event.stall'">
+                        <span t-if="option.size" class="me-2" t-out="option.size"/>
+                        <span t-if="option.has_power">Power included</span>
+                    </t>
+                    <t t-if="option._name == 'em.event.accommodation'">
+                        <span t-if="option.sleeps" class="me-2">Sleeps <t t-out="option.sleeps"/></span>
+                        <span t-if="option.date_from"><t t-out="option.date_from.strftime('%d/%m/%Y')"/><t t-if="option.date_to"> – <t t-out="option.date_to.strftime('%d/%m/%Y')"/></t></span>
+                    </t>
+                    <span t-if="option.quantity and 0 &lt; option.remaining &lt;= 10" class="text-warning-emphasis">Only <t t-out="option.remaining"/> left</span>
+                </div>
+            </div>
+            <t t-set="price" t-value="option._em_price_with_tax()"/>
+            <div class="text-end text-nowrap">
+                <span t-if="price" t-out="price" t-options="{'widget': 'monetary', 'display_currency': option.sudo().currency_id}"/>
+                <span t-else="">Free</span>
+            </div>
+            <span t-if="option.is_sold_out" class="badge text-bg-secondary">Sold out</span>
+            <select t-else="" class="form-select w-auto" t-attf-name="{{ prefix }}_{{ option.id }}" t-att-aria-label="'Quantity: ' + option.name">
+                <t t-set="chosen" t-value="(post or {}).get(prefix + '_' + str(option.id)) or ('1' if preselect and len(options) == 1 else '0')"/>
+                <option t-foreach="range(0, option._em_max_per_order() + 1)" t-as="number" t-att-value="number"
+                        t-att-selected="str(number) == chosen or None" t-out="number"/>
+            </select>
+        </div>
+    </template>
+
+    <template id="event_text_field" name="Event: form field">
+        <div t-attf-class="mb-3 {{ field_class or 'col-md-6' }}">
+            <label class="form-label" t-att-for="field_name"><t t-out="field_label"/><span t-if="field_required" class="text-danger"> *</span></label>
+            <textarea t-if="field_type == 'textarea'" t-att-name="field_name" t-att-id="field_name" rows="3" maxlength="2000"
+                      t-attf-class="form-control {{ 'is-invalid' if errors.get(field_name) else '' }}"
+                      t-att-required="field_required or None" t-out="contact.get(field_name) or ''"/>
+            <input t-else="" t-att-type="field_type or 'text'" t-att-name="field_name" t-att-id="field_name" maxlength="200"
+                   t-attf-class="form-control {{ 'is-invalid' if errors.get(field_name) else '' }}"
+                   t-att-autocomplete="field_autocomplete" t-att-required="field_required or None"
+                   t-att-value="contact.get(field_name) or ''"/>
+            <div t-if="errors.get(field_name)" class="invalid-feedback" t-out="errors[field_name]"/>
+        </div>
+    </template>
+
+    <template id="event_honeypot" name="Event: spam trap">
+        <div class="d-none" aria-hidden="true">
+            <input type="text" name="website_url" tabindex="-1" autocomplete="off"/>
+        </div>
+    </template>
+
+    <!-- ============ List ============ -->
+    <template id="events_page" name="Events">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Events</t>
+            <div id="wrap" class="oe_structure oe_empty">
+                <section class="container py-5">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <h1 class="mb-0"><t t-if="past">Past events</t><t t-else="">Events</t></h1>
+                        <div class="d-flex flex-wrap gap-2">
+                            <t t-if="len(types) > 1">
+                                <a t-attf-href="/events{{ '?when=past' if past else '' }}" t-attf-class="btn btn-sm {{ 'btn-outline-primary' if event_type else 'btn-primary' }}">All</a>
+                                <a t-foreach="types" t-as="kind" t-attf-href="/events?type={{ kind.id }}{{ '&amp;when=past' if past else '' }}"
+                                   t-attf-class="btn btn-sm {{ 'btn-primary' if kind == event_type else 'btn-outline-primary' }}" t-out="kind.name"/>
+                            </t>
+                            <a t-if="past" href="/events" class="btn btn-sm btn-link">Upcoming events</a>
+                            <a t-else="" href="/events?when=past" class="btn btn-sm btn-link">Past events</a>
+                        </div>
+                    </div>
+                    <p t-if="not events" class="text-muted">There are no events to show here at the moment.</p>
+                    <div class="row g-4">
+                        <div t-foreach="events" t-as="event" class="col-md-6 col-lg-4">
+                            <div class="card h-100 overflow-hidden">
+                                <img t-if="event.image_512" class="card-img-top object-fit-cover" style="height: 180px;"
+                                     t-att-src="image_data_uri(event.image_512)" t-att-alt="event.name" loading="lazy"/>
+                                <div class="card-body d-flex flex-column">
+                                    <span class="text-muted small" t-out="event.type_id.name"/>
+                                    <h2 class="h5"><a t-att-href="event.website_url" class="stretched-link text-reset text-decoration-none" t-out="event.name"/></h2>
+                                    <div class="small mb-2"><t t-call="event_management.event_when_where"/></div>
+                                    <p t-if="event.summary" class="mb-2" t-out="event.summary"/>
+                                    <div class="mt-auto">
+                                        <span t-if="event.attendees_open" class="badge text-bg-success">Registration open</span>
+                                        <span t-if="event.vendors_open" class="badge text-bg-info">Stalls available</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4"><t t-call="website.pager"/></div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ============ Event ============ -->
+    <template id="event_page" name="Event">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="event.name"/>
+            <div id="wrap" class="oe_structure oe_empty">
+                <section class="container py-5">
+                    <a href="/events" class="small"><i class="fa fa-angle-left me-1"/>All events</a>
+                    <div class="row g-5 mt-0">
+                        <div class="col-lg-7">
+                            <img t-if="event.image_1024" class="img-fluid rounded mb-4" t-att-src="image_data_uri(event.image_1024)" t-att-alt="event.name"/>
+                            <span class="text-muted" t-out="event.type_id.name"/>
+                            <h1 t-out="event.name"/>
+                            <p t-if="event.summary" class="lead" t-out="event.summary"/>
+                            <div t-field="event.description"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="card mb-4">
+                                <div class="card-body">
+                                    <t t-call="event_management.event_when_where"/>
+                                    <t t-if="event.venue_id">
+                                        <div class="text-muted small ms-4" t-out="event.venue_id._em_address()"/>
+                                        <p t-if="event.venue_id.note" class="small mt-2 mb-2" style="white-space: pre-line;" t-out="event.venue_id.note"/>
+                                        <a t-if="event.venue_id.map_url" t-att-href="event.venue_id.map_url" target="_blank" rel="noopener" class="small ms-4">Open the map</a>
+                                    </t>
+                                    <div class="mt-3"><a t-attf-href="{{ event.website_url }}/calendar.ics" class="btn btn-sm btn-outline-secondary"><i class="fa fa-calendar-plus-o me-1"/>Add to calendar</a></div>
+                                    <div class="mt-3 small"><t t-call="event_management.event_help"/></div>
+                                </div>
+                            </div>
+                            <div t-if="tickets" id="register" class="card mb-4">
+                                <div class="card-body">
+                                    <h2 class="h4">Tickets</h2>
+                                    <div t-if="error" class="alert alert-warning" role="alert" t-out="error"/>
+                                    <p t-if="not event.attendees_open" class="mb-0 text-muted">Registration is closed.</p>
+                                    <p t-elif="left == 0" class="mb-0 text-muted">This event is full.</p>
+                                    <form t-else="" t-attf-action="{{ event.website_url }}/register" method="get">
+                                        <t t-call="event_management.event_option_rows">
+                                            <t t-set="options" t-value="tickets"/>
+                                            <t t-set="prefix" t-value="'main'"/>
+                                            <t t-set="preselect" t-value="True"/>
+                                        </t>
+                                        <t t-if="stays">
+                                            <h3 class="h5 mt-4">Stay with us <small class="text-muted">(optional)</small></h3>
+                                            <t t-call="event_management.event_option_rows">
+                                                <t t-set="options" t-value="stays"/>
+                                                <t t-set="prefix" t-value="'stay'"/>
+                                                <t t-set="preselect" t-value="False"/>
+                                            </t>
+                                        </t>
+                                        <button type="submit" class="btn btn-primary w-100 mt-4">Register</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div t-if="event.vendors_open and stalls" class="card">
+                                <div class="card-body">
+                                    <h2 class="h4">Have a stall</h2>
+                                    <p>Sell your products at this event.</p>
+                                    <a t-attf-href="{{ event.website_url }}/vendor" class="btn btn-outline-primary w-100"><t t-if="event.vendor_online_purchase">Book a stall</t><t t-else="">Ask for a stall</t></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ============ Attendees: who is coming ============ -->
+    <template id="register_page" name="Event: Register">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Register: <t t-out="event.name"/></t>
+            <div id="wrap">
+                <section class="container py-5" style="max-width: 860px;">
+                    <a t-attf-href="{{ event.website_url }}#register" class="small"><i class="fa fa-angle-left me-1"/>Change tickets</a>
+                    <h1 class="h2 mt-2">Register for <t t-out="event.name"/></h1>
+                    <div class="mb-4"><t t-call="event_management.event_when_where"/></div>
+                    <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                    <table class="table">
+                        <tr t-foreach="items.items()" t-as="item">
+                            <td><t t-out="item[1]"/> × <t t-out="item[0].name"/></td>
+                            <td class="text-end" t-out="item[0]._em_price_with_tax() * item[1]" t-options="{'widget': 'monetary', 'display_currency': event.currency_id}"/>
+                        </tr>
+                        <tr t-if="total"><th>Total</th><th class="text-end" t-out="total" t-options="{'widget': 'monetary', 'display_currency': event.currency_id}"/></tr>
+                    </table>
+                    <form t-attf-action="{{ event.website_url }}/register" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <t t-call="event_management.event_honeypot"/>
+                        <t t-foreach="items.items()" t-as="item">
+                            <input type="hidden" t-attf-name="{{ 'stay' if item[0]._name == 'em.event.accommodation' else 'main' }}_{{ item[0].id }}" t-att-value="item[1]"/>
+                        </t>
+                        <h2 class="h4 mt-4">Your details</h2>
+                        <div class="row">
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'contact_name'"/><t t-set="field_label">Name</t><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'name'"/></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'email'"/><t t-set="field_label">Email (we send your tickets here)</t><t t-set="field_type" t-value="'email'"/><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'email'"/></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'phone'"/><t t-set="field_label">Phone</t><t t-set="field_type" t-value="'tel'"/><t t-set="field_autocomplete" t-value="'tel'"/></t>
+                        </div>
+                        <h2 class="h4 mt-3">Who is coming</h2>
+                        <p class="text-muted">Leave empty to use your own details.</p>
+                        <t t-foreach="tickets.items()" t-as="item">
+                            <div t-foreach="range(item[1])" t-as="number" class="row g-2 mb-3 align-items-end">
+                                <t t-set="key" t-value="'%s_%s' % (item[0].id, number)"/>
+                                <div class="col-md-6">
+                                    <label class="form-label small" t-attf-for="name_{{ key }}"><t t-out="item[0].name"/><t t-if="item[1] > 1"> <t t-out="number + 1"/></t>: name</label>
+                                    <input class="form-control" maxlength="200" t-attf-name="name_{{ key }}" t-attf-id="name_{{ key }}" t-att-value="post.get('name_' + key) or ''"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small" t-attf-for="email_{{ key }}">Email (optional)</label>
+                                    <input type="email" class="form-control" maxlength="200" t-attf-name="email_{{ key }}" t-attf-id="email_{{ key }}" t-att-value="post.get('email_' + key) or ''"/>
+                                </div>
+                            </div>
+                        </t>
+                        <div class="row">
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'customer_note'"/><t t-set="field_label">Anything we should know?</t><t t-set="field_type" t-value="'textarea'"/><t t-set="field_class" t-value="'col-12'"/></t>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg"><t t-if="total">Continue to payment</t><t t-else="">Register</t></button>
+                    </form>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ============ Vendors ============ -->
+    <template id="vendor_page" name="Event: Stall">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Stalls: <t t-out="event.name"/></t>
+            <div id="wrap">
+                <section class="container py-5" style="max-width: 860px;">
+                    <a t-att-href="event.website_url" class="small"><i class="fa fa-angle-left me-1"/>Back to the event</a>
+                    <h1 class="h2 mt-2">Have a stall at <t t-out="event.name"/></h1>
+                    <div class="mb-3"><t t-call="event_management.event_when_where"/></div>
+                    <div t-field="event.vendor_info"/>
+                    <div t-if="not event.vendor_online_purchase" class="alert alert-info">
+                        We look at every request. When your stall is confirmed you get an email, and we invoice you separately.
+                    </div>
+                    <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                    <form t-attf-action="{{ event.website_url }}/vendor" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <t t-call="event_management.event_honeypot"/>
+                        <h2 class="h4 mt-4">Your stall</h2>
+                        <t t-call="event_management.event_option_rows">
+                            <t t-set="options" t-value="stalls"/><t t-set="prefix" t-value="'main'"/><t t-set="preselect" t-value="True"/>
+                        </t>
+                        <t t-if="stays">
+                            <h2 class="h4 mt-4">Stay with us <small class="text-muted">(optional)</small></h2>
+                            <t t-call="event_management.event_option_rows">
+                                <t t-set="options" t-value="stays"/><t t-set="prefix" t-value="'stay'"/><t t-set="preselect" t-value="False"/>
+                            </t>
+                        </t>
+                        <h2 class="h4 mt-4">Your business</h2>
+                        <div class="row">
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'business_name'"/><t t-set="field_label">Business name</t><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'organization'"/></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'business_number'"/><t t-set="field_label">ABN</t></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'contact_name'"/><t t-set="field_label">Your name</t><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'name'"/></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'email'"/><t t-set="field_label">Email</t><t t-set="field_type" t-value="'email'"/><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'email'"/></t>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'phone'"/><t t-set="field_label">Phone</t><t t-set="field_type" t-value="'tel'"/><t t-set="field_required" t-value="True"/><t t-set="field_autocomplete" t-value="'tel'"/></t>
+                            <div class="mb-3 col-md-6" t-if="categories">
+                                <label class="form-label" for="vendor_category_id">What kind of stall</label>
+                                <select class="form-select" name="vendor_category_id" id="vendor_category_id">
+                                    <option value=""/>
+                                    <option t-foreach="categories" t-as="category" t-att-value="category.id"
+                                            t-att-selected="contact.get('vendor_category_id') == category.id or None" t-out="category.name"/>
+                                </select>
+                            </div>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'products_sold'"/><t t-set="field_label">What do you sell?</t><t t-set="field_type" t-value="'textarea'"/><t t-set="field_required" t-value="True"/><t t-set="field_class" t-value="'col-12'"/></t>
+                            <div class="mb-3 col-12 form-check ms-3">
+                                <input type="checkbox" class="form-check-input" name="needs_power" id="needs_power" value="1" t-att-checked="contact.get('needs_power') or None"/>
+                                <label class="form-check-label" for="needs_power">We need power</label>
+                            </div>
+                            <t t-call="event_management.event_text_field"><t t-set="field_name" t-value="'customer_note'"/><t t-set="field_label">Anything we should know?</t><t t-set="field_type" t-value="'textarea'"/><t t-set="field_class" t-value="'col-12'"/></t>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg"><t t-if="event.vendor_online_purchase">Continue</t><t t-else="">Send request</t></button>
+                    </form>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>
