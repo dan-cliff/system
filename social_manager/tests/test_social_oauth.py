@@ -1,10 +1,12 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from odoo.tests import HttpCase, tagged
+from odoo.exceptions import UserError
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
 from odoo.addons.social_manager.providers.facebook import FacebookProvider
 from odoo.addons.social_manager.providers.twitter import TwitterProvider
+from odoo.addons.social_manager.providers.youtube import YouTubeProvider
 
 
 @tagged('post_install', '-at_install')
@@ -63,3 +65,39 @@ class TestSocialOAuth(HttpCase):
         import hashlib
         expected = base64.urlsafe_b64encode(hashlib.sha256(captured['verifier'].encode()).digest()).decode().rstrip('=')
         self.assertEqual(expected, query['code_challenge'][0])
+
+    def test_platform_of_another_company(self):
+        """The platform's company needn't be the user's default company."""
+        home, other = self.env['res.company'].create([{'name': 'Home'}, {'name': 'Other'}])
+        new_test_user(self.env, 'sm_oauth', password='sm_oauth_pw', groups='social_manager.group_social_manager',
+                      company_id=home.id, company_ids=[(6, 0, (home | other).ids)])
+        platform = self.env.ref('social_manager.platform_youtube')
+        platform.write({'client_id': 'yt', 'client_secret': 'shh', 'company_id': other.id})
+        self.authenticate('sm_oauth', 'sm_oauth_pw')
+        self.opener.cookies.set('cids', str(home.id))
+        response = self.url_open('/social_manager/oauth/start/%s' % platform.id, allow_redirects=False)
+        state = parse_qs(urlparse(response.headers['Location']).query)['state'][0]
+        with patch.object(YouTubeProvider, 'exchange_code', return_value={'access_token': 't'}), \
+                patch.object(YouTubeProvider, 'get_account_info', return_value={'external_id': 'yt1', 'name': 'Zoo'}), \
+                patch.object(YouTubeProvider, 'discover_channels', return_value=[{'external_id': 'c1', 'name': 'Zoo'}]):
+            response = self.url_open('/social_manager/oauth/callback?state=%s&code=abc' % state, allow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        account = self.env['social.account'].search([('external_id', '=', 'yt1')])
+        self.assertEqual(account.company_id, other)
+        self.assertEqual(account.channel_ids.company_id, other)
+        # The page it returns to can only be opened with that company switched on.
+        self.assertEqual(response.cookies['cids'], '%s-%s' % (home.id, other.id))
+
+
+@tagged('post_install', '-at_install')
+class TestYoutubeAccountInfo(TransactionCase):
+
+    def test_account_name_without_the_profile_scope(self):
+        """Google refuses its user info when the profile scope isn't granted: use the channel."""
+        def fake_request(self, method, path, **kwargs):
+            if 'userinfo' in path:
+                raise UserError('YouTube error (401): Invalid Credentials')
+            return {'items': [{'id': 'UC1', 'snippet': {'title': 'Zoo Channel'}}]}
+        with patch.object(YouTubeProvider, '_request', fake_request):
+            info = self.env.ref('social_manager.platform_youtube')._get_provider().get_account_info('token')
+        self.assertEqual((info['external_id'], info['name']), ('UC1', 'Zoo Channel'))

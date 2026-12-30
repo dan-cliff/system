@@ -30,7 +30,11 @@ class YouTubeProvider(SocialProvider):
         return {'access_type': 'offline', 'prompt': 'consent', 'include_granted_scopes': 'true'}
 
     def get_account_info(self, token):
-        info = self._request('GET', 'https://www.googleapis.com/oauth2/v3/userinfo', token=token)
+        try:
+            info = self._request('GET', 'https://www.googleapis.com/oauth2/v3/userinfo', token=token)
+        except UserError:
+            # Google only gives the user's details with the profile scope: use their channel.
+            info = {}
         if info.get('sub'):
             return {'external_id': info['sub'], 'name': info.get('name') or info.get('email'),
                     'image_url': info.get('picture')}
