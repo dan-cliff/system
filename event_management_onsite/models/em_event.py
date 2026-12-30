@@ -37,8 +37,13 @@ class EmEvent(models.Model):
             })
         location = self.env['hr.work.location'].sudo().create({
             'name': event.name, 'company_id': event.company_id.id, 'address_id': address.id, 'location_type': 'other'})
+        # Scanning only (camera and handheld scanner): the public uses this
+        # kiosk, so it must not list our employees' names.
         self.env['advanced.attendance.kiosk'].sudo().create({
-            'name': event.name, 'company_id': event.company_id.id, 'work_location_id': location.id, 'tz': event.tz})
+            'name': event.name, 'company_id': event.company_id.id, 'work_location_id': location.id, 'tz': event.tz,
+            'identify_badge': True, 'identify_reader': True, 'identify_name': False,
+            'welcome_message': self.env._('Scan the code on your ticket to sign in.'),
+        })
         event.onsite_location_id = location
 
     def action_view_onsite_kiosks(self):

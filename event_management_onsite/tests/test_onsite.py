@@ -29,6 +29,7 @@ class TestOnSite(EventCase, HttpCase):
     def test_location(self):
         self.assertEqual(self.event.onsite_location_id.address_id.city, 'Ballarat')
         self.assertEqual(len(self.kiosk), 1)
+        self.assertFalse(self.kiosk.identify_name, 'employee names are not shown to the public')
 
     def test_scan_ticket(self):
         attendee = self._register().attendee_ids
