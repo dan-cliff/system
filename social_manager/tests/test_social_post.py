@@ -113,3 +113,29 @@ class TestSocialPost(SocialCommon):
         with patch.object(FacebookProvider, 'reply_comment', lambda s, c, t: {'external_id': 'c3'}):
             top.with_user(self.approver)._send_reply('Glad you like it')
         self.assertEqual(len(top.child_ids), 2)
+
+    def test_link_to_post(self):
+        post = self._post(self.publisher, self.page_a, link_url='https://shop.example.com')
+        self.assertFalse(post.post_links)
+        with patch.object(FacebookProvider, 'publish', fake_publish):
+            post.action_publish_now()
+        self.assertIn('href="https://example.com"', post.post_links)
+        self.assertEqual(post.link_url, 'https://shop.example.com')
+        both = self._post(self.publisher, self.page_a | self.page_b)
+        with patch.object(FacebookProvider, 'publish', fake_publish):
+            both.action_publish_now()
+        self.assertEqual(both.post_links.count('<a '), 2)
+        self.assertIn(self.page_b.display_name, both.post_links)
+        post.sudo().publication_ids.state = 'deleted'
+        self.assertFalse(post.post_links)
+
+    def test_facebook_permalink(self):
+        provider = self.page_a.sudo()._get_provider()
+        for answer, expected in (
+                ({'permalink_url': 'https://www.facebook.com/zoo/posts/abc'}, 'https://www.facebook.com/zoo/posts/abc'),
+                ({'permalink_url': '/zoo/videos/12/'}, 'https://www.facebook.com/zoo/videos/12/'),
+                ({}, 'https://www.facebook.com/1_2')):
+            with patch.object(FacebookProvider, '_request', return_value=answer):
+                self.assertEqual(provider._permalink('1_2', 'token'), expected)
+        with patch.object(FacebookProvider, '_request', side_effect=UserError('Nope')):
+            self.assertEqual(provider._permalink('1_2', 'token'), 'https://www.facebook.com/1_2')

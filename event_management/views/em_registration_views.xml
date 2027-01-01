@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_registration_view_list" model="ir.ui.view">
+        <field name="name">em.registration.list</field>
+        <field name="model">em.registration</field>
+        <field name="arch" type="xml">
+            <list string="Registrations" decoration-muted="state in ('cancelled', 'declined')">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm"
+                            groups="event_management.group_em_registration_confirm"/>
+                    <button name="action_send_email" type="object" string="Send Email"/>
+                </header>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="event_id" context="{'em_event_pick': True}"/>
+                <field name="event_date_start" options="{'numeric': True}" optional="show"/>
+                <field name="kind" optional="hide"/>
+                <field name="business_name" optional="show" column_invisible="context.get('default_kind') == 'attendee'"/>
+                <field name="vendor_category_id" optional="show" column_invisible="context.get('default_kind') == 'attendee'"/>
+                <field name="contact_name"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="email" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="attendee_count" optional="show"/>
+                <field name="stall_location" optional="hide" column_invisible="context.get('default_kind') == 'attendee'"/>
+                <field name="amount_total" sum="Total" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="create_date" string="Registered" options="{'numeric': True}" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'"
+                       decoration-warning="state in ('submitted', 'pending')" decoration-info="state == 'draft'"
+                       decoration-danger="state == 'declined'"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="em_registration_view_form" model="ir.ui.view">
+        <field name="name">em.registration.form</field>
+        <field name="model">em.registration</field>
+        <field name="arch" type="xml">
+            <form string="Registration">
+                <field name="show_accommodation" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="state not in ('draft', 'submitted', 'pending')"
+                            groups="event_management.group_em_registration_confirm"/>
+                    <button name="action_decline" type="object" string="Decline"
+                            invisible="state not in ('draft', 'submitted')"
+                            groups="event_management.group_em_registration_confirm"/>
+                    <button name="action_send_email" type="object" string="Send Email" invisible="not id or not email"/>
+                    <button name="action_resend_confirmation" type="object" string="Send Tickets Again"
+                            invisible="state != 'confirmed' or not email"/>
+                    <button name="action_reset" type="object" string="Back to New"
+                            invisible="state not in ('submitted', 'declined', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Cancel Registration"
+                            invisible="not id or state in ('declined', 'cancelled')"
+                            confirm="Cancel this registration? Its places are offered to others again. Anything already paid is not refunded automatically."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,confirmed"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="status" invisible="state != 'pending'">
+                    In someone's cart, not paid yet. The places are held until
+                    <field name="hold_until" class="d-inline" options="{'numeric': True}"/>.
+                </div>
+                <div class="alert alert-danger mb-0" role="status" invisible="state != 'declined' or not declined_reason">
+                    <strong>Declined:</strong> <field name="declined_reason" class="d-inline"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_preview" type="object" class="oe_stat_button" icon="fa-globe" invisible="not id">
+                            <div class="o_stat_info"><span class="o_stat_text">Customer</span><span class="o_stat_text">Page</span></div>
+                        </button>
+                        <button name="action_view_sale_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not sale_order_ids" groups="sales_team.group_sale_salesman">
+                            <div class="o_stat_info"><span class="o_stat_text">Online</span><span class="o_stat_text">Order</span></div>
+                        </button>
+                    </div>
+                    <field name="sale_order_ids" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="event">
+                            <field name="kind" widget="radio" options="{'horizontal': True}" readonly="state != 'draft'"/>
+                            <field name="event_id" options="{'no_create': True}" context="{'em_event_pick': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="event_date_start" options="{'numeric': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="contact">
+                            <field name="partner_id" placeholder="Made from the contact when confirmed"/>
+                            <field name="contact_name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="confirmed_date" options="{'numeric': True}" invisible="not confirmed_date"/>
+                        </group>
+                        <group name="vendor" string="Vendor" invisible="kind != 'vendor'">
+                            <field name="business_name"/>
+                            <field name="business_number"/>
+                            <field name="vendor_category_id" options="{'no_create': True}"/>
+                            <field name="products_sold"/>
+                            <field name="needs_power"/>
+                            <field name="stall_location"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Booked" name="lines">
+                            <field name="line_ids" readonly="state not in ('draft', 'submitted') or not event_id"
+                                   context="{'default_event_id': event_id, 'em_kind': kind}">
+                                <list string="Booked">
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="quantity"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                    <field name="price_total" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                                <form string="Booking">
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="kind" invisible="1"/>
+                                                <field name="event_id" invisible="1"/>
+                                                <field name="currency_id" invisible="1"/>
+                                                <field name="ticket_id" domain="[('event_id', '=', parent.event_id)]"
+                                                       options="{'no_create': True, 'no_open': True}"
+                                                       invisible="stall_id or accommodation_id or parent.kind != 'attendee'"/>
+                                                <field name="stall_id" domain="[('event_id', '=', parent.event_id)]"
+                                                       options="{'no_create': True, 'no_open': True}"
+                                                       invisible="ticket_id or accommodation_id or parent.kind != 'vendor'"/>
+                                                <field name="accommodation_id" domain="[('event_id', '=', parent.event_id)]"
+                                                       options="{'no_create': True, 'no_open': True}"
+                                                       invisible="ticket_id or stall_id or not parent.show_accommodation"/>
+                                            </group>
+                                            <group>
+                                                <field name="quantity"/>
+                                                <field name="price_unit"/>
+                                                <field name="price_total"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_untaxed"/>
+                                <field name="amount_tax"/>
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="Tickets" name="tickets" invisible="not attendee_ids">
+                            <field name="attendee_ids" context="{'default_registration_id': id}">
+                                <list string="Tickets" create="0" delete="0">
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="email" optional="show"/>
+                                    <field name="ticket_name"/>
+                                    <field name="barcode" optional="show"/>
+                                    <field name="checked_in_date" options="{'numeric': True}"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <group><field name="customer_note"/></group>
+                            <separator string="Internal Notes"/>
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="em_registration_view_search" model="ir.ui.view">
+        <field name="name">em.registration.search</field>
+        <field name="model">em.registration</field>
+        <field name="arch" type="xml">
+            <search string="Registrations">
+                <field name="name" string="Registration"
+                       filter_domain="['|', '|', '|', ('name', 'ilike', self), ('contact_name', 'ilike', self), ('business_name', 'ilike', self), ('email', 'ilike', self)]"/>
+                <field name="event_id"/>
+                <field name="partner_id"/>
+                <field name="vendor_category_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter name="to_confirm" string="Awaiting Confirmation" domain="[('state', '=', 'submitted')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="pending" string="Awaiting Payment" domain="[('state', '=', 'pending')]"/>
+                <filter name="active_only" string="Not Cancelled" domain="[('state', 'not in', ('cancelled', 'declined'))]"/>
+                <separator/>
+                <filter name="upcoming" string="Upcoming Events" domain="[('event_date_start', '&gt;=', 'now')]"/>
+                <filter name="stays" string="With Accommodation" domain="[('line_ids.accommodation_id', '!=', False)]"/>
+                <separator/>
+                <filter name="create_date" string="Registered" date="create_date"/>
+                <group>
+                    <filter name="group_event" string="Event" context="{'group_by': 'event_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+                    <filter name="group_category" string="Vendor Category" context="{'group_by': 'vendor_category_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="em_registration_view_pivot" model="ir.ui.view">
+        <field name="name">em.registration.pivot</field>
+        <field name="model">em.registration</field>
+        <field name="arch" type="xml">
+            <pivot string="Registrations">
+                <field name="event_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_em_registration_attendee" model="ir.actions.act_window">
+        <field name="name">Attendee Registrations</field>
+        <field name="res_model">em.registration</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('kind', '=', 'attendee')]</field>
+        <field name="context">{'default_kind': 'attendee', 'search_default_active_only': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No registrations yet</p>
+            <p>They come in from an event's page on the website, or add one here.</p>
+        </field>
+    </record>
+    <record id="action_em_registration_vendor" model="ir.actions.act_window">
+        <field name="name">Vendor Registrations</field>
+        <field name="res_model">em.registration</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('kind', '=', 'vendor')]</field>
+        <field name="context">{'default_kind': 'vendor', 'search_default_active_only': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vendors yet</p>
+            <p>They ask for a stall on an event's page on the website, or add one here.</p>
+        </field>
+    </record>
+
+    <record id="em_attendee_view_list" model="ir.ui.view">
+        <field name="name">em.attendee.list</field>
+        <field name="model">em.attendee</field>
+        <field name="arch" type="xml">
+            <list string="Attendees" create="0" decoration-success="is_checked_in">
+                <header>
+                    <button name="action_check_in" type="object" string="Check In"
+                            groups="event_management.group_em_attendee_check_in"/>
+                </header>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="ticket_name"/>
+                <field name="kind" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="registration_id" optional="show"/>
+                <field name="event_id" optional="hide" context="{'em_event_pick': True}"/>
+                <field name="barcode" optional="hide"/>
+                <field name="checked_in_date" options="{'numeric': True}"/>
+                <field name="is_checked_in" column_invisible="1"/>
+                <field name="company_id" optional="hide" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="em_attendee_view_form" model="ir.ui.view">
+        <field name="name">em.attendee.form</field>
+        <field name="model">em.attendee</field>
+        <field name="arch" type="xml">
+            <form string="Attendee" create="0">
+                <header>
+                    <button name="action_check_in" type="object" string="Check In" class="btn-primary"
+                            invisible="is_checked_in or state != 'confirmed'"
+                            groups="event_management.group_em_attendee_check_in"/>
+                    <button name="action_undo_check_in" type="object" string="Undo Check In"
+                            invisible="not is_checked_in" groups="event_management.group_em_attendee_check_in"/>
+                    <field name="is_checked_in" invisible="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="email" widget="email"/>
+                            <field name="ticket_name"/>
+                            <field name="barcode"/>
+                        </group>
+                        <group>
+                            <field name="event_id" context="{'em_event_pick': True}"/>
+                            <field name="registration_id" readonly="1"/>
+                            <field name="line_id" invisible="1"/>
+                            <field name="state"/>
+                            <field name="checked_in_date" options="{'numeric': True}"/>
+                            <field name="checked_in_by_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="em_attendee_view_search" model="ir.ui.view">
+        <field name="name">em.attendee.search</field>
+        <field name="model">em.attendee</field>
+        <field name="arch" type="xml">
+            <search string="Attendees">
+                <field name="name" string="Attendee"
+                       filter_domain="['|', '|', ('name', 'ilike', self), ('email', 'ilike', self), ('barcode', 'ilike', self)]"/>
+                <field name="registration_id"/>
+                <filter name="not_checked_in" string="Not Checked In" domain="[('is_checked_in', '=', False)]"/>
+                <filter name="checked_in" string="Checked In" domain="[('is_checked_in', '=', True)]"/>
+                <group>
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+                    <filter name="group_registration" string="Registration" context="{'group_by': 'registration_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_em_attendee" model="ir.actions.act_window">
+        <field name="name">Attendees</field>
+        <field name="res_model">em.attendee</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="em_registration_decline_wizard_view_form" model="ir.ui.view">
+        <field name="name">em.registration.decline.wizard.form</field>
+        <field name="model">em.registration.decline.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Decline Registration">
+                <group>
+                    <field name="registration_ids" widget="many2many_tags" readonly="1" force_save="1"/>
+                    <field name="reason" placeholder="e.g. The stalls for this market are full."/>
+                    <field name="send_email"/>
+                </group>
+                <footer>
+                    <button name="action_decline" type="object" string="Decline" class="btn-primary"/>
+                    <button special="cancel" string="Close" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.event_management</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="priority" eval="66"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Events" id="event_management" string="Events" name="event_management"
+                     groups="event_management.group_em_admin">
+                    <block title="Registrations" name="em_registrations">
+                        <setting id="em_hold" string="Unpaid Registrations"
+                                 help="Places in a cart are held this long, then offered to others again.">
+                            <div class="mt-2"><field name="em_hold_minutes" class="o_light_label"/> minutes</div>
+                        </setting>
+                        <setting id="em_reminder" string="Reminder Email"
+                                 help="Remind attendees and vendors before the event. 0 sends no reminder.">
+                            <div class="mt-2"><field name="em_reminder_days" class="o_light_label"/> days before</div>
+                        </setting>
+                        <setting id="em_series" string="Repeating Events"
+                                 help="Events that repeat without an end are made this far ahead.">
+                            <div class="mt-2"><field name="em_series_months" class="o_light_label"/> months ahead</div>
+                        </setting>
+                    </block>
+                    <block title="Integrations" name="em_integrations">
+                        <div class="text-muted mb-3 ps-3">
+                            Connect events to your other apps. Only installed apps are listed.
+                        </div>
+                        <div class="text-muted mb-3 ps-3" invisible="em_any_app_installed">
+                            None of the apps Events integrates with is installed.
+                        </div>
+                        <setting id="em_integration_accounting" string="Invoicing" invisible="not em_accounting_installed"
+                                 help="Raise invoices for registrations, linked to the booking. Online orders' invoices are linked too.">
+                            <field name="module_event_management_accounting"/>
+                        </setting>
+                        <setting id="em_integration_pos" string="Point of Sale" invisible="not em_pos_installed"
+                                 help="Pick the event when opening a register. The event lists its sessions and their sales.">
+                            <field name="module_event_management_pos"/>
+                        </setting>
+                        <setting id="em_integration_travel" string="Travel" invisible="not em_travel_installed"
+                                 help="Request trips and bookings for an event.">
+                            <field name="module_event_management_travel"/>
+                        </setting>
+                        <setting id="em_integration_helpdesk" string="Helpdesk" invisible="not em_helpdesk_installed"
+                                 help="Give an event its own help desk team; its portal and email address go in the event's emails.">
+                            <field name="module_event_management_helpdesk"/>
+                        </setting>
+                        <setting id="em_integration_onsite" string="On Site" invisible="not em_onsite_installed"
+                                 help="Give an event an On Site location with a kiosk that scans attendees' tickets.">
+                            <field name="module_event_management_onsite"/>
+                        </setting>
+                        <setting id="em_integration_signr" string="Sign'r" invisible="not em_signr_installed"
+                                 help="Send documents to attendees and vendors for signature.">
+                            <field name="module_event_management_signr"/>
+                        </setting>
+                        <setting id="em_integration_purchasing" string="Purchasing" invisible="not em_purchasing_installed"
+                                 help="Create purchase orders from an event and see what it costs.">
+                            <field name="module_event_management_purchasing"/>
+                        </setting>
+                        <setting id="em_integration_risk" string="Risk Management" invisible="not em_risk_installed"
+                                 help="Create risk assessments for an event.">
+                            <field name="module_event_management_risk"/>
+                        </setting>
+                        <setting id="em_integration_timesheet" string="Timesheets" invisible="not em_timesheet_installed"
+                                 help="Give an event its own work types, and see the hours worked on it.">
+                            <field name="module_event_management_timesheet"/>
+                        </setting>
+                        <setting id="em_integration_rostering" string="Rostering" invisible="not em_rostering_installed"
+                                 help="Give an event its duties, and add the shifts needed to staff it.">
+                            <field name="module_event_management_rostering"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_em_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'event_management', 'bin_size': False}</field>
+    </record>
+</odoo>
