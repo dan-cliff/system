@@ -115,6 +115,12 @@
             <t t-set="additional_title" t-value="event.name"/>
             <div id="wrap" class="oe_structure oe_empty">
                 <section class="container py-5">
+                    <div t-if="not event.is_published or event.state not in ('confirmed', 'done')" class="alert alert-warning" role="status">
+                        <strong>Preview.</strong> Only your team can see this page:
+                        <t t-if="event.state == 'draft'">the event is still a draft. Confirm and publish it to open it to visitors.</t>
+                        <t t-elif="event.state == 'cancelled'">the event is cancelled.</t>
+                        <t t-else="">the event is not published yet.</t>
+                    </div>
                     <a href="/events" class="small"><i class="fa fa-angle-left me-1"/>All events</a>
                     <div class="row g-5 mt-0">
                         <div class="col-lg-7">
