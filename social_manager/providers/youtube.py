@@ -4,6 +4,9 @@ from odoo.exceptions import UserError
 
 from .base import UPLOAD_TIMEOUT, SocialProvider
 
+# Rows per YouTube Analytics request: the most its per-video reports allow.
+ANALYTICS_PAGE_SIZE = 200
+
 
 class YouTubeProvider(SocialProvider):
     """YouTube Data API v3 (and YouTube Analytics for monetisation income), Google OAuth 2.0."""
@@ -156,18 +159,33 @@ class YouTubeProvider(SocialProvider):
     def fetch_income(self, channel, date_from, date_to):
         """Estimated revenue per video and day from YouTube Analytics (monetised channels)."""
         token = channel._get_access_token()
-        data = self._request('GET', 'https://youtubeanalytics.googleapis.com/v2/reports', token=token, params={
+        params = {
             'ids': 'channel==%s' % channel.external_id,
             'startDate': self._date_param(date_from),
             'endDate': self._date_param(date_to),
             'metrics': 'estimatedRevenue',
+            # YouTube reports in USD unless asked; income is stored in the company's currency.
+            'currency': channel.company_id.currency_id.name,
             'dimensions': 'day,video',
             'sort': 'day',
-            'maxResults': 200,
-        })
-        headers = [h['name'] for h in data.get('columnHeaders', [])]
+            'maxResults': ANALYTICS_PAGE_SIZE,
+        }
         rows = []
-        for row in data.get('rows', []):
+        start_index = 1  # 1-based
+        while True:
+            data = self._request('GET', 'https://youtubeanalytics.googleapis.com/v2/reports', token=token,
+                                 params={**params, 'startIndex': start_index})
+            page = data.get('rows') or []
+            rows += self._income_rows(data.get('columnHeaders', []), page)
+            if len(page) < ANALYTICS_PAGE_SIZE:
+                return rows
+            start_index += ANALYTICS_PAGE_SIZE
+
+    @staticmethod
+    def _income_rows(column_headers, report_rows):
+        headers = [h['name'] for h in column_headers]
+        rows = []
+        for row in report_rows:
             values = dict(zip(headers, row))
             if not values.get('estimatedRevenue'):
                 continue
