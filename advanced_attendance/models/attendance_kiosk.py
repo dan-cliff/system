@@ -520,6 +520,13 @@ class AttendanceKiosk(models.Model):
         return due
 
     # ── Badges ─────────────────────────────────────────────────────────────
+    def _kiosk_handle_scan(self, code):
+        """A scanned code that is no employee's badge. Other modules (e.g. event
+        tickets) can handle it and return what the kiosk shows:
+        ``{'kind': 'success' | 'info' | 'error', 'title': str, 'lines': [str]}``."""
+        self.ensure_one()
+        return None
+
     def _kiosk_find_badge(self, code):
         """The active employee whose Badge ID matches a scanned code, ignoring spaces,
         letter case and leading zeros. None when no single employee matches."""

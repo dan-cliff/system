@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_registration_confirmed" model="mail.template">
+            <field name="name">Events: Registration Confirmed</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="subject">You are registered for {{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="reply_to">{{ (object.event_id.help_email or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="description">Sent when a registration is confirmed, with its tickets</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+    <div style="font-size: 14px;">
+        <p>Hello <t t-out="object.contact_name or ''">Sam</t>,</p>
+        <p t-if="object.kind == 'vendor'">Your stall at <strong t-out="object.event_id.name">Spring Market</strong> is confirmed.</p>
+        <p t-else="">You are registered for <strong t-out="object.event_id.name">Spring Market</strong>.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Event</td><td style="padding: 4px 0;"><strong t-out="object.event_id.name">Spring Market</strong></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">When</td><td style="padding: 4px 0;" t-out="object.event_id._em_dates_label()">14/03/2027 09:00 – 15:00</td></tr>
+            <tr t-if="object.event_id.venue_id"><td style="padding: 4px 12px 4px 0; color: #666;">Where</td><td style="padding: 4px 0;"><t t-out="object.event_id.venue_id.name">Town Hall</t><br/><span t-out="object.event_id.venue_id._em_address()">1 Main Street</span></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Reference</td><td style="padding: 4px 0;" t-out="object.name">REG/00001</td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666; vertical-align: top;">Booked</td><td style="padding: 4px 0;"><t t-foreach="object.line_ids" t-as="line"><t t-out="line.quantity">2</t> × <t t-out="line.name">Adult</t><t t-if="line.accommodation_id.date_from"> (<t t-out="line.accommodation_id.date_from.strftime('%d/%m/%Y')">13/03/2027</t> – <t t-out="line.accommodation_id.date_to and line.accommodation_id.date_to.strftime('%d/%m/%Y') or ''">15/03/2027</t>)</t><br/></t></td></tr>
+            <tr t-if="object.amount_total"><td style="padding: 4px 12px 4px 0; color: #666;">Total</td><td style="padding: 4px 0;" t-out="format_amount(object.amount_total, object.currency_id)">$ 40.00</td></tr>
+            <tr t-if="object.stall_location"><td style="padding: 4px 12px 4px 0; color: #666;">Stall position</td><td style="padding: 4px 0;" t-out="object.stall_location">Row B, 4</td></tr>
+        </table>
+        <p>Bring this code with you, on your phone or printed. It is scanned when you arrive.</p>
+        <div t-foreach="object.attendee_ids" t-as="attendee" style="border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 0 0 12px 0; text-align: center;">
+            <strong t-out="attendee.name">Sam Lee</strong><br/>
+            <span style="color: #666;" t-out="attendee.ticket_name">Adult</span><br/>
+            <img t-att-src="attendee._em_barcode_url()" t-att-alt="attendee.barcode" width="200" height="200"/><br/>
+            <code t-out="attendee.barcode">EVT0000</code>
+        </div>
+        <p style="text-align: center; margin: 20px 0;"><a t-att-href="object.get_base_url() + object.get_portal_url()" style="background-color: #0A6CF0; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none;">View your registration</a></p>
+        <p t-if="object.event_id.help_url or object.event_id.help_email">Questions?
+            <t t-if="object.event_id.help_url"><a t-att-href="object.event_id.help_url">Contact our help desk</a></t>
+            <t t-if="object.event_id.help_url and object.event_id.help_email"> or email </t>
+            <t t-elif="object.event_id.help_email">Email </t>
+            <a t-if="object.event_id.help_email" t-attf-href="mailto:{{ object.event_id.help_email }}" t-out="object.event_id.help_email">events@example.com</a>.
+        </p>
+    </div>
+            </field>
+        </record>
+        <record id="mail_template_registration_submitted" model="mail.template">
+            <field name="name">Events: Vendor Request Received</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="subject">We received your stall request for {{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="reply_to">{{ (object.event_id.help_email or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="description">Sent to a vendor whose stall we confirm ourselves</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+    <div style="font-size: 14px;">
+        <p>Hello <t t-out="object.contact_name or ''">Sam</t>,</p>
+        <p>Thank you for asking for a stall. We will look at your request and let you know. Your stall is not confirmed yet, and we will invoice you separately.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Event</td><td style="padding: 4px 0;"><strong t-out="object.event_id.name">Spring Market</strong></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">When</td><td style="padding: 4px 0;" t-out="object.event_id._em_dates_label()">14/03/2027 09:00 – 15:00</td></tr>
+            <tr t-if="object.event_id.venue_id"><td style="padding: 4px 12px 4px 0; color: #666;">Where</td><td style="padding: 4px 0;"><t t-out="object.event_id.venue_id.name">Town Hall</t><br/><span t-out="object.event_id.venue_id._em_address()">1 Main Street</span></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Reference</td><td style="padding: 4px 0;" t-out="object.name">REG/00001</td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666; vertical-align: top;">Booked</td><td style="padding: 4px 0;"><t t-foreach="object.line_ids" t-as="line"><t t-out="line.quantity">2</t> × <t t-out="line.name">Adult</t><t t-if="line.accommodation_id.date_from"> (<t t-out="line.accommodation_id.date_from.strftime('%d/%m/%Y')">13/03/2027</t> – <t t-out="line.accommodation_id.date_to and line.accommodation_id.date_to.strftime('%d/%m/%Y') or ''">15/03/2027</t>)</t><br/></t></td></tr>
+            <tr t-if="object.amount_total"><td style="padding: 4px 12px 4px 0; color: #666;">Total</td><td style="padding: 4px 0;" t-out="format_amount(object.amount_total, object.currency_id)">$ 40.00</td></tr>
+            <tr t-if="object.stall_location"><td style="padding: 4px 12px 4px 0; color: #666;">Stall position</td><td style="padding: 4px 0;" t-out="object.stall_location">Row B, 4</td></tr>
+        </table>
+        <p style="text-align: center; margin: 20px 0;"><a t-att-href="object.get_base_url() + object.get_portal_url()" style="background-color: #0A6CF0; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none;">View your registration</a></p>
+        <p t-if="object.event_id.help_url or object.event_id.help_email">Questions?
+            <t t-if="object.event_id.help_url"><a t-att-href="object.event_id.help_url">Contact our help desk</a></t>
+            <t t-if="object.event_id.help_url and object.event_id.help_email"> or email </t>
+            <t t-elif="object.event_id.help_email">Email </t>
+            <a t-if="object.event_id.help_email" t-attf-href="mailto:{{ object.event_id.help_email }}" t-out="object.event_id.help_email">events@example.com</a>.
+        </p>
+    </div>
+            </field>
+        </record>
+        <record id="mail_template_registration_declined" model="mail.template">
+            <field name="name">Events: Registration Declined</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="subject">Your registration for {{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="reply_to">{{ (object.event_id.help_email or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="description">Sent when a registration is declined</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+    <div style="font-size: 14px;">
+        <p>Hello <t t-out="object.contact_name or ''">Sam</t>,</p>
+        <p>Unfortunately we can't offer you a place at <strong t-out="object.event_id.name">Spring Market</strong> this time.</p>
+        <p t-if="object.declined_reason" t-out="object.declined_reason">The stalls are full.</p>
+        <p t-if="object.event_id.help_url or object.event_id.help_email">Questions?
+            <t t-if="object.event_id.help_url"><a t-att-href="object.event_id.help_url">Contact our help desk</a></t>
+            <t t-if="object.event_id.help_url and object.event_id.help_email"> or email </t>
+            <t t-elif="object.event_id.help_email">Email </t>
+            <a t-if="object.event_id.help_email" t-attf-href="mailto:{{ object.event_id.help_email }}" t-out="object.event_id.help_email">events@example.com</a>.
+        </p>
+    </div>
+            </field>
+        </record>
+        <record id="mail_template_event_reminder" model="mail.template">
+            <field name="name">Events: Reminder</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="subject">Reminder: {{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="reply_to">{{ (object.event_id.help_email or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="description">Sent before the event (Settings)</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+    <div style="font-size: 14px;">
+        <p>Hello <t t-out="object.contact_name or ''">Sam</t>,</p>
+        <p><strong t-out="object.event_id.name">Spring Market</strong> is coming up. We look forward to seeing you.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Event</td><td style="padding: 4px 0;"><strong t-out="object.event_id.name">Spring Market</strong></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">When</td><td style="padding: 4px 0;" t-out="object.event_id._em_dates_label()">14/03/2027 09:00 – 15:00</td></tr>
+            <tr t-if="object.event_id.venue_id"><td style="padding: 4px 12px 4px 0; color: #666;">Where</td><td style="padding: 4px 0;"><t t-out="object.event_id.venue_id.name">Town Hall</t><br/><span t-out="object.event_id.venue_id._em_address()">1 Main Street</span></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Reference</td><td style="padding: 4px 0;" t-out="object.name">REG/00001</td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666; vertical-align: top;">Booked</td><td style="padding: 4px 0;"><t t-foreach="object.line_ids" t-as="line"><t t-out="line.quantity">2</t> × <t t-out="line.name">Adult</t><t t-if="line.accommodation_id.date_from"> (<t t-out="line.accommodation_id.date_from.strftime('%d/%m/%Y')">13/03/2027</t> – <t t-out="line.accommodation_id.date_to and line.accommodation_id.date_to.strftime('%d/%m/%Y') or ''">15/03/2027</t>)</t><br/></t></td></tr>
+            <tr t-if="object.amount_total"><td style="padding: 4px 12px 4px 0; color: #666;">Total</td><td style="padding: 4px 0;" t-out="format_amount(object.amount_total, object.currency_id)">$ 40.00</td></tr>
+            <tr t-if="object.stall_location"><td style="padding: 4px 12px 4px 0; color: #666;">Stall position</td><td style="padding: 4px 0;" t-out="object.stall_location">Row B, 4</td></tr>
+        </table>
+        <p t-if="object.event_id.venue_id.note" t-out="object.event_id.venue_id.note">Parking is at the back.</p>
+        <div t-foreach="object.attendee_ids" t-as="attendee" style="border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 0 0 12px 0; text-align: center;">
+            <strong t-out="attendee.name">Sam Lee</strong><br/>
+            <span style="color: #666;" t-out="attendee.ticket_name">Adult</span><br/>
+            <img t-att-src="attendee._em_barcode_url()" t-att-alt="attendee.barcode" width="200" height="200"/><br/>
+            <code t-out="attendee.barcode">EVT0000</code>
+        </div>
+        <p style="text-align: center; margin: 20px 0;"><a t-att-href="object.get_base_url() + object.get_portal_url()" style="background-color: #0A6CF0; color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none;">View your registration</a></p>
+        <p t-if="object.event_id.help_url or object.event_id.help_email">Questions?
+            <t t-if="object.event_id.help_url"><a t-att-href="object.event_id.help_url">Contact our help desk</a></t>
+            <t t-if="object.event_id.help_url and object.event_id.help_email"> or email </t>
+            <t t-elif="object.event_id.help_email">Email </t>
+            <a t-if="object.event_id.help_email" t-attf-href="mailto:{{ object.event_id.help_email }}" t-out="object.event_id.help_email">events@example.com</a>.
+        </p>
+    </div>
+            </field>
+        </record>
+        <record id="mail_template_event_message" model="mail.template">
+            <field name="name">Events: Message to Registrations</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="subject">{{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="reply_to">{{ (object.event_id.help_email or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="description">Starting point of "Send Email" on events and registrations</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+    <div style="font-size: 14px;">
+        <p>Hello <t t-out="object.contact_name or ''">Sam</t>,</p>
+        <p>Write your message here.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Event</td><td style="padding: 4px 0;"><strong t-out="object.event_id.name">Spring Market</strong></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">When</td><td style="padding: 4px 0;" t-out="object.event_id._em_dates_label()">14/03/2027 09:00 – 15:00</td></tr>
+            <tr t-if="object.event_id.venue_id"><td style="padding: 4px 12px 4px 0; color: #666;">Where</td><td style="padding: 4px 0;"><t t-out="object.event_id.venue_id.name">Town Hall</t><br/><span t-out="object.event_id.venue_id._em_address()">1 Main Street</span></td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666;">Reference</td><td style="padding: 4px 0;" t-out="object.name">REG/00001</td></tr>
+            <tr><td style="padding: 4px 12px 4px 0; color: #666; vertical-align: top;">Booked</td><td style="padding: 4px 0;"><t t-foreach="object.line_ids" t-as="line"><t t-out="line.quantity">2</t> × <t t-out="line.name">Adult</t><t t-if="line.accommodation_id.date_from"> (<t t-out="line.accommodation_id.date_from.strftime('%d/%m/%Y')">13/03/2027</t> – <t t-out="line.accommodation_id.date_to and line.accommodation_id.date_to.strftime('%d/%m/%Y') or ''">15/03/2027</t>)</t><br/></t></td></tr>
+            <tr t-if="object.amount_total"><td style="padding: 4px 12px 4px 0; color: #666;">Total</td><td style="padding: 4px 0;" t-out="format_amount(object.amount_total, object.currency_id)">$ 40.00</td></tr>
+            <tr t-if="object.stall_location"><td style="padding: 4px 12px 4px 0; color: #666;">Stall position</td><td style="padding: 4px 0;" t-out="object.stall_location">Row B, 4</td></tr>
+        </table>
+        <p t-if="object.event_id.help_url or object.event_id.help_email">Questions?
+            <t t-if="object.event_id.help_url"><a t-att-href="object.event_id.help_url">Contact our help desk</a></t>
+            <t t-if="object.event_id.help_url and object.event_id.help_email"> or email </t>
+            <t t-elif="object.event_id.help_email">Email </t>
+            <a t-if="object.event_id.help_email" t-attf-href="mailto:{{ object.event_id.help_email }}" t-out="object.event_id.help_email">events@example.com</a>.
+        </p>
+    </div>
+            </field>
+        </record>
+    </data>
+</odoo>

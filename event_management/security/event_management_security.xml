@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission below is its
+         own privilege with one "Allowed" group, whose record rules give it its
+         meaning. All of them imply the technical Events user group, which holds
+         the ACLs and a deny rule, so users can only do what a permission opens.
+         "Own" = created by them or naming them as Responsible (registrations
+         follow their event's Responsible, as most come from the website). -->
+    <data noupdate="1">
+        <record id="module_category_event_management" model="ir.module.category">
+            <field name="name">Events</field>
+            <field name="description">Plan events, take registrations and check people in.</field>
+            <field name="sequence">61</field>
+        </record>
+    </data>
+
+    <record id="group_em_user" model="res.groups">
+        <field name="name">Events: User</field>
+        <field name="comment">Technical: given by every Events permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="privilege_em_event_create_only" model="res.groups.privilege">
+        <field name="name">Events: Create Only</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">110</field>
+        <field name="description">Create events, and view their own (no editing after saving).</field>
+    </record>
+    <record id="group_em_event_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_create_only"/>
+        <field name="comment">Create events, and view their own (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_edit_own" model="res.groups.privilege">
+        <field name="name">Events: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">120</field>
+        <field name="description">Create events, and view and edit their own.</field>
+    </record>
+    <record id="group_em_event_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_edit_own"/>
+        <field name="comment">Create events, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_edit_team" model="res.groups.privilege">
+        <field name="name">Events: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">130</field>
+        <field name="description">Create events, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_em_event_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_edit_team"/>
+        <field name="comment">Create events, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_edit_all" model="res.groups.privilege">
+        <field name="name">Events: Create and Edit All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">140</field>
+        <field name="description">Create, view and edit all events.</field>
+    </record>
+    <record id="group_em_event_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_edit_all"/>
+        <field name="comment">Create, view and edit all events.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_view_all" model="res.groups.privilege">
+        <field name="name">Events: View All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">150</field>
+        <field name="description">View all events.</field>
+    </record>
+    <record id="group_em_event_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_view_all"/>
+        <field name="comment">View all events.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_delete_own" model="res.groups.privilege">
+        <field name="name">Events: Delete Own</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">160</field>
+        <field name="description">Delete their own events.</field>
+    </record>
+    <record id="group_em_event_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_delete_own"/>
+        <field name="comment">Delete their own events.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_event_delete_all" model="res.groups.privilege">
+        <field name="name">Events: Delete All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">170</field>
+        <field name="description">Delete any events.</field>
+    </record>
+    <record id="group_em_event_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_event_delete_all"/>
+        <field name="comment">Delete any events.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_create_only" model="res.groups.privilege">
+        <field name="name">Registrations: Create Only</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">210</field>
+        <field name="description">Create registrations, and view their own (no editing after saving).</field>
+    </record>
+    <record id="group_em_registration_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_create_only"/>
+        <field name="comment">Create registrations, and view their own (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_edit_own" model="res.groups.privilege">
+        <field name="name">Registrations: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">220</field>
+        <field name="description">Create registrations, and view and edit their own.</field>
+    </record>
+    <record id="group_em_registration_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_edit_own"/>
+        <field name="comment">Create registrations, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_edit_team" model="res.groups.privilege">
+        <field name="name">Registrations: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">230</field>
+        <field name="description">Create registrations, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_em_registration_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_edit_team"/>
+        <field name="comment">Create registrations, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_edit_all" model="res.groups.privilege">
+        <field name="name">Registrations: Create and Edit All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">240</field>
+        <field name="description">Create, view and edit all registrations.</field>
+    </record>
+    <record id="group_em_registration_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_edit_all"/>
+        <field name="comment">Create, view and edit all registrations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_view_all" model="res.groups.privilege">
+        <field name="name">Registrations: View All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">250</field>
+        <field name="description">View all registrations.</field>
+    </record>
+    <record id="group_em_registration_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_view_all"/>
+        <field name="comment">View all registrations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_delete_own" model="res.groups.privilege">
+        <field name="name">Registrations: Delete Own</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">260</field>
+        <field name="description">Delete their own registrations.</field>
+    </record>
+    <record id="group_em_registration_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_delete_own"/>
+        <field name="comment">Delete their own registrations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_delete_all" model="res.groups.privilege">
+        <field name="name">Registrations: Delete All</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">270</field>
+        <field name="description">Delete any registrations.</field>
+    </record>
+    <record id="group_em_registration_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_delete_all"/>
+        <field name="comment">Delete any registrations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_registration_confirm" model="res.groups.privilege">
+        <field name="name">Registrations: Confirm</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">310</field>
+        <field name="description">Confirm or decline registrations (e.g. vendors asking for a stall).</field>
+    </record>
+    <record id="group_em_registration_confirm" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_registration_confirm"/>
+        <field name="comment">Confirm or decline registrations (e.g. vendors asking for a stall).</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+    <record id="privilege_em_attendee_check_in" model="res.groups.privilege">
+        <field name="name">Attendees: Check In</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">320</field>
+        <field name="description">Check attendees and vendors in at an event.</field>
+    </record>
+    <record id="group_em_attendee_check_in" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_em_attendee_check_in"/>
+        <field name="comment">Check attendees and vendors in at an event.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_user'))]"/>
+    </record>
+
+    <record id="privilege_event_management" model="res.groups.privilege">
+        <field name="name">Events</field>
+        <field name="category_id" ref="module_category_event_management"/>
+        <field name="sequence">10</field>
+        <field name="description">Configuration of the Events app.</field>
+    </record>
+    <record id="group_em_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_event_management"/>
+        <field name="comment">Every Events permission, including deleting any record, confirming registrations and checking people in, plus Configuration.</field>
+        <field name="implied_ids" eval="[(4, ref('group_em_event_create_only')), (4, ref('group_em_event_edit_own')), (4, ref('group_em_event_edit_team')), (4, ref('group_em_event_edit_all')), (4, ref('group_em_event_view_all')), (4, ref('group_em_event_delete_own')), (4, ref('group_em_event_delete_all')), (4, ref('group_em_registration_create_only')), (4, ref('group_em_registration_edit_own')), (4, ref('group_em_registration_edit_team')), (4, ref('group_em_registration_edit_all')), (4, ref('group_em_registration_view_all')), (4, ref('group_em_registration_delete_own')), (4, ref('group_em_registration_delete_all')), (4, ref('group_em_registration_confirm')), (4, ref('group_em_attendee_check_in'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Without a permission, nothing -->
+    <record id="rule_em_event_deny" model="ir.rule">
+        <field name="name">Events: only through a permission</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_ticket_deny" model="ir.rule">
+        <field name="name">Tickets: only through a permission</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_stall_deny" model="ir.rule">
+        <field name="name">Stalls: only through a permission</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_accommodation_deny" model="ir.rule">
+        <field name="name">Accommodation: only through a permission</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_series_deny" model="ir.rule">
+        <field name="name">Repeating Events: only through a permission</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_registration_deny" model="ir.rule">
+        <field name="name">Registrations: only through a permission</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_registration_line_deny" model="ir.rule">
+        <field name="name">Registration Lines: only through a permission</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_em_attendee_deny" model="ir.rule">
+        <field name="name">Attendees: only through a permission</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <!-- What an event offers (names and prices) is on its public page: everyone in the app can pick from it. -->
+    <record id="rule_em_event_accommodation_read" model="ir.rule">
+        <field name="name">Accommodation: everyone in the app</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_stall_read" model="ir.rule">
+        <field name="name">Stalls: everyone in the app</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_ticket_read" model="ir.rule">
+        <field name="name">Tickets: everyone in the app</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_create_only" model="ir.rule">
+        <field name="name">Events: Create Only</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_edit_own" model="ir.rule">
+        <field name="name">Events: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_edit_team" model="ir.rule">
+        <field name="name">Events: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_edit_all" model="ir.rule">
+        <field name="name">Events: Create and Edit All</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_view_all" model="ir.rule">
+        <field name="name">Events: View All</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_delete_own" model="ir.rule">
+        <field name="name">Events: Delete Own</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_delete_all" model="ir.rule">
+        <field name="name">Events: Delete All</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_ticket_create_only" model="ir.rule">
+        <field name="name">Tickets: Create Only</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_create_only'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_ticket_edit_own" model="ir.rule">
+        <field name="name">Tickets: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_event_ticket_edit_team" model="ir.rule">
+        <field name="name">Tickets: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id), ('event_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('event_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_event_ticket_edit_all" model="ir.rule">
+        <field name="name">Tickets: Create and Edit All</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_ticket_view_all" model="ir.rule">
+        <field name="name">Tickets: View All</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_ticket_delete_own" model="ir.rule">
+        <field name="name">Tickets: Delete Own</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_ticket_delete_all" model="ir.rule">
+        <field name="name">Tickets: Delete All</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_stall_create_only" model="ir.rule">
+        <field name="name">Stalls: Create Only</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_create_only'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_stall_edit_own" model="ir.rule">
+        <field name="name">Stalls: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_event_stall_edit_team" model="ir.rule">
+        <field name="name">Stalls: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id), ('event_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('event_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_event_stall_edit_all" model="ir.rule">
+        <field name="name">Stalls: Create and Edit All</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_stall_view_all" model="ir.rule">
+        <field name="name">Stalls: View All</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_stall_delete_own" model="ir.rule">
+        <field name="name">Stalls: Delete Own</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_stall_delete_all" model="ir.rule">
+        <field name="name">Stalls: Delete All</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_accommodation_create_only" model="ir.rule">
+        <field name="name">Accommodation: Create Only</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_create_only'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_accommodation_edit_own" model="ir.rule">
+        <field name="name">Accommodation: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_event_accommodation_edit_team" model="ir.rule">
+        <field name="name">Accommodation: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id), ('event_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('event_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_event_accommodation_edit_all" model="ir.rule">
+        <field name="name">Accommodation: Create and Edit All</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_accommodation_view_all" model="ir.rule">
+        <field name="name">Accommodation: View All</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_accommodation_delete_own" model="ir.rule">
+        <field name="name">Accommodation: Delete Own</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_own'))]"/>
+        <field name="domain_force">['|', ('event_id.create_uid', '=', user.id), ('event_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_accommodation_delete_all" model="ir.rule">
+        <field name="name">Accommodation: Delete All</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_series_create_only" model="ir.rule">
+        <field name="name">Repeating Events: Create Only</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_create_only'))]"/>
+        <field name="domain_force">['|', ('template_event_id.create_uid', '=', user.id), ('template_event_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_series_edit_own" model="ir.rule">
+        <field name="name">Repeating Events: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_own'))]"/>
+        <field name="domain_force">['|', ('template_event_id.create_uid', '=', user.id), ('template_event_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_event_series_edit_team" model="ir.rule">
+        <field name="name">Repeating Events: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('template_event_id.create_uid', '=', user.id), ('template_event_id.user_id', '=', user.id), ('template_event_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('template_event_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_event_series_edit_all" model="ir.rule">
+        <field name="name">Repeating Events: Create and Edit All</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_event_series_view_all" model="ir.rule">
+        <field name="name">Repeating Events: View All</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_event_series_delete_own" model="ir.rule">
+        <field name="name">Repeating Events: Delete Own</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_own'))]"/>
+        <field name="domain_force">['|', ('template_event_id.create_uid', '=', user.id), ('template_event_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_event_series_delete_all" model="ir.rule">
+        <field name="name">Repeating Events: Delete All</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="groups" eval="[(4, ref('group_em_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_registration_create_only" model="ir.rule">
+        <field name="name">Registrations: Create Only</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_edit_own" model="ir.rule">
+        <field name="name">Registrations: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_edit_team" model="ir.rule">
+        <field name="name">Registrations: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_edit_all" model="ir.rule">
+        <field name="name">Registrations: Create and Edit All</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_view_all" model="ir.rule">
+        <field name="name">Registrations: View All</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_delete_own" model="ir.rule">
+        <field name="name">Registrations: Delete Own</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_registration_delete_all" model="ir.rule">
+        <field name="name">Registrations: Delete All</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_registration_line_create_only" model="ir.rule">
+        <field name="name">Registration Lines: Create Only</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_create_only'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_line_edit_own" model="ir.rule">
+        <field name="name">Registration Lines: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_own'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_registration_line_edit_team" model="ir.rule">
+        <field name="name">Registration Lines: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id), ('registration_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('registration_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_registration_line_edit_all" model="ir.rule">
+        <field name="name">Registration Lines: Create and Edit All</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_registration_line_view_all" model="ir.rule">
+        <field name="name">Registration Lines: View All</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_registration_line_delete_own" model="ir.rule">
+        <field name="name">Registration Lines: Delete Own</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_own'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_registration_line_delete_all" model="ir.rule">
+        <field name="name">Registration Lines: Delete All</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_attendee_create_only" model="ir.rule">
+        <field name="name">Attendees: Create Only</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_create_only'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_attendee_edit_own" model="ir.rule">
+        <field name="name">Attendees: Create and Edit Own</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_own'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_em_attendee_edit_team" model="ir.rule">
+        <field name="name">Attendees: Create and Edit My Team</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id), ('registration_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('registration_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_em_attendee_edit_all" model="ir.rule">
+        <field name="name">Attendees: Create and Edit All</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_em_attendee_view_all" model="ir.rule">
+        <field name="name">Attendees: View All</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_em_attendee_delete_own" model="ir.rule">
+        <field name="name">Attendees: Delete Own</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_own'))]"/>
+        <field name="domain_force">['|', ('registration_id.create_uid', '=', user.id), ('registration_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_em_attendee_delete_all" model="ir.rule">
+        <field name="name">Attendees: Delete All</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="groups" eval="[(4, ref('group_em_registration_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Multi-company -->
+    <record id="rule_em_event_company" model="ir.rule">
+        <field name="name">Events: multi-company</field>
+        <field name="model_id" ref="model_em_event"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_event_ticket_company" model="ir.rule">
+        <field name="name">Tickets: multi-company</field>
+        <field name="model_id" ref="model_em_event_ticket"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_event_stall_company" model="ir.rule">
+        <field name="name">Stalls: multi-company</field>
+        <field name="model_id" ref="model_em_event_stall"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_event_accommodation_company" model="ir.rule">
+        <field name="name">Accommodation: multi-company</field>
+        <field name="model_id" ref="model_em_event_accommodation"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_event_series_company" model="ir.rule">
+        <field name="name">Repeating Events: multi-company</field>
+        <field name="model_id" ref="model_em_event_series"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_registration_company" model="ir.rule">
+        <field name="name">Registrations: multi-company</field>
+        <field name="model_id" ref="model_em_registration"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_registration_line_company" model="ir.rule">
+        <field name="name">Registration Lines: multi-company</field>
+        <field name="model_id" ref="model_em_registration_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_em_attendee_company" model="ir.rule">
+        <field name="name">Attendees: multi-company</field>
+        <field name="model_id" ref="model_em_attendee"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
