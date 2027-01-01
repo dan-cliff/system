@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="video_embed" name="Shop the Video: player">
+        <div class="ratio ratio-16x9 rounded overflow-hidden">
+            <iframe t-attf-src="https://www.youtube-nocookie.com/embed/#{video.youtube_video_id}"
+                    t-att-title="video.name" loading="lazy" allowfullscreen="allowfullscreen"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"/>
+        </div>
+    </template>
+
+    <template id="video_page" name="Shop the Video">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="video.name"/>
+            <t t-set="head">
+                <!-- The product pages are what search engines should find. -->
+                <meta name="robots" content="noindex"/>
+            </t>
+            <div id="wrap" class="o_video_commerce_page">
+                <section class="container py-4 py-lg-5">
+                    <h1 class="h2 mb-4" t-out="video.name"/>
+                    <div t-if="video.youtube_video_id" class="row justify-content-center mb-4">
+                        <div class="col-lg-9">
+                            <t t-call="video_commerce.video_embed"/>
+                        </div>
+                    </div>
+                    <div t-if="discount" class="alert alert-success d-flex flex-wrap align-items-center gap-3">
+                        <span class="flex-grow-1" t-out="discount"/>
+                        <a class="btn btn-primary"
+                           t-att-href="discount_url"
+                           rel="nofollow">Use this code</a>
+                    </div>
+                    <h2 t-if="products" class="h4 mb-3">In this video</h2>
+                    <div class="row g-3">
+                        <div t-foreach="products" t-as="product" class="col-6 col-md-4 col-lg-3">
+                            <a t-att-href="video._link_path(product)" rel="nofollow"
+                               class="card h-100 text-reset text-decoration-none">
+                                <img class="card-img-top object-fit-contain" style="aspect-ratio: 1"
+                                     t-att-src="website.image_url(product, 'image_512')" t-att-alt="product.name"
+                                     loading="lazy"/>
+                                <div class="card-body">
+                                    <div class="fw-bold" t-out="product.name"/>
+                                    <div t-if="not website.prevent_zero_price_sale or prices[product.id]['price_reduce']"
+                                         t-out="prices[product.id]['price_reduce']"
+                                         t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                    <div t-if="timestamps.get(product.id)" class="small text-muted">
+                                        Seen at <t t-out="timestamps[product.id]"/>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <a class="btn btn-secondary" href="/shop">Browse the whole shop</a>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="product_videos" inherit_id="website_sale.product" name="Shop the Video: videos of the product">
+        <xpath expr="//div[@id='product_full_description']" position="after">
+            <t t-set="shop_videos" t-value="product._shop_videos(website)"/>
+            <section t-if="shop_videos" class="container py-4 o_video_commerce_product">
+                <h2 class="h4 mb-3">See it in our videos</h2>
+                <div class="row g-3">
+                    <div t-foreach="shop_videos" t-as="video"
+                         t-att-class="'col-lg-8' if len(shop_videos) == 1 else 'col-md-6 col-lg-4'">
+                        <t t-call="video_commerce.video_embed"/>
+                        <div class="small mt-2" t-out="video.name"/>
+                    </div>
+                </div>
+            </section>
+        </xpath>
+    </template>
+</odoo>
