@@ -6,9 +6,13 @@ import re
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..lib import digitise, pes
+from ..lib import digitise, lettering, pes
 
 _logger = logging.getLogger(__name__)
+
+# Changing any of these on a template redraws its sample preview.
+TEMPLATE_FIELDS = ('is_template', 'design_file', 'artwork_file', 'text_field_ids', 'color_ids')
+ALIGNMENTS = [(lettering.ALIGN_LEFT, 'Left'), (lettering.ALIGN_CENTRE, 'Centre'), (lettering.ALIGN_RIGHT, 'Right')]
 
 # Changing any of these re-digitises the artwork.
 DIGITISE_FIELDS = (
@@ -85,6 +89,26 @@ class EmbroideryDesign(models.Model):
     thread_catalogue_count = fields.Integer(
         compute='_compute_thread_catalogue_count', string='Threads to Match')
 
+    # ── Name templates ────────────────────────────────────────────────────
+    is_template = fields.Boolean(
+        string='Name Template', tracking=True,
+        help='A design that names and other text are added to. Give it text fields, then make '
+             'designs from it and type each one\'s text.')
+    text_field_ids = fields.One2many(
+        'embroidery.design.text', 'template_id', string='Text Fields', copy=True,
+        help='The text typed on each design made from this template, with its font, size, '
+             'place and thread.')
+    text_properties_definition = fields.PropertiesDefinition(
+        string='Text Field Inputs', compute='_compute_text_properties_definition', store=True)
+    template_id = fields.Many2one(
+        'embroidery.design', string='Template', domain=[('is_template', '=', True)],
+        tracking=True, ondelete='restrict', index='btree_not_null',
+        help='The name template this design is made from: its stitches with this design\'s text '
+             'added. Changing the text rebuilds the design file.')
+    text_properties = fields.Properties(
+        string='Text', definition='template_id.text_properties_definition', copy=True)
+    template_design_count = fields.Integer(compute='_compute_template_design_count', string='Designs Made')
+
     # ── Read from the file ────────────────────────────────────────────────
     stitch_count = fields.Integer(string='Stitches', readonly=True)
     color_count = fields.Integer(string='Colours', readonly=True)
@@ -115,6 +139,21 @@ class EmbroideryDesign(models.Model):
         for design in self:
             design.thread_catalogue_count = len(Product._embroidery_thread_catalogue(
                 design.digitise_manufacturer_id, design.digitise_thread_type_ids, design.company_id))
+
+    @api.depends('text_field_ids.name', 'text_field_ids.sequence')
+    def _compute_text_properties_definition(self):
+        for design in self:
+            design.text_properties_definition = [
+                {'name': 'text_%d' % field.id, 'string': field.name or _('Text'), 'type': 'char', 'default': ''}
+                for field in design.text_field_ids.sorted(lambda f: (f.sequence, f.id))
+                if isinstance(field.id, int)
+            ]
+
+    def _compute_template_design_count(self):
+        counts = dict(self.with_context(active_test=False)._read_group(
+            [('template_id', 'in', self.ids)], ['template_id'], ['__count']))
+        for design in self:
+            design.template_design_count = counts.get(design, 0)
 
     def _compute_job_count(self):
         counts = dict(self.env['embroidery.job']._read_group(
@@ -160,6 +199,14 @@ class EmbroideryDesign(models.Model):
             if not 1.0 <= design.digitise_stitch_length <= 7.0:
                 raise ValidationError(_('Fill Stitch Length must be between 1 and 7 mm.'))
 
+    @api.constrains('is_template', 'template_id')
+    def _check_template(self):
+        for design in self:
+            if design.is_template and design.template_id:
+                raise ValidationError(_('A name template cannot be made from another template.'))
+            if design.template_id and not design.template_id.is_template:
+                raise ValidationError(_('%s is not a name template.', design.template_id.name))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -168,10 +215,14 @@ class EmbroideryDesign(models.Model):
                 filename = filename or (vals.get('artwork_filename') if vals.get('artwork_file') else None)
                 if filename:
                     vals['name'] = filename.rsplit('.', 1)[0]
-        designs = super().create(vals_list)
-        from_artwork = designs.filtered('artwork_file')
+        designs = super(EmbroideryDesign, self.with_context(embroidery_template_batch=True)).create(vals_list)
+        designs = designs.with_context(embroidery_template_batch=self.env.context.get('embroidery_template_batch'))
+        from_template = designs.filtered('template_id')
+        from_artwork = (designs - from_template).filtered('artwork_file')
         from_artwork._digitise()
-        (designs - from_artwork)._read_design_file()
+        (designs - from_template - from_artwork)._read_design_file()
+        from_template._apply_template()
+        designs.filtered('is_template')._draw_template_preview()
         designs._check_has_design()
         return designs
 
@@ -181,20 +232,27 @@ class EmbroideryDesign(models.Model):
         if 'design_file' in vals and 'artwork_file' not in vals and vals.get('design_file'):
             # A .pes uploaded over a digitised design replaces it: forget the artwork.
             vals = dict(vals, artwork_file=False, artwork_filename=False)
-        res = super(EmbroideryDesign, self.with_context(embroidery_color_batch=True)).write(vals)
-        redigitise = self.filtered('artwork_file') if any(f in vals for f in DIGITISE_FIELDS) else self.browse()
+        res = super(EmbroideryDesign, self.with_context(
+            embroidery_color_batch=True, embroidery_template_batch=True)).write(vals)
+        personalised = self.filtered('template_id') if {'template_id', 'text_properties'} & set(vals) \
+            else self.browse()
+        redigitise = (self - personalised).filtered('artwork_file') \
+            if any(f in vals for f in DIGITISE_FIELDS) else self.browse()
         redigitise._digitise()
         if 'design_file' in vals:
-            (self - redigitise)._read_design_file()
+            (self - redigitise - personalised)._read_design_file()
         elif 'color_ids' in vals:
             self._apply_thread_choices()
-        if {'design_file', 'artwork_file'} & set(vals):
+        personalised._apply_template()
+        if any(f in vals for f in TEMPLATE_FIELDS + DIGITISE_FIELDS):
+            self.filtered('is_template')._draw_template_preview()
+        if {'design_file', 'artwork_file', 'is_template', 'text_field_ids'} & set(vals):
             self._check_has_design()
         return res
 
     def _check_has_design(self):
         for design in self:
-            if not design.design_file:
+            if not design.design_file and not (design.is_template and design.text_field_ids):
                 raise ValidationError(_('Upload a .pes design file, or a PNG, JPG or SVG picture to digitise.'))
 
     def _internal_write(self, values):
@@ -231,8 +289,8 @@ class EmbroideryDesign(models.Model):
             except (digitise.DigitiseError, pes.PesError) as error:
                 raise UserError(_('%(file)s could not be digitised: %(error)s',
                                   file=design.artwork_filename or design.name, error=error))
-            label = re.sub(r'[^A-Za-z0-9 _-]', '', design.name or '')[:8] or 'DESIGN'
-            base_name = re.sub(r'[\\/:*?"<>|]', '', design.name or '').strip() or 'design'
+            label = design._pes_label()
+            base_name = design._file_base_name()
             design._internal_write({
                 'design_file': base64.b64encode(result.pes(label=label)),
                 'design_filename': '%s.pes' % base_name,
@@ -284,6 +342,111 @@ class EmbroideryDesign(models.Model):
                 'design_file': base64.b64encode(pes.write_pes(blocks, threads, label=read.label)),
             })
             design._read_design_file(threads=threads, artwork_colors=lines.mapped('artwork_color_hex'))
+
+    # ── Name templates ────────────────────────────────────────────────────
+
+    def _text_values(self):
+        """{text field: text} typed on this design made from a template."""
+        self.ensure_one()
+        values = self.text_properties or {}
+        return {field: (values.get('text_%d' % field.id) or '').strip()
+                for field in self.template_id.text_field_ids}
+
+    def _compose(self, texts, label=''):
+        """(.pes bytes, threads per colour block) of this template with the
+        given {text field: text} added."""
+        self.ensure_one()
+        template_parts, origin = [], (0.0, 0.0)
+        if self.design_file:
+            try:
+                base = pes.read_pes(base64.b64decode(self.with_context(bin_size=False).design_file))
+            except pes.PesError as error:
+                raise UserError(_('The template %(name)s could not be read: %(error)s', name=self.name, error=error))
+            blocks, threads = lettering.split_blocks(base)
+            lines = self.color_ids.sorted('sequence')
+            for number, thread in enumerate(threads):
+                if number < len(lines) and lines[number].product_id:
+                    thread['product_id'] = lines[number].product_id.id
+            origin = lettering.centre(blocks)
+            template_parts = list(zip(blocks, threads))
+        before, after = [], []
+        for field in self.text_field_ids.sorted(lambda f: (f.sequence, f.id)):
+            text = (texts.get(field) or '').strip()
+            if text:
+                parts = field._stitch(text, origin)
+                (before if field.stitch_before_template else after).extend(parts)
+        blocks, threads = lettering.merge(before + template_parts + after)
+        if not blocks:
+            raise UserError(_('There is nothing to stitch: %s has no stitches and no text was typed.', self.name))
+        try:
+            return pes.write_pes(blocks, threads, label=label), threads
+        except pes.PesError as error:
+            raise UserError(_('The design could not be written: %s', error))
+
+    def _apply_template(self):
+        """Rebuild the design file from the template and the typed text."""
+        for design in self:
+            template = design.template_id
+            if not template:
+                continue
+            data, threads = template._compose(design._text_values(), label=design._pes_label())
+            design._internal_write({
+                'design_file': base64.b64encode(data),
+                'design_filename': '%s.pes' % design._file_base_name(),
+                'artwork_file': False,
+                'artwork_filename': False,
+            })
+            design._read_design_file(threads=threads)
+
+    def _draw_template_preview(self):
+        """Show a template with its fields' sample text in its picture."""
+        if self.env.context.get('embroidery_template_batch'):
+            return
+        for template in self.filtered('is_template'):
+            if not template.text_field_ids:
+                continue
+            texts = {field: field.sample_text for field in template.text_field_ids}
+            if not any((text or '').strip() for text in texts.values()):
+                continue
+            data, _threads = template._compose(texts, label=template._pes_label())
+            try:
+                preview = pes.read_pes(data).preview_png()
+            except pes.PesError:
+                _logger.exception('Could not draw the preview of template %s', template.id)
+                continue
+            template._internal_write({'image_1920': base64.b64encode(preview)})
+
+    def _pes_label(self):
+        return re.sub(r'[^A-Za-z0-9 _-]', '', self.name or '')[:8] or 'DESIGN'
+
+    def _file_base_name(self):
+        return re.sub(r'[\\/:*?"<>|]', '', self.name or '').strip() or 'design'
+
+    def action_apply_template(self):
+        """Rebuild designs from their template again, e.g. after the template changed."""
+        designs = self.filtered('template_id')
+        if not designs:
+            raise UserError(_('This design is not made from a name template.'))
+        designs._apply_template()
+        return True
+
+    def action_new_from_template(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('New Design'),
+            'res_model': 'embroidery.design',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {'default_template_id': self.id, 'default_partner_id': False},
+        }
+
+    def action_view_template_designs(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('embroidery_jobbing.action_embroidery_design')
+        action['domain'] = [('template_id', '=', self.id)]
+        action['context'] = {'default_template_id': self.id}
+        return action
 
     # ── Reading the file ──────────────────────────────────────────────────
 

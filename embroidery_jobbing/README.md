@@ -71,6 +71,50 @@ numbers and brands, so the machine and Embrilliance show the threads used.
 Areas become fills: fine lines and small lettering are best checked in the
 preview and tidied in Embrilliance.
 
+## Name templates and lettering fonts
+
+**Lettering fonts** (Configuration › Lettering Fonts) are Embrilliance `.bx`
+keyboard fonts made from stitch files, the "BX fonts" embroidery font shops
+sell. Upload one and its letters are read out of it (`lib/bx.py`):
+
+- each letter's character comes from the name of the stitch file it was
+  made from ("Upper A 3 Inch.pes" is `A`, "Bonus Dollar" is `$`), the way
+  Embrilliance maps them; open a letter to correct it;
+- **Font Size** is the middle height of the capitals, as digitised;
+  **Letter Spacing** and **Space Width** set the gaps;
+- each letter's **Drop Below Baseline** comes from the font (the tail of a
+  g or y) and can be corrected too;
+- the font's licence terms are kept on its **Licence** tab.
+
+Embrilliance's own outline fonts (the `.bf` fonts inside its product
+installers, e.g. PatchArtist) have no stitches and are refused, as are
+`.be` working files.
+
+A **name template** is a design with **Name Template** ticked and one or
+more **Text Fields**. Each field has a label (e.g. Name), a sample text, a
+font, a **Letter Height** (of the capitals; 0 keeps the font's size), an
+optional **Fit Within Width**, an alignment, a place measured from the
+middle of the template (**Across**, **Up**, **Rotation** anticlockwise), a
+thread, and optionally a **Fill Behind the Text**: a tatami fill covering
+the letters and a margin around them, with the insides of letters filled,
+like a patch. Text is stitched before the template's own stitches unless
+**Stitch Before the Template** is unticked. The template's own stitches
+come from its `.pes` file or artwork; leave both out for text only. Its
+picture shows the sample text.
+
+**New Design from Template** (or picking a **Template** on a design)
+shows an input for each text field. Type the name and save: the design's
+`.pes` file is rebuilt with the name stitched in, with the threads of the
+text and the template's colour lines. Change the text to rebuild it;
+**Apply Template Again** rebuilds it after the template was changed.
+
+The file downloads as `.pes`, which goes to the machine and opens in
+Embrilliance for review. Odoo cannot write Embrilliance's `.be` working
+files: their design data is encrypted.
+
+Letters are stitched as digitised, scaled to the size asked for: fonts
+stitch best within about 20% of their own size.
+
 ## Getting a design to the machine
 
 Each machine has a **Connection**:
