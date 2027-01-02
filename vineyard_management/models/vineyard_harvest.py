@@ -23,8 +23,8 @@ class VineyardHarvest(models.Model):
         'vineyard.variety', string='Variety', ondelete='restrict', index=True,
         compute='_compute_variety_id', store=True, readonly=False, precompute=True)
     company_id = fields.Many2one(related='block_id.company_id', store=True, index=True)
-    user_id = fields.Many2one(
-        'res.users', string='Responsible', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
     vintage = fields.Date(
         compute='_compute_vintage', store=True, readonly=False, precompute=True, required=True, index=True,

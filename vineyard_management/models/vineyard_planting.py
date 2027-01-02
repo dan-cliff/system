@@ -18,8 +18,8 @@ class VineyardPlanting(models.Model):
         'vineyard.block', string='Block', required=True, ondelete='restrict', index=True, tracking=True)
     vineyard_id = fields.Many2one(related='block_id.vineyard_id', store=True, index=True)
     company_id = fields.Many2one(related='block_id.company_id', store=True, index=True)
-    user_id = fields.Many2one(
-        'res.users', string='Responsible', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
     type_id = fields.Many2one(
         'vineyard.planting.type', string='Type', required=True, ondelete='restrict', tracking=True,

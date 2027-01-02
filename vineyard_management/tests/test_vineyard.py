@@ -185,7 +185,7 @@ class TestVineyard(TransactionCase):
         manager, worker = self._user('vy_mgr', 'harvest_edit_team', 'block_view_all'), self._user('vy_worker')
         boss = self.env['hr.employee'].create({'name': 'Boss', 'user_id': manager.id})
         self.env['hr.employee'].create({'name': 'Worker', 'user_id': worker.id, 'parent_id': boss.id})
-        team = self._harvest(user_id=worker.id)
+        team = self._harvest(responsible_person_id=worker.id)
         team.with_user(manager).notes = 'Seen'
         with self.assertRaises(AccessError):
-            self._harvest(user_id=self.env.ref('base.user_admin').id).with_user(manager).read(['name'])
+            self._harvest(responsible_person_id=self.env.ref('base.user_admin').id).with_user(manager).read(['name'])

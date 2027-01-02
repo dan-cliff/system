@@ -26,8 +26,8 @@ class VineyardBlock(models.Model):
     vineyard_id = fields.Many2one(
         'vineyard.vineyard', string='Vineyard', required=True, ondelete='restrict', index=True, tracking=True)
     company_id = fields.Many2one(related='vineyard_id.company_id', store=True, index=True)
-    user_id = fields.Many2one(
-        'res.users', string='Looked After By', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
 
     area = fields.Float(string='Area (ha)', digits=(12, 3), tracking=True)

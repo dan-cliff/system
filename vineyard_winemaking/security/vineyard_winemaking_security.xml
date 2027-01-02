@@ -359,7 +359,7 @@
         <field name="name">Wines: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine"/>
         <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -367,7 +367,7 @@
         <field name="name">Wine Packaging: Wines: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_packaging"/>
         <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -375,7 +375,7 @@
         <field name="name">Wine Allocations: Wines: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_allocation"/>
         <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -384,21 +384,21 @@
         <field name="name">Wines: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_packaging_via_wine_edit_own" model="ir.rule">
         <field name="name">Wine Packaging: Wines: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_packaging"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_allocation_via_wine_edit_own" model="ir.rule">
         <field name="name">Wine Allocations: Wines: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_allocation"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Wines: Create and Edit My Team -->
@@ -406,21 +406,21 @@
         <field name="name">Wines: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_packaging_via_wine_edit_team" model="ir.rule">
         <field name="name">Wine Packaging: Wines: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_packaging"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_allocation_via_wine_edit_team" model="ir.rule">
         <field name="name">Wine Allocations: Wines: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_allocation"/>
         <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Wines: Create and Edit All -->
@@ -478,7 +478,7 @@
         <field name="name">Wines: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine"/>
         <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -486,7 +486,7 @@
         <field name="name">Wine Packaging: Wines: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_packaging"/>
         <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -494,7 +494,7 @@
         <field name="name">Wine Allocations: Wines: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_allocation"/>
         <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
-        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -528,7 +528,7 @@
         <field name="name">Recipes: Create Only</field>
         <field name="model_id" ref="model_vineyard_recipe"/>
         <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -536,7 +536,7 @@
         <field name="name">Recipe Ingredients: Recipes: Create Only</field>
         <field name="model_id" ref="model_vineyard_recipe_line"/>
         <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -544,7 +544,7 @@
         <field name="name">Recipe Steps: Recipes: Create Only</field>
         <field name="model_id" ref="model_vineyard_recipe_step"/>
         <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -553,21 +553,21 @@
         <field name="name">Recipes: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_recipe"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_recipe_line_via_recipe_edit_own" model="ir.rule">
         <field name="name">Recipe Ingredients: Recipes: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_recipe_line"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_recipe_step_via_recipe_edit_own" model="ir.rule">
         <field name="name">Recipe Steps: Recipes: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_recipe_step"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Recipes: Create and Edit My Team -->
@@ -575,21 +575,21 @@
         <field name="name">Recipes: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_recipe"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_recipe_line_via_recipe_edit_team" model="ir.rule">
         <field name="name">Recipe Ingredients: Recipes: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_recipe_line"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_recipe_step_via_recipe_edit_team" model="ir.rule">
         <field name="name">Recipe Steps: Recipes: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_recipe_step"/>
         <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Recipes: Create and Edit All -->
@@ -647,7 +647,7 @@
         <field name="name">Recipes: Delete Own</field>
         <field name="model_id" ref="model_vineyard_recipe"/>
         <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -655,7 +655,7 @@
         <field name="name">Recipe Ingredients: Recipes: Delete Own</field>
         <field name="model_id" ref="model_vineyard_recipe_line"/>
         <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -663,7 +663,7 @@
         <field name="name">Recipe Steps: Recipes: Delete Own</field>
         <field name="model_id" ref="model_vineyard_recipe_step"/>
         <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
-        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -697,7 +697,7 @@
         <field name="name">Wine Batches: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_batch"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -705,7 +705,7 @@
         <field name="name">Wine Batch Sources: Wine Batches: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_batch_source"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -713,7 +713,7 @@
         <field name="name">Wine Readings: Wine Batches: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_reading"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -721,7 +721,7 @@
         <field name="name">Wine Vessel Movements: Wine Batches: Create Only</field>
         <field name="model_id" ref="model_vineyard_wine_movement"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
@@ -730,28 +730,28 @@
         <field name="name">Wine Batches: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_batch"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_batch_source_via_wine_batch_edit_own" model="ir.rule">
         <field name="name">Wine Batch Sources: Wine Batches: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_batch_source"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_reading_via_wine_batch_edit_own" model="ir.rule">
         <field name="name">Wine Readings: Wine Batches: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_reading"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_movement_via_wine_batch_edit_own" model="ir.rule">
         <field name="name">Wine Vessel Movements: Wine Batches: Create and Edit Own</field>
         <field name="model_id" ref="model_vineyard_wine_movement"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Wine Batches: Create and Edit My Team -->
@@ -759,28 +759,28 @@
         <field name="name">Wine Batches: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_batch"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_batch_source_via_wine_batch_edit_team" model="ir.rule">
         <field name="name">Wine Batch Sources: Wine Batches: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_batch_source"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_reading_via_wine_batch_edit_team" model="ir.rule">
         <field name="name">Wine Readings: Wine Batches: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_reading"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <record id="rule_vineyard_wine_movement_via_wine_batch_edit_team" model="ir.rule">
         <field name="name">Wine Vessel Movements: Wine Batches: Create and Edit My Team</field>
         <field name="model_id" ref="model_vineyard_wine_movement"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
-        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
         <field name="perm_unlink" eval="False"/>
     </record>
     <!-- Wine Batches: Create and Edit All -->
@@ -854,7 +854,7 @@
         <field name="name">Wine Batches: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_batch"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
-        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -862,7 +862,7 @@
         <field name="name">Wine Batch Sources: Wine Batches: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_batch_source"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -870,7 +870,7 @@
         <field name="name">Wine Readings: Wine Batches: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_reading"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>
@@ -878,7 +878,7 @@
         <field name="name">Wine Vessel Movements: Wine Batches: Delete Own</field>
         <field name="model_id" ref="model_vineyard_wine_movement"/>
         <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
-        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
     </record>

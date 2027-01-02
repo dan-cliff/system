@@ -30,8 +30,8 @@ class VineyardWineBatch(models.Model):
     recipe_id = fields.Many2one(
         'vineyard.recipe', string='Recipe', ondelete='restrict', tracking=True, index=True,
         compute='_compute_recipe_id', store=True, readonly=False, precompute=True)
-    user_id = fields.Many2one(
-        'res.users', string='Winemaker', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
     date_start = fields.Datetime(string='Started At', readonly=True, copy=False)
     planned_volume = fields.Float(string='Planned Volume (L)', digits=(12, 1), tracking=True)

@@ -12,8 +12,8 @@ class Vineyard(models.Model):
     name = fields.Char(required=True, tracking=True)
     code = fields.Char(required=True, tracking=True, help='Short code, used in block names and lot numbers, e.g. "HV".')
     active = fields.Boolean(default=True)
-    user_id = fields.Many2one(
-        'res.users', string='Manager', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
     company_id = fields.Many2one(
         'res.company', string='Company', required=True, index=True, default=lambda self: self.env.company,

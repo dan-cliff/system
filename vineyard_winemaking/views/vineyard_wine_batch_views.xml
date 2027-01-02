@@ -124,7 +124,7 @@
                             <field name="wine_id" readonly="id and state != 'draft'"/>
                             <field name="recipe_id" readonly="id and state != 'draft'" options="{'no_create': True}"/>
                             <field name="planned_volume" readonly="id and state != 'draft'"/>
-                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
                             <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                         </group>
                         <group name="batch_cellar" string="Cellar">
@@ -211,7 +211,7 @@
                 <field name="variety_summary" optional="show"/>
                 <field name="block_summary" optional="hide"/>
                 <field name="date_start" options="{'numeric': True}" optional="show"/>
-                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="hide"/>
                 <field name="company_id" optional="show" groups="base.group_multi_company"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'making'" decoration-success="state in ('cellar', 'bottled')"/>
             </list>
@@ -229,7 +229,7 @@
                         <field name="vessel_ids" widget="many2many_tags"/>
                         <footer>
                             <field name="state" widget="badge"/>
-                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user" class="ms-auto"/>
                         </footer>
                     </t>
                 </templates>
@@ -246,8 +246,8 @@
                 <field name="recipe_id"/>
                 <field name="vessel_ids"/>
                 <field name="source_ids" string="Grapes From" filter_domain="['|', ('source_ids.pick_id.name', 'ilike', self), ('source_ids.pick_id.block_id', 'ilike', self)]"/>
-                <field name="user_id"/>
-                <filter name="mine" string="My Batches" domain="[('user_id', '=', uid)]"/>
+                <field name="responsible_person_id"/>
+                <filter name="mine" string="My Batches" domain="[('responsible_person_id', '=', uid)]"/>
                 <separator/>
                 <filter name="current" string="Current" domain="[('state', 'in', ('draft', 'making', 'cellar'))]"/>
                 <filter name="cellar" string="In Cellar" domain="[('state', '=', 'cellar')]"/>

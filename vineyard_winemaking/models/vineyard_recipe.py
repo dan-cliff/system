@@ -21,8 +21,8 @@ class VineyardRecipe(models.Model):
     version = fields.Integer(default=1, readonly=True, copy=False)
     previous_id = fields.Many2one('vineyard.recipe', string='Previous Version', readonly=True, copy=False)
     style_id = fields.Many2one('vineyard.wine.style', string='Style', ondelete='restrict', tracking=True, index=True)
-    user_id = fields.Many2one(
-        'res.users', string='Winemaker', default=lambda self: self.env.user, tracking=True, index=True,
+    responsible_person_id = fields.Many2one(
+        'res.users', string='Responsible Person', default=lambda self: self.env.user, tracking=True, index=True,
         domain=[('share', '=', False)])
     company_id = fields.Many2one(
         'res.company', string='Company', required=True, index=True, default=lambda self: self.env.company,

@@ -21,7 +21,7 @@
                         <group name="vineyard_main">
                             <field name="code" placeholder="e.g. HV"/>
                             <field name="region_id" options="{'no_create': True}"/>
-                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
                             <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                             <field name="address"/>
                         </group>
@@ -67,7 +67,7 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="region_id" optional="show"/>
-                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="total_area" sum="Total" optional="show"/>
                 <field name="block_count" string="Blocks" optional="show"/>
                 <field name="vine_count" optional="show"/>
@@ -83,13 +83,13 @@
             <search string="Vineyards">
                 <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
                 <field name="region_id"/>
-                <field name="user_id"/>
-                <filter name="mine" string="My Vineyards" domain="[('user_id', '=', uid)]"/>
+                <field name="responsible_person_id"/>
+                <filter name="mine" string="My Vineyards" domain="[('responsible_person_id', '=', uid)]"/>
                 <separator/>
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
                 <group>
                     <filter name="group_region" string="Wine Region" context="{'group_by': 'region_id'}"/>
-                    <filter name="group_user" string="Manager" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_user" string="Responsible Person" context="{'group_by': 'responsible_person_id'}"/>
                     <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
                             groups="base.group_multi_company"/>
                 </group>
