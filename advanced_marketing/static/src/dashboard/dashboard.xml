@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="advanced_marketing.Dashboard">
+        <div class="o_am_dashboard h-100 overflow-auto">
+            <t t-set="data" t-value="state.data"/>
+            <div class="o_am_banner">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h2 class="mb-0">Marketing</h2>
+                        <span>Last 30 days</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button t-if="data.can_create_automation" class="btn btn-light" t-on-click="() => this.open('action_am_new_automation')">New Automation</button>
+                        <t t-if="data.can_create_mailing">
+                            <button class="btn btn-light" t-on-click="() => this.newMailing('sms')">New SMS</button>
+                            <button class="btn btn-primary" t-on-click="() => this.newMailing('email')">New Email</button>
+                        </t>
+                    </div>
+                </div>
+                <div class="o_am_kpis">
+                    <div t-foreach="kpis" t-as="kpi" t-key="kpi.key" class="o_am_kpi">
+                        <span class="o_am_label" t-esc="kpi.label"/>
+                        <span class="o_am_value" t-esc="kpi.value"/>
+                        <span class="small" t-esc="kpi.note"/>
+                    </div>
+                </div>
+            </div>
+            <div class="o_am_body">
+                <div class="row g-3">
+                    <div class="col-12 col-xl-8">
+                        <section class="o_am_panel h-100">
+                            <h5>Messages per Day</h5>
+                            <div class="o_am_chart"><canvas t-ref="chart" role="img" aria-label="Emails and texts sent per day"/></div>
+                        </section>
+                    </div>
+                    <div class="col-12 col-xl-4">
+                        <section class="o_am_panel h-100">
+                            <h5>Coming Up</h5>
+                            <p t-if="!data.upcoming.length" class="text-muted mb-0">Nothing is scheduled.</p>
+                            <ul class="o_am_rows">
+                                <li t-foreach="data.upcoming" t-as="row" t-key="row.id">
+                                    <a href="#" t-on-click.prevent="() => this.openRecord('advanced.marketing.mailing', row.id)" t-esc="row.name"/>
+                                    <span class="text-muted small" t-esc="row.date"/>
+                                </li>
+                            </ul>
+                            <h5 class="mt-4">Sending With</h5>
+                            <ul class="o_am_rows">
+                                <li><span>Emails</span><b t-esc="data.engines.email"/></li>
+                                <li><span>Texts</span><b t-esc="data.engines.sms"/></li>
+                            </ul>
+                        </section>
+                    </div>
+                    <div class="col-12 col-xl-8">
+                        <section class="o_am_panel h-100">
+                            <h5>Recently Sent</h5>
+                            <p t-if="!data.recent.length" class="text-muted mb-0">Nothing was sent yet.</p>
+                            <div t-else="" class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead><tr><th>Mailing</th><th>Sent On</th><th class="text-end">Sent</th><th class="text-end">Opened</th><th class="text-end">Clicked</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="data.recent" t-as="row" t-key="row.id">
+                                            <td><a href="#" t-on-click.prevent="() => this.openRecord('advanced.marketing.mailing', row.id)" t-esc="row.name"/></td>
+                                            <td t-esc="row.date"/>
+                                            <td class="text-end" t-esc="row.sent"/>
+                                            <td class="text-end"><t t-if="row.channel === 'email'"><t t-esc="row.open_rate"/>%</t><t t-else="">-</t></td>
+                                            <td class="text-end"><t t-esc="row.click_rate"/>%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="col-12 col-xl-4">
+                        <section class="o_am_panel h-100">
+                            <h5>Running Automations</h5>
+                            <p t-if="!data.automations.length" class="text-muted mb-0">No automation is running.</p>
+                            <ul class="o_am_rows">
+                                <li t-foreach="data.automations" t-as="row" t-key="row.id">
+                                    <a href="#" t-on-click.prevent="() => this.openRecord('advanced.marketing.automation', row.id)" t-esc="row.name"/>
+                                    <span class="text-muted small"><t t-esc="row.running"/> in progress</span>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

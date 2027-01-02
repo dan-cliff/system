@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_social_post_form" model="ir.ui.view">
+        <field name="name">social.post.form.video</field>
+        <field name="model">social.post</field>
+        <field name="inherit_id" ref="social_manager.view_social_post_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_video_idea" type="object" class="oe_stat_button" icon="fa-film"
+                        groups="video_production.group_video_production_user" invisible="not video_idea_id">
+                    <span>Video Idea</span>
+                </button>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="is_video_synced" invisible="1"/>
+                <field name="video_idea_id" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="not is_video_synced">
+                    <i class="fa fa-refresh" title="Synced"/>
+                    <strong> Synced with a Content Idea in Video Production.</strong>
+                    Changes to the title, content and YouTube channels, archiving and deleting apply to both.
+                    <button name="action_open_video_idea" type="object" string="Open the Video Idea"
+                            class="btn-link p-0 align-baseline" groups="video_production.group_video_production_user"/>
+                </div>
+                <div class="alert alert-secondary" role="alert" invisible="not video_idea_id or is_video_synced">
+                    Linked to a Content Idea in Video Production. They are no longer kept in sync.
+                    <button name="action_open_video_idea" type="object" string="Open the Video Idea"
+                            class="btn-link p-0 align-baseline" groups="video_production.group_video_production_user"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_social_post_proposed_list" model="ir.ui.view">
+        <field name="name">social.post.proposed.list.video</field>
+        <field name="model">social.post</field>
+        <field name="inherit_id" ref="social_manager.view_social_post_proposed_list"/>
+        <field name="arch" type="xml">
+            <field name="channel_ids" position="after">
+                <field name="is_video_synced" string="Synced" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

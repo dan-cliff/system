@@ -1,6 +1,7 @@
 import re
 
 from odoo import http
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
 from .common import EventCase
@@ -31,6 +32,39 @@ class TestWebsite(EventCase, HttpCase):
         self.assertEqual(self.url_open(url).status_code, 404)
         self.event.write({'is_published': True, 'state': 'draft'})
         self.assertEqual(self.url_open(url).status_code, 404)
+
+    def test_staff_preview_and_publish(self):
+        planner = self._user('planner', 'event_edit_all')
+        self._user('outsider')
+        url = self.event.website_url
+        event = self.event.with_user(planner)
+        event.action_unpublish()
+        self.assertEqual(event.open_website_url()['params']['path'], url)
+        self.authenticate('planner', 'planner')
+        page = self.url_open(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('not published yet', page.text)
+        self.assertEqual(self.url_open(f'{url}/register?main_{self.free.id}=1').status_code, 404)
+        self.authenticate('outsider', 'outsider')
+        self.assertEqual(self.url_open(url).status_code, 404)
+        event.action_publish()
+        self.authenticate(None, None)
+        page = self.url_open(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn('Preview.', page.text)
+
+    def test_button_opens_a_website_of_the_events_company(self):
+        company = self.env['res.company'].create({'name': 'Other Company'})
+        self.env.user.company_ids += company
+        event = self._make_event(company_id=company.id, is_published=False)
+        with self.assertRaisesRegex(UserError, 'no website'):
+            event.open_website_url()
+        with self.assertRaisesRegex(UserError, 'no website'):
+            event.action_publish()
+        website = self.env['website'].create({'name': 'Other', 'company_id': company.id})
+        self.assertEqual(event.open_website_url()['params']['website_id'], website.id)
+        website.domain = 'https://other.example.com'
+        self.assertTrue(event.open_website_url()['url'].startswith('https://other.example.com/odoo/'))
 
     def test_sections_follow_the_type(self):
         self.type_all.write({'show_vendors': False, 'show_accommodation': False})

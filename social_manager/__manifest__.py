@@ -1,6 +1,6 @@
 {
     'name': 'Social Manager',
-    'version': '19.0.2.0.2',
+    'version': '19.0.3.1.0',
     'category': 'Marketing/Social Manager',
     'summary': 'Manage Facebook, X, LinkedIn, Instagram, TikTok and YouTube pages: posts, '
                'scheduling, comments, moderation, monetisation and AI insights',
@@ -13,6 +13,10 @@ Social Manager
   manage.
 * Create posts for one or more Pages / Channels, publish them now or schedule
   them, with an approval step for users who may only draft.
+* Featured Products: choose from the products you sell. On Instagram they can be
+  tagged from the account's shop (an option on the Platform); everywhere else
+  they are listed below the content, with a link to their eCommerce page when
+  eCommerce is installed and they are published, or by name only.
 * Likes, reactions, comments, shares and views are synchronised from each
   platform; comments can be replied to, hidden or deleted from Odoo.
 * App-wide permissions per record type (create, edit own / my team / all, view,
@@ -41,7 +45,7 @@ Social Manager
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
-    'depends': ['base_setup', 'mail', 'account', 'hr'],
+    'depends': ['base_setup', 'mail', 'account', 'hr', 'product'],
     'data': [
         'security/social_security.xml',
         'security/ir.model.access.csv',
@@ -65,6 +69,7 @@ Social Manager
         'views/social_option_views.xml',
         'wizard/social_comment_reply_wizard_views.xml',
         'wizard/social_invoice_wizard_views.xml',
+        'wizard/social_post_merge_wizard_views.xml',
         'views/res_config_settings_views.xml',
         'views/social_menus.xml',
     ],

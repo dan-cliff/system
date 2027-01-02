@@ -1,6 +1,6 @@
 {
     'name': 'Events',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Marketing/Events',
     'summary': 'Plan events, sell tickets and stalls online, and check people in',
     'description': """

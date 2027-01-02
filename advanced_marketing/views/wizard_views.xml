@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_test_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.test.view_am_test_form</field>
+        <field name="model">advanced.marketing.test</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="mailing_id" invisible="1"/><field name="channel" invisible="1"/><field name="addresses" placeholder="One per line"/><field name="engine_name"/></group>
+                <footer><button name="action_send" type="object" string="Send Test" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_add_to_list_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.add.to.list.view_am_add_to_list_form</field>
+        <field name="model">advanced.marketing.add.to.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="contact_ids" widget="many2many_tags" readonly="1"/><field name="list_ids" widget="many2many_tags" options="{'no_create': True}"/><field name="new_list_name"/></group>
+                <footer><button name="action_add" type="object" string="Add" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_paste_contacts_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.paste.contacts.view_am_paste_contacts_form</field>
+        <field name="model">advanced.marketing.paste.contacts</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="list_ids" widget="many2many_tags"/><field name="contacts_text" placeholder="Alex Example &lt;alex@example.com&gt;"/></group>
+                <footer><button name="action_import" type="object" string="Add Contacts" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_merge_lists_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.merge.lists.view_am_merge_lists_form</field>
+        <field name="model">advanced.marketing.merge.lists</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="source_ids" widget="many2many_tags"/><field name="target_id" options="{'no_create': True}"/><field name="archive_sources"/></group>
+                <footer><button name="action_merge" type="object" string="Merge" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_automation_test_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.automation.test.view_am_automation_test_form</field>
+        <field name="model">advanced.marketing.automation.test</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">The messages are really sent to this recipient and the steps are really carried out, without the waits.</div>
+                <group><field name="automation_id" invisible="1"/><field name="record_ref"/></group>
+                <footer><button name="action_run" type="object" string="Run Test" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_new_automation_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.new.automation.view_am_new_automation_form</field>
+        <field name="model">advanced.marketing.new.automation</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="flow" widget="radio"/><field name="name"/><field name="list_ids" widget="many2many_tags"/><field name="campaign_id"/></group>
+                <footer><button name="action_create" type="object" string="Create" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_legacy_import_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.legacy.import.view_am_legacy_import_form</field>
+        <field name="model">advanced.marketing.legacy.import</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="available" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="available">None of Odoo's marketing apps is installed, so there is nothing to bring over.</div>
+                <div invisible="not available">
+                    <p>Copies your data from Odoo's Email Marketing, SMS Marketing, Link Tracker and Marketing Card apps. Nothing is changed there. Run it before you uninstall them, and again if you used them since.</p>
+                    <p>Mailings that are queued there are copied as drafts, so nothing is sent twice. Flows of Odoo's Marketing Automation app are not copied.</p>
+                    <field name="summary" nolabel="1"/>
+                    <group><field name="company_id" groups="base.group_multi_company"/></group>
+                </div>
+                <footer>
+                    <button name="action_import" type="object" string="Bring Over" class="btn-primary" invisible="not available"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_am_paste_contacts" model="ir.actions.act_window">
+        <field name="name">Paste Contacts</field>
+        <field name="res_model">advanced.marketing.paste.contacts</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_am_merge_lists" model="ir.actions.act_window">
+        <field name="name">Merge Mailing Lists</field>
+        <field name="res_model">advanced.marketing.merge.lists</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_am_new_automation" model="ir.actions.act_window">
+        <field name="name">New Automation</field>
+        <field name="res_model">advanced.marketing.new.automation</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_am_legacy_import" model="ir.actions.act_window">
+        <field name="name">Bring Over Marketing Data</field>
+        <field name="res_model">advanced.marketing.legacy.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

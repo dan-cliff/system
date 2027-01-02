@@ -83,7 +83,7 @@ roles from it.
   | Delete All | delete all |
 
   - *Own* = records they created (`create_uid`), or that name them in the
-    model's owner field (e.g. `user_id`) when it has one.
+    model's owner field (e.g. `responsible_person_id`) when it has one.
   - *My Team* = their own plus those of users whose employee sits under
     theirs in the org chart:
     `('create_uid.employee_ids', 'child_of', user.employee_ids.ids)`.
@@ -358,6 +358,48 @@ field (or should have one):
 - Need a login for a Contact? Use the Contact's "Create User" (a portal
   user on the Contact's partner), never a separate partner.
 
+## Email and SMS sending (Marketing Manager)
+
+**Marketing Manager** (`advanced_marketing`) replaces Odoo's Email Marketing,
+SMS Marketing, Link Tracker, Marketing Card and Marketing Automation. It sends
+**both emails and SMS**, in bulk and from its automations, so every change to
+an email or SMS integration (`postmark_email`, `mandrill_mail`,
+`twilio_notifications`, `sms_twilio`, Odoo SMS, or a new provider) must also
+work for its models. Never depend on Odoo's own marketing modules
+(`mass_mailing*`, `link_tracker`, `marketing_card`, `marketing_automation`).
+
+- What sends: `advanced.marketing.mailing` (a bulk email or SMS, and the
+  message of an automation's step), `advanced.marketing.automation` (its Send
+  Email / Send SMS steps) and `advanced.marketing.test`. Each recipient has an
+  `advanced.marketing.trace` with the result.
+- **Email** goes out as `mail.mail` records with `is_marketing` set, through
+  `ir.mail_server`, so the provider chosen in Settings sends it. A provider
+  must therefore:
+  - override `ir.mail_server.send_email`, and `_connect__` to return nothing
+    while it is on (queued emails open a connection first, and there may be no
+    SMTP server);
+  - raise an error when an email is refused (the trace then shows Failed);
+  - pass on the `List-Unsubscribe` and `List-Unsubscribe-Post` headers and,
+    where the provider can, Reply-To and the Message-ID;
+  - report bounces through `mail.thread._routing_handle_bounce` with the
+    Message-ID in `bounced_msg_ids`.
+- **SMS** goes out as `sms.sms` records in the mailing's company
+  (`with_company`), so that company's `sms_provider` (Odoo or Twilio) sends
+  it. Results come back through `sms.tracker`. Never call a provider directly.
+- The hooks that read results, bounces and replies are in
+  `advanced_marketing/models/mail_hooks.py`.
+- Adding, renaming or removing a provider: update `_email_engine` /
+  `_sms_engine` in `advanced_marketing/models/mailing.py` (the "Sent With"
+  name) and, if marketing needs settings of its own, a bridge module like
+  `advanced_marketing_postmark` (the broadcast stream).
+- After any such change, run the tests of `advanced_marketing` and its bridges
+  (`advanced_marketing_postmark`) along with the integration's own.
+- Email design blocks are defined twice and must stay the same: rendering and
+  cleaning in `advanced_marketing/models/design.py`, the designer in
+  `advanced_marketing/static/src/designer/blocks.js`.
+- Its visual editor extends `WorkflowCanvasAction` from `workflow_automation`:
+  check both editors after changing that canvas.
+
 ## Choice fields
 
 - Don't use `fields.Selection` for a list of choices. Use a `Many2one` (single
@@ -371,6 +413,60 @@ field (or should have one):
   (read for users, full for the app's administrators).
 - Exceptions: technical states that code depends on (e.g. a record's workflow
   `state`), or when a request explicitly asks for a fixed selection.
+
+## Shared fields
+
+Some fields mean the same thing in every app. Always give them exactly these
+names and types, so dashboard slicers (and anything else that works across
+models) can filter all models at once:
+
+| Field | Name | Type |
+| --- | --- | --- |
+| Company | `company_id` | Many2one `res.company` (see Company) |
+| Division | `org_division_id` | Many2one `org.division` |
+| Business Unit | `org_business_unit_id` | Many2one `org.business.unit` |
+| Location | `org_location_id` | Many2one `org.location` |
+| Department | `org_department_id` | Many2one `org.department` |
+| Responsible Person | `responsible_person_id` | Many2one `res.users` |
+
+- The four Organisation fields are added by `org_structure` (see
+  Organisation structure): never define them yourself.
+- A new model with one person responsible for the record uses
+  `responsible_person_id`, labelled "Responsible Person", not `user_id`,
+  `responsible_id`, `owner_id` or similar. It is then also the model's owner
+  field for the *Own* permissions. Other roles (salesperson, approver,
+  assignees, ...) keep names of their own.
+- Keep them stored, and never use these names for anything else (e.g. a stock
+  location is not `org_location_id`).
+- Existing fields under older names (`responsible_id`, `user_id` labelled
+  "Responsible", ...) keep working through the list of names in
+  `custom_dashboard/models/shared_fields.py`. Don't rename one in passing:
+  that needs a migration script and every view, rule and domain updated.
+- To add a shared field, add it to this table and to `SHARED_FIELDS` in
+  `custom_dashboard/models/shared_fields.py` together.
+
+## Custom Dashboards (AI generator)
+
+Whenever `custom_dashboard` (or a module extending it) gains or changes
+anything a dashboard can use (a widget type, data mode, widget option, filter
+or slicer option, shared field, layout rule), update the AI dashboard
+generator (`custom_dashboard/models/dashboard_ai.py`) in the same change:
+
+- describe it in `DESIGN_PROMPT`: what it does, its keys and allowed values
+  (filled in from the code's own constants, never typed twice), and **when to
+  use it**, so the AI considers it for every dashboard rather than only when
+  asked;
+- add its keys to `_ai_design_schema`;
+- read and validate them in `_ai_widget_vals` (drop what is invalid with a
+  warning, never fail the whole dashboard);
+- cover it in `tests/test_dashboard_ai.py`: in the prompt and schema, built
+  from a good answer, and repaired from a bad one.
+
+Options that are removed or renamed are removed or renamed there too.
+
+Every new widget type that reads records must also respect slicers: compute
+its data from the domain `_compute_data` builds, and add code that changes the
+domain through `_get_domain`.
 
 ## Company
 

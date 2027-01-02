@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_campaign_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.campaign.view_am_campaign_list</field>
+        <field name="model">advanced.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="date_start" options="{'numeric': True}" optional="show"/>
+                <field name="date_end" options="{'numeric': True}" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                <field name="sent_count" optional="show"/>
+                <field name="open_rate" widget="progressbar" optional="show"/>
+                <field name="click_rate" widget="progressbar" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_campaign_kanban" model="ir.ui.view">
+        <field name="name">advanced.marketing.campaign.view_am_campaign_kanban</field>
+        <field name="model">advanced.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" highlight_color="color" class="o_am_kanban">
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Open</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <div class="text-muted small" invisible="not date_start">
+                            <i class="fa fa-calendar me-1" title="Dates"/><field name="date_start" options="{'numeric': True}"/>
+                            <span invisible="not date_end"> to <field name="date_end" options="{'numeric': True}"/></span>
+                        </div>
+                        <div class="o_am_numbers">
+                            <span title="Sent"><b><field name="sent_count"/></b> sent</span>
+                            <span title="Opened"><b><field name="open_rate"/>%</b> opened</span>
+                            <span title="Clicked"><b><field name="click_rate"/>%</b> clicked</span>
+                        </div>
+                        <footer>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_am_campaign_calendar" model="ir.ui.view">
+        <field name="name">advanced.marketing.campaign.view_am_campaign_calendar</field>
+        <field name="model">advanced.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date_start" date_stop="date_end" color="responsible_person_id" mode="month" quick_create="0">
+                <field name="name"/>
+                <field name="stage_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_am_campaign_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.campaign.view_am_campaign_form</field>
+        <field name="model">advanced.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_emails" type="object" string="Emails" class="btn-primary"/>
+                    <button name="action_open_sms" type="object" string="SMS"/>
+                    <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_emails" type="object" class="oe_stat_button" icon="fa-envelope">
+                            <field name="email_count" widget="statinfo" string="Emails"/>
+                        </button>
+                        <button name="action_open_sms" type="object" class="oe_stat_button" icon="fa-mobile">
+                            <field name="sms_count" widget="statinfo" string="SMS"/>
+                        </button>
+                        <button name="action_open_automations" type="object" class="oe_stat_button" icon="fa-sitemap">
+                            <field name="automation_count" widget="statinfo" string="Automations"/>
+                        </button>
+                        <button name="action_open_cards" type="object" class="oe_stat_button" icon="fa-id-card-o">
+                            <field name="card_count" widget="statinfo" string="Cards"/>
+                        </button>
+                        <button name="action_open_links" type="object" class="oe_stat_button" icon="fa-link">
+                            <field name="link_count" widget="statinfo" string="Links"/>
+                        </button>
+                        <button name="action_open_traces" type="object" class="oe_stat_button" icon="fa-paper-plane">
+                            <field name="sent_count" widget="statinfo" string="Sent"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Winter Sale"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="date_start" options="{'numeric': True}"/>
+                            <field name="date_end" options="{'numeric': True}"/>
+                            <field name="open_rate" widget="percentpie" invisible="not sent_count"/>
+                            <field name="click_rate" widget="percentpie" invisible="not sent_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Brief" name="brief">
+                            <field name="description" placeholder="What is the goal, who is it for, what do we want to say?"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_campaign_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.campaign.view_am_campaign_search</field>
+        <field name="model">advanced.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="tag_ids"/>
+                <field name="responsible_person_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter name="date_start" date="date_start"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Stage" name="group_stage" context="{'group_by': 'stage_id'}"/>
+                    <filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_am_campaign" model="ir.actions.act_window">
+        <field name="name">Campaigns</field>
+        <field name="res_model">advanced.marketing.campaign</field>
+        <field name="view_mode">kanban,list,calendar,form,activity</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan your first campaign</p><p>A campaign brings its emails, texts, automations, cards and links together, with their results.</p>
+        </field>
+    </record>
+</odoo>

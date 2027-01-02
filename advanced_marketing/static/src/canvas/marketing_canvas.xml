@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="advanced_marketing.MarketingCanvasAction" t-inherit="workflow_automation.WorkflowCanvasAction" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('wf-canvas-app')]" position="attributes">
+            <attribute name="class" add="o_am_canvas" separator=" "/>
+        </xpath>
+        <xpath expr="//span[hasclass('wf-toolbar-title')]" position="after">
+            <span class="o_am_state" t-att-data-state="state.flowState" t-esc="flowStateLabel"/>
+        </xpath>
+        <xpath expr="//div[hasclass('wf-add-menu-wrap')]" position="attributes">
+            <attribute name="t-if">state.canEdit</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('wf-add-dropdown')]/t" position="attributes">
+            <attribute name="t-foreach">addableStepTypes</attribute>
+        </xpath>
+        <xpath expr="//button[@t-on-click='autoLayoutAll']" position="attributes">
+            <attribute name="t-if">state.canEdit</attribute>
+        </xpath>
+        <!-- positions are saved while dragging -->
+        <xpath expr="//button[@t-on-click='saveLayout']" position="replace">
+            <button class="wf-btn" t-on-click="openParticipants"><i class="fa fa-users"/> Participants</button>
+            <t t-if="state.canLaunch">
+                <button class="wf-btn" t-on-click="test"><i class="fa fa-flask"/> Test</button>
+                <button t-if="state.flowState === 'running'" class="wf-btn" t-on-click="pause"><i class="fa fa-pause"/> Pause</button>
+                <button t-if="['draft', 'paused'].includes(state.flowState)" class="wf-btn wf-btn-success" t-on-click="launch"><i class="fa fa-play"/> Launch</button>
+            </t>
+        </xpath>
+
+        <!-- Nodes -->
+        <xpath expr="//div[hasclass('wf-port-in')]" position="attributes">
+            <attribute name="t-if">step.step_type !== 'start'</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('wf-node-body')]" position="inside">
+            <span t-if="step.active and !step.is_ready" class="wf-node-badge o_am_todo" title="Something still has to be filled in">
+                <i class="fa fa-exclamation-triangle"/>
+            </span>
+        </xpath>
+        <xpath expr="//t[@t-if=&quot;step.step_type === 'api_call'&quot;]" position="replace">
+            <div t-if="step.stat_done or step.stat_waiting or step.stat_failed" class="o_am_node_stats">
+                <span title="Done"><i class="fa fa-check"/> <t t-esc="step.stat_done"/></span>
+                <span t-if="step.stat_waiting" title="Waiting"><i class="fa fa-clock-o"/> <t t-esc="step.stat_waiting"/></span>
+                <span t-if="step.stat_failed" title="Failed" class="text-danger"><i class="fa fa-times"/> <t t-esc="step.stat_failed"/></span>
+                <span t-if="step.step_type === 'send_email'" title="Opened"><i class="fa fa-envelope-open-o"/> <t t-esc="Math.round(step.stat_open_rate)"/>%</span>
+                <span t-if="isMessage(step)" title="Clicked"><i class="fa fa-mouse-pointer"/> <t t-esc="Math.round(step.stat_click_rate)"/>%</span>
+            </div>
+        </xpath>
+        <xpath expr="//button[hasclass('wf-node-dup')]" position="attributes">
+            <attribute name="t-if">state.canEdit and step.step_type !== 'start'</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('wf-node-del')]" position="attributes">
+            <attribute name="t-if">state.canEdit and step.step_type !== 'start'</attribute>
+        </xpath>
+
+        <!-- Step panel -->
+        <xpath expr="//t[@t-if='sel']//div[hasclass('wf-props-row')][1]" position="replace">
+            <div t-if="!sel.is_ready" class="wf-props-row"><label>To do</label><span>Not complete yet</span></div>
+            <div class="wf-props-row"><label>Done</label><span t-esc="sel.stat_done"/></div>
+            <div class="wf-props-row"><label>Waiting</label><span t-esc="sel.stat_waiting"/></div>
+            <div t-if="sel.stat_failed" class="wf-props-row"><label>Failed</label><span t-esc="sel.stat_failed"/></div>
+            <div t-if="sel.step_type === 'send_email'" class="wf-props-row"><label>Opened</label><span><t t-esc="sel.stat_open_rate"/>%</span></div>
+            <div t-if="isMessage(sel)" class="wf-props-row"><label>Clicked</label><span><t t-esc="sel.stat_click_rate"/>%</span></div>
+        </xpath>
+        <xpath expr="//t[@t-if='sel']//div[hasclass('wf-props-actions')]" position="replace">
+            <div class="wf-props-actions flex-wrap">
+                <button t-if="isMessage(sel)" class="wf-btn wf-btn-primary" t-on-click="() => this.openMessage(sel.id)">
+                    <i class="fa fa-paint-brush"/> <t t-if="sel.step_type === 'send_email'">Design Email</t><t t-else="">Write Text</t>
+                </button>
+                <t t-if="state.canEdit and sel.step_type !== 'start'">
+                    <button class="wf-btn" t-on-click="() => this.editStep(sel.id)"><i class="fa fa-edit"/> Edit Details</button>
+                    <button class="wf-btn" t-on-click="() => this.duplicateStep(sel.id)"><i class="fa fa-copy"/> Duplicate</button>
+                    <button class="wf-btn wf-btn-danger" title="Delete step" t-on-click="() => this.deleteStep(sel.id)"><i class="fa fa-trash"/></button>
+                </t>
+            </div>
+        </xpath>
+
+        <!-- Line panel -->
+        <xpath expr="//t[@t-if='ec']//div[hasclass('wf-props-title')]/small" position="replace">
+            <small>When people follow this line</small>
+        </xpath>
+        <xpath expr="//t[@t-if='ec']/div[hasclass('wf-props-body')]" position="replace">
+            <fieldset class="wf-props-body" t-att-disabled="!state.canEdit">
+                <div class="wf-props-field">
+                    <label for="am_trigger">Follow when</label>
+                    <select id="am_trigger" class="wf-input" t-on-change="(ev) => this.setTrigger(ev.target.value)">
+                        <option t-foreach="triggersFor(ec)" t-as="trigger" t-key="trigger.value" t-att-value="trigger.value"
+                                t-att-selected="ec.trigger_type === trigger.value" t-esc="trigger.label"/>
+                    </select>
+                </div>
+                <div class="wf-props-field">
+                    <label for="am_delay">Wait first</label>
+                    <div class="d-flex gap-2">
+                        <input id="am_delay" type="number" min="0" class="wf-input" t-att-value="ec.delay"
+                               t-on-change="(ev) => this.setDelay(ev.target.value)"/>
+                        <select class="wf-input" aria-label="Unit" t-on-change="(ev) => this.updateEditingConn('delay_unit', ev.target.value)">
+                            <option t-foreach="Object.keys(units)" t-as="unit" t-key="unit" t-att-value="unit"
+                                    t-att-selected="ec.delay_unit === unit" t-esc="units[unit][1]"/>
+                        </select>
+                    </div>
+                </div>
+                <div class="wf-props-field">
+                    <label for="am_label">Label</label>
+                    <input id="am_label" type="text" class="wf-input" placeholder="Optional" t-att-value="ec.label || ''"
+                           t-on-input="(ev) => this.updateEditingConn('label', ev.target.value)"/>
+                </div>
+                <div class="wf-props-actions">
+                    <button class="wf-btn wf-btn-primary" t-on-click="saveConnectionChanges"><i class="fa fa-check"/> Apply</button>
+                    <button class="wf-btn wf-btn-danger" title="Delete line" t-on-click="() => this.deleteConnection(ec.id)"><i class="fa fa-trash"/></button>
+                </div>
+            </fieldset>
+        </xpath>
+    </t>
+</templates>

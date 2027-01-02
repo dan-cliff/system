@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_link_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.view_am_link_list</field>
+        <field name="model">advanced.marketing.link</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="short_url" widget="CopyClipboardChar"/>
+                <field name="url" widget="url" optional="show"/>
+                <field name="campaign_id" optional="show"/>
+                <field name="mailing_id" optional="hide"/>
+                <field name="click_count" optional="show"/>
+                <field name="create_date" options="{'numeric': True}" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_link_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.view_am_link_form</field>
+        <field name="model">advanced.marketing.link</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_visit" type="object" string="Visit Page" invisible="not id"/></header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_clicks" type="object" class="oe_stat_button" icon="fa-mouse-pointer">
+                            <field name="click_count" widget="statinfo" string="Clicks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" required="0" placeholder="Leave empty to use the address"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="url" placeholder="https://"/>
+                            <field name="short_url" widget="CopyClipboardChar" invisible="not id"/>
+                            <field name="code" readonly="mailing_id"/>
+                            <field name="button_label" invisible="not button_label"/>
+                        </group>
+                        <group>
+                            <field name="campaign_id"/>
+                            <field name="medium_id"/>
+                            <field name="source_id"/>
+                            <field name="mailing_id" invisible="not mailing_id"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_link_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.view_am_link_search</field>
+        <field name="model">advanced.marketing.link</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('url', 'ilike', self), ('code', '=', self)]"/>
+                <field name="campaign_id"/>
+                <field name="mailing_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="My Own Links" name="manual" domain="[('mailing_id', '=', False)]"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Campaign" name="group_campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter string="Medium" name="group_medium" context="{'group_by': 'medium_id'}"/>
+                    <filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/><filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_am_link_click_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.click.view_am_link_click_list</field>
+        <field name="model">advanced.marketing.link.click</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="id" optional="show"/>
+                <field name="link_id"/>
+                <field name="trace_id"/>
+                <field name="campaign_id" optional="show"/>
+                <field name="country_id" optional="show"/>
+                <field name="click_date" options="{'numeric': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_link_click_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.click.view_am_link_click_form</field>
+        <field name="model">advanced.marketing.link.click</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet><group>
+                <field name="link_id"/><field name="trace_id"/><field name="campaign_id"/><field name="country_id"/>
+                <field name="click_date" options="{'numeric': True}"/>
+            </group></sheet></form>
+        </field>
+    </record>
+
+    <record id="view_am_link_click_graph" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.click.view_am_link_click_graph</field>
+        <field name="model">advanced.marketing.link.click</field>
+        <field name="arch" type="xml">
+            <graph type="bar"><field name="click_date" interval="day"/></graph>
+        </field>
+    </record>
+
+    <record id="view_am_link_click_pivot" model="ir.ui.view">
+        <field name="name">advanced.marketing.link.click.view_am_link_click_pivot</field>
+        <field name="model">advanced.marketing.link.click</field>
+        <field name="arch" type="xml">
+            <pivot><field name="link_id" type="row"/><field name="click_date" interval="month" type="col"/></pivot>
+        </field>
+    </record>
+
+    <record id="action_am_link" model="ir.actions.act_window">
+        <field name="name">Links</field>
+        <field name="res_model">advanced.marketing.link</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Make a short link</p><p>Share it anywhere and see how often it is clicked. Links in mailings are added by themselves.</p>
+        </field>
+    </record>
+
+    <record id="action_am_link_click" model="ir.actions.act_window">
+        <field name="name">Link Clicks</field>
+        <field name="res_model">advanced.marketing.link.click</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No clicks yet</p><p>Clicks on tracked links show here.</p>
+        </field>
+    </record>
+</odoo>

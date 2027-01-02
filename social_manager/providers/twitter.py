@@ -1,4 +1,5 @@
 import base64
+import re
 
 from odoo.exceptions import UserError
 
@@ -62,8 +63,10 @@ class TwitterProvider(SocialProvider):
         }]
 
     def check_post(self, post, channel):
-        if len(self._post_text(post)) > 280:
-            raise UserError('"%s" is longer than the 280 characters X allows.' % post.name)
+        # X counts every link as 23 characters, whatever its length.
+        if len(re.sub(r'https?://\S+', 'x' * 23, self._post_text(post, channel))) > 280:
+            raise UserError('"%s" is longer than the 280 characters X allows, including its link and '
+                            'featured products.' % post.name)
 
     def _upload_media(self, attachment, token):
         """Upload an image or video with the v2 chunked media upload; returns the media id."""
@@ -102,7 +105,7 @@ class TwitterProvider(SocialProvider):
 
     def publish(self, post, channel):
         token = channel.account_id._get_access_token()
-        body = {'text': self._post_text(post)}
+        body = {'text': self._post_text(post, channel)}
         media = post.attachment_ids.filtered(lambda a: (a.mimetype or '').startswith(('image/', 'video/')))[:4]
         if media:
             body['media'] = {'media_ids': [self._upload_media(item, token) for item in media]}

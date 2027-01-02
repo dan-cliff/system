@@ -24,14 +24,19 @@ class EventWebsite(http.Controller):
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
-    def _get_event(self, slug):
+    def _get_event(self, slug, preview=False):
         """The published event of a page, in sudo; 404 when this website doesn't
         show it. Events have no public access rights: everything the website
-        shows of them goes through here."""
+        shows of them goes through here.
+
+        With ``preview``, staff who may read the event also get it before it is
+        published or confirmed."""
         event_id = request.env['ir.http']._unslug(slug)[1]
         event = request.env['em.event'].sudo().browse(event_id or 0).exists()
+        preview = (preview and request.env.user._is_internal()
+                   and event.with_user(request.env.user).has_access('read'))
         if event and event.active and event.filtered_domain(
-                request.env['em.event']._em_website_domain(request.website)):
+                request.env['em.event']._em_website_domain(request.website, preview=preview)):
             return event
         raise NotFound()
 
@@ -110,7 +115,7 @@ class EventWebsite(http.Controller):
 
     @http.route('/events/<string:slug>', type='http', auth='public', website=True, sitemap=False)
     def event(self, slug, error=None, **kw):
-        event = self._get_event(slug)
+        event = self._get_event(slug, preview=True)
         main, stays = event._em_options('attendee')
         return request.render('event_management.event_page', {
             'event': event, 'main_object': event, 'tickets': main if event.show_attendees else main.browse(),

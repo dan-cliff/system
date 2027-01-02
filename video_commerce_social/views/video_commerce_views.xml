@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_video_commerce_form_social" model="ir.ui.view">
+        <field name="name">video.commerce.form.social</field>
+        <field name="model">video.commerce</field>
+        <field name="inherit_id" ref="video_commerce.view_video_commerce_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_update_youtube" type="object" string="Update on YouTube"
+                        invisible="not id or not youtube_url"
+                        confirm="This changes the video's description on YouTube straight away: its links are added, or replaced if they are already there. Continue?"
+                        groups="video_commerce_social.group_video_commerce_youtube"/>
+            </xpath>
+            <xpath expr="//field[@name='show_on_product_pages']" position="before">
+                <field name="social_channel_id" options="{'no_create': True}"/>
+                <field name="youtube_updated_at" options="{'numeric': True}" invisible="not youtube_updated_at"/>
+            </xpath>
+            <xpath expr="//group[@name='income']/field[@name='other_income']" position="before">
+                <field name="ad_revenue"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_video_commerce_list_social" model="ir.ui.view">
+        <field name="name">video.commerce.list.social</field>
+        <field name="model">video.commerce</field>
+        <field name="inherit_id" ref="video_commerce.view_video_commerce_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='net_result']" position="before">
+                <field name="ad_revenue" sum="YouTube Income" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

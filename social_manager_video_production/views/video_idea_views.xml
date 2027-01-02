@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_video_idea_form" model="ir.ui.view">
+        <field name="name">video.idea.form.social</field>
+        <field name="model">video.idea</field>
+        <field name="inherit_id" ref="video_production.view_video_idea_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_social_post" type="object" class="oe_stat_button" icon="fa-share-alt"
+                        groups="social_manager.group_social_user" invisible="not social_post_id">
+                    <span>Social Post</span>
+                </button>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="is_social_synced" invisible="1"/>
+                <field name="social_post_id" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="not is_social_synced">
+                    <i class="fa fa-refresh" title="Synced"/>
+                    <strong> Synced with a Proposed Post in Social Manager.</strong>
+                    Changes to the title, concept and channels, archiving and deleting apply to both.
+                    <button name="action_open_social_post" type="object" string="Open the Proposed Post"
+                            class="btn-link p-0 align-baseline" groups="social_manager.group_social_user"/>
+                </div>
+                <div class="alert alert-secondary" role="alert" invisible="not social_post_id or is_social_synced">
+                    Linked to a post in Social Manager (<field name="social_post_status" class="d-inline"/>).
+                    They are no longer kept in sync.
+                    <button name="action_open_social_post" type="object" string="Open the Post"
+                            class="btn-link p-0 align-baseline" groups="social_manager.group_social_user"/>
+                </div>
+            </xpath>
+            <xpath expr="//group/field[@name='tag_ids']" position="before">
+                <field name="channel_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_video_idea_list" model="ir.ui.view">
+        <field name="name">video.idea.list.social</field>
+        <field name="model">video.idea</field>
+        <field name="inherit_id" ref="video_production.view_video_idea_list"/>
+        <field name="arch" type="xml">
+            <field name="tag_ids" position="before">
+                <field name="channel_ids" widget="many2many_tags" optional="show"/>
+                <field name="is_social_synced" string="Synced" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_video_idea_search" model="ir.ui.view">
+        <field name="name">video.idea.search.social</field>
+        <field name="model">video.idea</field>
+        <field name="inherit_id" ref="video_production.view_video_idea_search"/>
+        <field name="arch" type="xml">
+            <field name="tag_ids" position="after">
+                <field name="channel_ids"/>
+            </field>
+            <filter name="promoted" position="after">
+                <filter string="Linked to Social Manager" name="social_linked"
+                        domain="[('social_post_id', '!=', False)]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

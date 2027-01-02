@@ -71,14 +71,13 @@ class FacebookProvider(SocialProvider):
     # ------------------------------------------------------------------
     def publish(self, post, channel):
         token = channel._get_access_token()
-        text = post.message or ''
         images = self._images(post)
         videos = self._videos(post)
         if videos:
             video = videos[0]
             result = self._request(
                 'POST', 'https://graph-video.facebook.com/%s/%s/videos' % (GRAPH_VERSION, channel.external_id),
-                token=token, data={'description': self._post_text(post), 'title': post.name},
+                token=token, data={'description': self._post_text(post, channel), 'title': post.name},
                 files={'source': (video.name, self._attachment_bytes(video), video.mimetype)},
                 timeout=UPLOAD_TIMEOUT)
             post_id = result.get('id')
@@ -90,12 +89,12 @@ class FacebookProvider(SocialProvider):
                     files={'source': (image.name, self._attachment_bytes(image), image.mimetype)},
                     timeout=UPLOAD_TIMEOUT)
                 media.append({'media_fbid': uploaded['id']})
-            data = {'message': self._post_text(post)}
+            data = {'message': self._post_text(post, channel)}
             for index, item in enumerate(media):
                 data['attached_media[%d]' % index] = '{"media_fbid":"%s"}' % item['media_fbid']
             post_id = self._request('POST', '%s/feed' % channel.external_id, token=token, data=data).get('id')
         else:
-            data = {'message': text}
+            data = {'message': self._post_text(post, channel, link=False)}
             if post.link_url:
                 data['link'] = post.link_url
             post_id = self._request('POST', '%s/feed' % channel.external_id, token=token, data=data).get('id')

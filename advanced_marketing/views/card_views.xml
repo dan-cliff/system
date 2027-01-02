@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_card_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.view_am_card_list</field>
+        <field name="model">advanced.marketing.card</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="campaign_id" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                <field name="share_count" optional="show"/>
+                <field name="opened_count" optional="show"/>
+                <field name="shared_count" optional="show"/>
+                <field name="click_count" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_card_kanban" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.view_am_card_kanban</field>
+        <field name="model">advanced.marketing.card</field>
+        <field name="arch" type="xml">
+            <kanban class="o_am_kanban">
+                <templates>
+                    <t t-name="card">
+                        <field name="preview_image" widget="image" options="{'size': [0, 150]}" class="mb-2"/>
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <div class="o_am_numbers">
+                            <span><b><field name="share_count"/></b> cards</span>
+                            <span><b><field name="shared_count"/></b> shared</span>
+                            <span><b><field name="click_count"/></b> clicks</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_am_card_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.view_am_card_form</field>
+        <field name="model">advanced.marketing.card</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_send" type="object" string="Send Cards" class="btn-primary" invisible="not id"/></header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_mailings" type="object" class="oe_stat_button" icon="fa-envelope">
+                            <field name="mailing_count" widget="statinfo" string="Mailings"/>
+                        </button>
+                        <button name="action_open_shares" type="object" class="oe_stat_button" icon="fa-id-card-o">
+                            <field name="share_count" widget="statinfo" string="Cards"/>
+                        </button>
+                        <button name="action_open_opened" type="object" class="oe_stat_button" icon="fa-eye">
+                            <field name="opened_count" widget="statinfo" string="Opened"/>
+                        </button>
+                        <button name="action_open_shared" type="object" class="oe_stat_button" icon="fa-share-alt">
+                            <field name="shared_count" widget="statinfo" string="Shared"/>
+                        </button>
+                        <button name="action_open_shares" type="object" class="oe_stat_button" icon="fa-mouse-pointer">
+                            <field name="click_count" widget="statinfo" string="Clicks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="res_model" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Speakers of our open day"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="target_url" placeholder="https://"/>
+                            <field name="campaign_id"/>
+                        </group>
+                        <group>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Card" name="card">
+                            <group>
+                                <group>
+                                    <field name="template_id" widget="selection_badge"/>
+                                    <field name="header"/>
+                                    <field name="sub_header"/>
+                                    <field name="body"/>
+                                    <field name="button_label" placeholder="No button"/>
+                                    <field name="photo_field_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="background_image" widget="image" options="{'size': [160, 84]}"/>
+                                    <field name="logo" widget="image" options="{'size': [160, 84]}"/>
+                                    <div colspan="2" class="text-muted small">Use merge tags for what differs per person, such as {{name}} or another field of the recipient.</div>
+                                </group>
+                                <group>
+                                    <field name="preview_image" widget="image" nolabel="1" colspan="2" readonly="1" options="{'size': [0, 300]}"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Sharing Page" name="page">
+                            <group>
+                                <group>
+                                    <field name="request_title"/>
+                                    <field name="request_description"/>
+                                    <field name="share_text"/>
+                                </group>
+                                <group>
+                                    <field name="thank_you"/>
+                                    <field name="reward_url" placeholder="https://"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_card_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.view_am_card_search</field>
+        <field name="model">advanced.marketing.card</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/><field name="tag_ids"/><field name="campaign_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Campaign" name="group_campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/><filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_am_card_share_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.share.view_am_card_share_list</field>
+        <field name="model">advanced.marketing.card.share</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="id" optional="show"/>
+                <field name="recipient_name"/>
+                <field name="open_date" options="{'numeric': True}"/>
+                <field name="share_date" options="{'numeric': True}"/>
+                <field name="click_count"/>
+                <button name="action_open_page" type="object" string="Open Page" icon="fa-external-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_card_share_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.card.share.view_am_card_share_form</field>
+        <field name="model">advanced.marketing.card.share</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet><group>
+                <field name="card_id"/><field name="recipient_name"/><field name="open_date" options="{'numeric': True}"/><field name="share_date" options="{'numeric': True}"/>
+                <field name="click_count"/><field name="page_url" widget="CopyClipboardChar"/>
+                <field name="image" widget="image" options="{'size': [0, 300]}"/>
+            </group></sheet></form>
+        </field>
+    </record>
+
+    <record id="action_am_card" model="ir.actions.act_window">
+        <field name="name">Cards</field>
+        <field name="res_model">advanced.marketing.card</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Design a card people love to share</p><p>Everyone gets a card with their own name and photo, and you see who shared it.</p>
+        </field>
+    </record>
+
+    <record id="action_am_card_share" model="ir.actions.act_window">
+        <field name="name">Personal Cards</field>
+        <field name="res_model">advanced.marketing.card.share</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -23,5 +23,6 @@ class ResConfigSettings(models.TransientModel):
     module_advanced_accounts_accounting = fields.Boolean("Accounts and Contacts in Accounting")
     module_advanced_accounts_property_management = fields.Boolean("Accounts and Contacts in Property")
     module_advanced_accounts_social_manager = fields.Boolean("Accounts and Contacts in Social Manager")
+    module_advanced_accounts_advanced_marketing = fields.Boolean("Accounts and Contacts in Marketing Manager")
     module_advanced_accounts_event_management = fields.Boolean("Accounts and Contacts in Events")
     module_advanced_accounts_video_rooms = fields.Boolean("Accounts and Contacts in Video Rooms")

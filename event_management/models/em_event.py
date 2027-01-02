@@ -239,6 +239,16 @@ class EmEvent(models.Model):
     def action_draft(self):
         self.write({'state': 'draft'})
 
+    def action_publish(self):
+        for event in self:
+            if event.state == 'draft':
+                raise UserError(self.env._('Confirm "%s" before you publish it.', event.name))
+            event._em_get_website()
+        self.write({'is_published': True})
+
+    def action_unpublish(self):
+        self.write({'is_published': False})
+
     @api.model
     def _cron_finish_events(self):
         self.search([('state', '=', 'confirmed'), ('date_end', '<', fields.Datetime.now())]).write({'state': 'done'})
@@ -320,13 +330,44 @@ class EmEvent(models.Model):
     # Website
     # ------------------------------------------------------------------
     @api.model
-    def _em_website_domain(self, website):
+    def _em_website_domain(self, website, preview=False):
         """The events a website shows. Only those of its own company: what the
-        website sells is paid to that company."""
-        return [
-            ('is_published', '=', True), ('state', 'in', ('confirmed', 'done')),
-            ('company_id', '=', website.company_id.id), ('website_id', 'in', (False, website.id)),
-        ]
+        website sells is paid to that company. ``preview`` leaves out whether they
+        are published and confirmed."""
+        domain = [('company_id', '=', website.company_id.id), ('website_id', 'in', (False, website.id))]
+        if not preview:
+            domain += [('is_published', '=', True), ('state', 'in', ('confirmed', 'done'))]
+        return domain
+
+    def _em_get_website(self):
+        """The website that shows this event: its own, else one of its company."""
+        self.ensure_one()
+        Website = self.env['website'].sudo()
+        current = Website.get_current_website()
+        website = self.website_id.sudo()
+        if not website and current.company_id == self.company_id:
+            website = current
+        website = website or Website.search([('company_id', '=', self.company_id.id)], limit=1)
+        if not website:
+            raise UserError(self.env._(
+                '"%(event)s" belongs to %(company)s, which has no website, so it has no event page. A website only '
+                'shows events of its own company, because that company is paid for what it sells. Change the '
+                "event's Company, or make a website for %(company)s.",
+                event=self.name, company=self.company_id.name))
+        return website
+
+    def open_website_url(self):
+        """Open the event page on a website that shows it, not simply the current one."""
+        self.ensure_one()
+        website = self._em_get_website()
+        Website = self.env['website']
+        if website.domain and website != Website.get_current_website():
+            return {
+                'type': 'ir.actions.act_url',
+                'url': f'{website.domain}{Website.get_client_action_url(self.website_url)}&website_id={website.id}',
+                'target': 'self',
+            }
+        return Website.get_client_action(self.website_url, False, website.id)
 
     def _em_places_left(self):
         """Places left under the event's own maximum, or None without one."""

@@ -213,8 +213,11 @@ def plural(count, word, words=None):
     return '%d %s' % (count, word if count == 1 else (words or word + 's'))
 
 
-def ai_job_action(records, method, title, steps_method='get_ai_job_steps'):
-    """Client action that runs `method` on `records` behind the AI progress overlay."""
+def ai_job_action(records, method, title, steps_method='get_ai_job_steps', batches=None):
+    """Client action that runs `method` on `records` behind the AI progress overlay.
+
+    `batches` (a list of argument lists) calls `method` once per batch, each in its own request
+    and with its own AI step in the overlay."""
     return {
         'type': 'ir.actions.client',
         'tag': 'social_manager_ai_job',
@@ -224,6 +227,7 @@ def ai_job_action(records, method, title, steps_method='get_ai_job_steps'):
             'method': method,
             'steps_method': steps_method,
             'title': title,
+            'batches': batches or [[]],
         },
     }
 
