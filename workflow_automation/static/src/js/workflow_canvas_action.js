@@ -4,8 +4,8 @@ import { Component, useState, useRef, onMounted, onWillUnmount } from "@odoo/owl
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
-const NODE_WIDTH = 200;
-const NODE_HEIGHT = 80;
+export const NODE_WIDTH = 200;
+export const NODE_HEIGHT = 80;
 
 const STEP_TYPE_CONFIG = {
     create_record:      { icon: "fa-plus-circle",    color: "#3498DB", label: "Create Record" },
@@ -31,22 +31,56 @@ Object.entries(STEP_TYPE_CONFIG).forEach(([value, cfg], index) => {
     stepTypeRegistry.add(value, cfg, { sequence: (index + 1) * 10 });
 });
 
+/**
+ * The visual workflow editor. Other apps reuse it for their own flows: extend
+ * the class and override the static settings below (Marketing Manager does).
+ * Flow models need name, canvas_zoom, canvas_pan_x and canvas_pan_y; step
+ * models name, step_type, canvas_x, canvas_y, active, sequence and an
+ * action_duplicate() that returns the new id.
+ */
 export class WorkflowCanvasAction extends Component {
     static template = "workflow_automation.WorkflowCanvasAction";
     static props = ["action", "actionService?", "*"];
+
+    static flowModel = "wf.automation";
+    static stepModel = "wf.step";
+    static connectionModel = "wf.step.connection";
+    /** Many2one to the flow, on both the step and the connection model. */
+    static flowField = "workflow_id";
+    /** Registry category with the step types. */
+    static stepTypeCategory = "workflow_automation.step_types";
+    static flowFields = ["name", "canvas_zoom", "canvas_pan_x", "canvas_pan_y"];
+    static stepFields = [
+        "id", "name", "step_type", "canvas_x", "canvas_y", "condition_type",
+        "active", "sequence", "api_method", "api_url_slug",
+    ];
+    static connectionFields = [
+        "id", "from_step_id", "to_step_id", "label", "condition_type",
+        "condition_domain", "condition_expression", "sequence",
+    ];
+    /** Values of a connection that was just drawn. */
+    static connectionDefaults = { condition_type: "none" };
+    /** Connection fields saved from the side panel, with their empty value. */
+    static connectionPanelFields = {
+        condition_type: "none",
+        condition_domain: "[]",
+        condition_expression: "",
+        label: "",
+    };
 
     setup() {
         this.orm = useService("orm");
         this.actionService = useService("action");
         this.notification = useService("notification");
         this.canvasOuter = useRef("canvasOuter");
-        this.stepTypes = stepTypeRegistry.getEntries().map(([value, cfg]) => ({ value, ...cfg }));
+        this.stepTypeRegistry = registry.category(this.constructor.stepTypeCategory);
+        this.stepTypes = this.stepTypeRegistry.getEntries().map(([value, cfg]) => ({ value, ...cfg }));
 
         // params is the canonical place for client-action data; context is the fallback.
         // Always coerce to Number — JSON can sometimes deliver strings.
         const rawId =
-            this.props.action.params?.workflow_id ??
-            this.props.action.context?.workflow_id;
+            this.props.action.params?.[this.constructor.flowField] ??
+            this.props.action.context?.[this.constructor.flowField];
         this.workflowId = rawId ? Number(rawId) : null;
 
         this.state = useState({
@@ -97,11 +131,11 @@ export class WorkflowCanvasAction extends Component {
         }
         try {
             const [wf] = await this.orm.read(
-                "wf.automation",
+                this.constructor.flowModel,
                 [this.workflowId],
-                ["name", "canvas_zoom", "canvas_pan_x", "canvas_pan_y"]
+                this.constructor.flowFields
             );
-            this.state.workflowName = wf.name;
+            this.onFlowLoaded(wf);
             if (wf.canvas_zoom) {
                 this.state.zoom = wf.canvas_zoom;
                 this.state.panX = wf.canvas_pan_x || 80;
@@ -109,26 +143,13 @@ export class WorkflowCanvasAction extends Component {
             }
 
             const steps = await this.orm.searchRead(
-                "wf.step",
-                [["workflow_id", "=", this.workflowId]],
-                ["id", "name", "step_type", "canvas_x", "canvas_y", "condition_type",
-                 "active", "sequence", "api_method", "api_url_slug"],
+                this.constructor.stepModel,
+                [[this.constructor.flowField, "=", this.workflowId]],
+                this.constructor.stepFields,
                 { context: { active_test: false } }
             );
 
-            const rawConns = await this.orm.searchRead(
-                "wf.step.connection",
-                [["workflow_id", "=", this.workflowId]],
-                ["id", "from_step_id", "to_step_id", "label", "condition_type",
-                 "condition_domain", "condition_expression", "sequence"]
-            );
-
-            // Normalise many2one tuples [id, name] → id
-            const connections = rawConns.map((c) => ({
-                ...c,
-                from_step_id: Array.isArray(c.from_step_id) ? c.from_step_id[0] : c.from_step_id,
-                to_step_id: Array.isArray(c.to_step_id) ? c.to_step_id[0] : c.to_step_id,
-            }));
+            const connections = await this._fetchConnections();
 
             // Auto-layout when every step sits at the default (100, 100)
             if (steps.length > 1 && steps.every((s) => s.canvas_x === 100 && s.canvas_y === 100)) {
@@ -141,6 +162,25 @@ export class WorkflowCanvasAction extends Component {
         } finally {
             this.state.loading = false;
         }
+    }
+
+    /** The flow's own values, once read. */
+    onFlowLoaded(flow) {
+        this.state.workflowName = flow.name;
+    }
+
+    async _fetchConnections() {
+        const rawConns = await this.orm.searchRead(
+            this.constructor.connectionModel,
+            [[this.constructor.flowField, "=", this.workflowId]],
+            this.constructor.connectionFields
+        );
+        // Normalise many2one tuples [id, name] → id
+        return rawConns.map((c) => ({
+            ...c,
+            from_step_id: Array.isArray(c.from_step_id) ? c.from_step_id[0] : c.from_step_id,
+            to_step_id: Array.isArray(c.to_step_id) ? c.to_step_id[0] : c.to_step_id,
+        }));
     }
 
     _autoLayout(steps, connections) {
@@ -156,12 +196,12 @@ export class WorkflowCanvasAction extends Component {
 
     async _savePositions(steps) {
         for (const s of steps) {
-            await this.orm.write("wf.step", [s.id], { canvas_x: s.canvas_x, canvas_y: s.canvas_y });
+            await this.orm.write(this.constructor.stepModel, [s.id], { canvas_x: s.canvas_x, canvas_y: s.canvas_y });
         }
     }
 
     async _savePanZoom() {
-        await this.orm.write("wf.automation", [this.workflowId], {
+        await this.orm.write(this.constructor.flowModel, [this.workflowId], {
             canvas_zoom: this.state.zoom,
             canvas_pan_x: this.state.panX,
             canvas_pan_y: this.state.panY,
@@ -177,7 +217,7 @@ export class WorkflowCanvasAction extends Component {
     }
 
     getStepConfig(type) {
-        return stepTypeRegistry.get(type, null) || { icon: "fa-cog", color: "#95A5A6", label: type };
+        return this.stepTypeRegistry.get(type, null) || { icon: "fa-cog", color: "#95A5A6", label: type };
     }
 
     nodeStyle(step) {
@@ -186,6 +226,21 @@ export class WorkflowCanvasAction extends Component {
 
     nodeHeaderStyle(step) {
         return `background:${this.getStepConfig(step.step_type).color};`;
+    }
+
+    /** Whether the connection is only followed in some cases (drawn dashed). */
+    isConditional(conn) {
+        return conn.condition_type !== "none";
+    }
+
+    /** Text shown on the connection's line. */
+    connectionLabel(conn) {
+        return conn.label || (this.isConditional(conn) ? "\u25C6 condition" : "");
+    }
+
+    /** Whether the step shows the filter badge. */
+    stepHasCondition(step) {
+        return step.condition_type !== "none";
     }
 
     isEntryStep(step) {
@@ -309,19 +364,17 @@ export class WorkflowCanvasAction extends Component {
         if (dup) return;
 
         // orm.create() in Odoo 19 requires an array of record dicts and returns an array of IDs
-        const [newId] = await this.orm.create("wf.step.connection", [{
+        const [newId] = await this.orm.create(this.constructor.connectionModel, [{
             from_step_id: fromStepId,
             to_step_id: toStepId,
-            condition_type: "none",
+            ...this.constructor.connectionDefaults,
         }]);
         this.state.connections.push({
             id: newId,
             from_step_id: fromStepId,
             to_step_id: toStepId,
-            label: "",
-            condition_type: "none",
-            condition_domain: "[]",
-            condition_expression: "",
+            ...this.constructor.connectionPanelFields,
+            ...this.constructor.connectionDefaults,
             sequence: 10,
         });
     }
@@ -353,7 +406,7 @@ export class WorkflowCanvasAction extends Component {
             const step = this.state.steps.find((s) => s.id === stepId);
             this.state._dragging = null;
             if (step) {
-                await this.orm.write("wf.step", [step.id], {
+                await this.orm.write(this.constructor.stepModel, [step.id], {
                     canvas_x: step.canvas_x,
                     canvas_y: step.canvas_y,
                 });
@@ -445,10 +498,10 @@ export class WorkflowCanvasAction extends Component {
             ? Math.max(...this.state.steps.map((s) => s.sequence || 10)) + 10
             : 10;
 
-        const cfg = stepTypeRegistry.get(stepType, { label: "New Step" });
+        const cfg = this.stepTypeRegistry.get(stepType, { label: "New Step" });
         // orm.create() in Odoo 19 requires an array of record dicts and returns an array of IDs
-        const [newId] = await this.orm.create("wf.step", [{
-            workflow_id: this.workflowId,
+        const [newId] = await this.orm.create(this.constructor.stepModel, [{
+            [this.constructor.flowField]: this.workflowId,
             name: cfg.label,
             step_type: stepType,
             canvas_x: x,
@@ -474,7 +527,7 @@ export class WorkflowCanvasAction extends Component {
         this.actionService.doAction(
             {
                 type: "ir.actions.act_window",
-                res_model: "wf.step",
+                res_model: this.constructor.stepModel,
                 res_id: stepId,
                 views: [[false, "form"]],
                 target: "new",
@@ -487,8 +540,8 @@ export class WorkflowCanvasAction extends Component {
         const connIds = this.state.connections
             .filter((c) => c.from_step_id === stepId || c.to_step_id === stepId)
             .map((c) => c.id);
-        if (connIds.length) await this.orm.unlink("wf.step.connection", connIds);
-        await this.orm.unlink("wf.step", [stepId]);
+        if (connIds.length) await this.orm.unlink(this.constructor.connectionModel, connIds);
+        await this.orm.unlink(this.constructor.stepModel, [stepId]);
         this.state.steps = this.state.steps.filter((s) => s.id !== stepId);
         this.state.connections = this.state.connections.filter(
             (c) => c.from_step_id !== stepId && c.to_step_id !== stepId
@@ -503,7 +556,7 @@ export class WorkflowCanvasAction extends Component {
         // action_duplicate() copies all config fields, excludes connections,
         // offsets the canvas position, and returns a plain integer ID.
         const newId = await this.orm.call(
-            "wf.step",
+            this.constructor.stepModel,
             "action_duplicate",
             [stepId],
             {}
@@ -511,10 +564,9 @@ export class WorkflowCanvasAction extends Component {
 
         // Pull back the fields the canvas needs to render the new node.
         const [newStep] = await this.orm.read(
-            "wf.step",
+            this.constructor.stepModel,
             [newId],
-            ["id", "name", "step_type", "canvas_x", "canvas_y",
-             "condition_type", "active", "sequence", "api_method", "api_url_slug"],
+            this.constructor.stepFields,
             { context: { active_test: false } }
         );
 
@@ -547,12 +599,11 @@ export class WorkflowCanvasAction extends Component {
     async saveConnectionChanges() {
         const ec = this.state.editingConnection;
         if (!ec) return;
-        await this.orm.write("wf.step.connection", [ec.id], {
-            condition_type: ec.condition_type,
-            condition_domain: ec.condition_domain || "[]",
-            condition_expression: ec.condition_expression || "",
-            label: ec.label || "",
-        });
+        const vals = {};
+        for (const [field, empty] of Object.entries(this.constructor.connectionPanelFields)) {
+            vals[field] = ec[field] || empty;
+        }
+        await this.orm.write(this.constructor.connectionModel, [ec.id], vals);
         const idx = this.state.connections.findIndex((c) => c.id === ec.id);
         if (idx >= 0) Object.assign(this.state.connections[idx], ec);
         this.notification.add("Connection saved", { type: "success" });
@@ -561,7 +612,7 @@ export class WorkflowCanvasAction extends Component {
     }
 
     async deleteConnection(connId) {
-        await this.orm.unlink("wf.step.connection", [connId]);
+        await this.orm.unlink(this.constructor.connectionModel, [connId]);
         this.state.connections = this.state.connections.filter((c) => c.id !== connId);
         this.state.selectedConnectionId = null;
         this.state.editingConnection = null;
@@ -573,7 +624,7 @@ export class WorkflowCanvasAction extends Component {
         this.actionService.doAction(
             {
                 type: "ir.actions.act_window",
-                res_model: "wf.step.connection",
+                res_model: this.constructor.connectionModel,
                 res_id: connId,
                 views: [[false, "form"]],
                 target: "new",
@@ -593,24 +644,14 @@ export class WorkflowCanvasAction extends Component {
 
     // Lightweight refresh — reloads only connection records, no spinner.
     async _refreshConnections() {
-        const rawConns = await this.orm.searchRead(
-            "wf.step.connection",
-            [["workflow_id", "=", this.workflowId]],
-            ["id", "from_step_id", "to_step_id", "label", "condition_type",
-             "condition_domain", "condition_expression", "sequence"]
-        );
-        this.state.connections = rawConns.map((c) => ({
-            ...c,
-            from_step_id: Array.isArray(c.from_step_id) ? c.from_step_id[0] : c.from_step_id,
-            to_step_id:   Array.isArray(c.to_step_id)   ? c.to_step_id[0]   : c.to_step_id,
-        }));
+        this.state.connections = await this._fetchConnections();
     }
 
     async saveLayout() {
         this.state.saving = true;
         try {
             for (const s of this.state.steps) {
-                await this.orm.write("wf.step", [s.id], { canvas_x: s.canvas_x, canvas_y: s.canvas_y });
+                await this.orm.write(this.constructor.stepModel, [s.id], { canvas_x: s.canvas_x, canvas_y: s.canvas_y });
             }
             await this._savePanZoom();
             this.notification.add("Layout saved", { type: "success" });
@@ -622,7 +663,7 @@ export class WorkflowCanvasAction extends Component {
     goBack() {
         this.actionService.doAction({
             type: "ir.actions.act_window",
-            res_model: "wf.automation",
+            res_model: this.constructor.flowModel,
             res_id: this.workflowId,
             views: [[false, "form"]],
         });

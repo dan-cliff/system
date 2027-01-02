@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_list_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.list.view_am_list_list</field>
+        <field name="model">advanced.marketing.list</field>
+        <field name="arch" type="xml">
+            <list>
+                <header><button name="%(action_am_merge_lists)d" type="action" string="Merge"/></header>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="contact_count" optional="show"/>
+                <field name="email_count" optional="show"/>
+                <field name="sms_count" optional="show"/>
+                <field name="optout_count" optional="show"/>
+                <field name="is_public" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_list_kanban" model="ir.ui.view">
+        <field name="name">advanced.marketing.list.view_am_list_kanban</field>
+        <field name="model">advanced.marketing.list</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" class="o_am_kanban">
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="object" name="action_send_email" class="dropdown-item">Send an Email</a>
+                        <a role="menuitem" type="object" name="action_send_sms" class="dropdown-item">Send a Text</a>
+                        <a role="menuitem" type="open" class="dropdown-item">Edit</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <a type="object" name="action_open_contacts" class="o_am_big"><field name="contact_count"/> <span class="fs-6 fw-normal">contacts</span></a>
+                        <div class="o_am_numbers">
+                            <span><b><field name="email_count"/></b> email</span>
+                            <span><b><field name="sms_count"/></b> SMS</span>
+                            <span><b><field name="optout_count"/></b> unsubscribed</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_am_list_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.list.view_am_list_form</field>
+        <field name="model">advanced.marketing.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send_email" type="object" string="Send an Email" class="btn-primary"/>
+                    <button name="action_send_sms" type="object" string="Send a Text"/>
+                    <button name="%(action_am_paste_contacts)d" type="action" string="Paste Contacts" context="{'default_list_ids': [id]}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_contacts" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="contact_count" widget="statinfo" string="Contacts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Newsletter"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="is_public"/>
+                            <field name="description" placeholder="What people get when they join this list"/>
+                        </group>
+                        <group>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="email_count"/>
+                            <field name="sms_count"/>
+                            <field name="optout_count"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_list_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.list.view_am_list_search</field>
+        <field name="model">advanced.marketing.list</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="responsible_person_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <filter string="Shown in Preferences" name="public" domain="[('is_public', '=', True)]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group><filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/><filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/></group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_am_contact_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.contact.view_am_contact_list</field>
+        <field name="model">advanced.marketing.contact</field>
+        <field name="arch" type="xml">
+            <list>
+                <header><button name="action_add_to_list" type="object" string="Add to Mailing List"/></header>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="email"/>
+                <field name="phone" optional="show"/>
+                <field name="company_name" optional="show"/>
+                <field name="list_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                <field name="country_id" optional="hide"/>
+                <field name="is_blacklisted" optional="hide"/>
+                <field name="message_bounce" optional="hide"/>
+                <field name="create_date" options="{'numeric': True}" optional="hide"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_contact_kanban" model="ir.ui.view">
+        <field name="name">advanced.marketing.contact.view_am_contact_kanban</field>
+        <field name="model">advanced.marketing.contact</field>
+        <field name="arch" type="xml">
+            <kanban class="o_am_kanban">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="company_name" class="text-muted"/>
+                        <field name="email"/>
+                        <field name="phone"/>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_am_contact_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.contact.view_am_contact_form</field>
+        <field name="model">advanced.marketing.contact</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_blacklist_email" type="object" string="Block Email" invisible="is_blacklisted or not email"/>
+                    <button name="action_unblacklist_email" type="object" string="Unblock Email" invisible="not is_blacklisted"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not is_blacklisted">This address is blocked and gets no marketing emails.</div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_traces" type="object" class="oe_stat_button" icon="fa-paper-plane">
+                            <field name="trace_count" widget="statinfo" string="Messages"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="is_blacklisted" invisible="1"/>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Alex Example"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="company_name"/>
+                            <field name="country_id"/>
+                        </group>
+                        <group>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="message_bounce" invisible="not message_bounce"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Mailing Lists" name="lists">
+                            <field name="subscription_ids">
+                                <list>
+                                    <field name="id" optional="show"/>
+                                    <field name="list_id"/>
+                                    <field name="opt_out"/>
+                                    <field name="opt_out_date" options="{'numeric': True}"/>
+                                    <field name="reason_id"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="list_id"/>
+                                        <field name="opt_out"/>
+                                        <field name="opt_out_date" options="{'numeric': True}" invisible="not opt_out"/>
+                                        <field name="reason_id" invisible="not opt_out"/>
+                                        <field name="feedback" invisible="not opt_out"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_contact_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.contact.view_am_contact_search</field>
+        <field name="model">advanced.marketing.contact</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('email', 'ilike', self), ('company_name', 'ilike', self)]"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="list_ids"/>
+                <field name="tag_ids"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Has an Email" name="has_email" domain="[('email_normalized', '!=', False)]"/>
+                <filter string="Has a Mobile" name="has_phone" domain="[('phone_sanitized', '!=', False)]"/>
+                <filter string="Blocked" name="blocked" domain="[('is_blacklisted', '=', True)]"/>
+                <filter string="Bounced" name="bounced" domain="[('message_bounce', '&gt;', 0)]"/>
+                <separator/>
+                <filter name="create_date" date="create_date"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Country" name="group_country" context="{'group_by': 'country_id'}"/>
+                    <filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/><filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_am_subscription_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.subscription.view_am_subscription_list</field>
+        <field name="model">advanced.marketing.subscription</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="id" optional="show"/>
+                <field name="contact_id"/>
+                <field name="list_id"/>
+                <field name="opt_out"/>
+                <field name="opt_out_date" options="{'numeric': True}"/>
+                <field name="reason_id"/>
+                <field name="feedback" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_subscription_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.subscription.view_am_subscription_form</field>
+        <field name="model">advanced.marketing.subscription</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet><group>
+                    <field name="contact_id"/>
+                    <field name="list_id"/>
+                    <field name="opt_out"/>
+                    <field name="opt_out_date" options="{'numeric': True}" invisible="not opt_out"/>
+                    <field name="reason_id" invisible="not opt_out"/>
+                    <field name="feedback" invisible="not opt_out"/>
+                </group></sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_subscription_graph" model="ir.ui.view">
+        <field name="name">advanced.marketing.subscription.view_am_subscription_graph</field>
+        <field name="model">advanced.marketing.subscription</field>
+        <field name="arch" type="xml">
+            <graph type="pie"><field name="reason_id"/></graph>
+        </field>
+    </record>
+
+    <record id="action_am_list" model="ir.actions.act_window">
+        <field name="name">Mailing Lists</field>
+        <field name="res_model">advanced.marketing.list</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Make your first mailing list</p><p>A list holds the contacts who want to hear from you about one subject.</p>
+        </field>
+    </record>
+
+    <record id="action_am_contact" model="ir.actions.act_window">
+        <field name="name">Contacts</field>
+        <field name="res_model">advanced.marketing.contact</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first contact</p><p>Type them in, paste a list of addresses or import a spreadsheet.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="advanced_marketing.HtmlFrame">
+        <iframe t-ref="frame" t-att-srcdoc="props.html" t-att-title="props.title" t-att-class="props.class || ''"
+                sandbox="allow-same-origin" t-on-load="onLoad"/>
+    </t>
+
+    <t t-name="advanced_marketing.InlineText">
+        <div t-ref="root" class="o_am_inline" t-att-style="props.style" contenteditable="true" spellcheck="true"
+             role="textbox" aria-multiline="true" t-att-aria-label="props.label"
+             t-on-input="changed" t-on-paste="onPaste" t-on-blur="saveRange" t-on-keyup="saveRange" t-on-mouseup="saveRange"/>
+    </t>
+
+    <t t-name="advanced_marketing.BlockList">
+        <div t-ref="root" class="o_am_blocks" t-att-class="{ o_am_blocks_empty: !props.blocks.length }"
+             t-on-dragover="onDragOver" t-on-drop="onDrop">
+            <t t-foreach="props.blocks" t-as="block" t-key="block.id">
+                <div class="o_am_block" t-att-data-block-id="block.id"
+                     t-att-class="{ o_am_selected: state.selected === block.id, o_am_drop_before: isDrop(block_index) }"
+                     t-att-style="blockStyle(block)" t-on-click.stop="() => this.designer.select(block.id)">
+                    <div class="o_am_block_tools" t-on-click.stop="">
+                        <span class="o_am_handle" draggable="true" title="Drag to move"
+                              t-on-dragstart="(ev) => this.designer.startDrag(ev, { id: block.id, type: block.type })"
+                              t-on-dragend="() => this.designer.endDrag()"><i class="fa fa-arrows"/> <t t-esc="types[block.type]?.label || block.type"/></span>
+                        <button type="button" title="Move up" t-on-click="() => this.designer.move(block.id, -1)"><i class="fa fa-chevron-up"/></button>
+                        <button type="button" title="Move down" t-on-click="() => this.designer.move(block.id, 1)"><i class="fa fa-chevron-down"/></button>
+                        <button type="button" title="Duplicate" t-on-click="() => this.designer.duplicate(block.id)"><i class="fa fa-clone"/></button>
+                        <button type="button" title="Delete" t-on-click="() => this.designer.remove(block.id)"><i class="fa fa-trash"/></button>
+                    </div>
+
+                    <InlineText t-if="block.type === 'heading'" value="block.text || ''" rich="false" label="types.heading.label"
+                                style="`font-size:${block.size || 28}px;line-height:1.25;font-weight:bold;color:${block.color || 'inherit'};`"
+                                onChange="(value) => this.designer.set(block, 'text', value)" register="this.designer.registerInline(block.id)"/>
+                    <InlineText t-elif="block.type === 'text'" value="block.html || ''" rich="true" label="types.text.label"
+                                style="`font-size:${block.size || 16}px;line-height:1.55;color:${block.color || 'inherit'};`"
+                                onChange="(value) => this.designer.set(block, 'html', value)" register="this.designer.registerInline(block.id)"/>
+                    <t t-elif="block.type === 'image' or block.type === 'video'">
+                        <img t-if="block.src" t-att-src="block.src" t-att-alt="block.alt || ''"
+                             t-attf-style="width:{{ block.width || 100 }}%;border-radius:{{ block.radius || 0 }}px;"/>
+                        <div t-else="" class="o_am_placeholder"><i class="fa fa-picture-o"/> Choose a picture</div>
+                        <div t-if="block.type === 'video'" class="o_am_linklike">&#9654; <t t-esc="block.label"/></div>
+                    </t>
+                    <span t-elif="block.type === 'button'" class="o_am_button"
+                          t-attf-style="background-color:{{ block.background }};color:{{ block.color }};border-radius:{{ block.radius }}px;">
+                        <t t-esc="block.label"/>
+                        <i t-if="!block.url" class="fa fa-chain-broken ms-2" title="Fill in the link: without one the button is left out"/>
+                    </span>
+                    <div t-elif="block.type === 'divider'" t-attf-style="border-top:1px solid {{ block.color || '#D9DBEE' }};"/>
+                    <div t-elif="block.type === 'spacer'" t-attf-style="height:{{ block.height || 24 }}px;"/>
+                    <div t-elif="block.type === 'columns'" class="o_am_columns">
+                        <div t-foreach="block.columns" t-as="column" t-key="column_index">
+                            <BlockList blocks="column.blocks" container="block.id + ':' + column_index" designer="designer"/>
+                        </div>
+                    </div>
+                    <t t-elif="block.type === 'social'">
+                        <span t-foreach="block.links" t-as="link" t-key="link_index" class="o_am_network" t-att-class="{ 'opacity-50': !link.url }"
+                              t-attf-style="background-color:{{ networks[link.network]?.[1] }};" t-esc="networks[link.network]?.[0]"/>
+                    </t>
+                    <t t-elif="block.type === 'card'">
+                        <img src="/advanced_marketing/static/description/card_sample.png" alt="" class="w-100 rounded-3"/>
+                        <div class="o_am_linklike" t-esc="block.label"/>
+                    </t>
+                    <HtmlFrame t-elif="block.type === 'html'" html="block.html || ''" title="types.html.label" fit="true" class="'o_am_html'"/>
+                    <div t-elif="block.type === 'footer'" t-attf-style="font-size:12px;line-height:1.6;color:{{ block.color || '#6B6FA8' }};">
+                        <div t-if="block.text" class="mb-3" style="white-space:pre-line" t-esc="block.text"/>
+                        <b>Company name and address</b><br/>
+                        <span class="o_am_linklike">Unsubscribe or change preferences</span> | <span class="o_am_linklike">View in browser</span>
+                    </div>
+                </div>
+            </t>
+            <div t-if="isDrop(props.blocks.length)" class="o_am_drop_end"/>
+            <div t-if="!props.blocks.length" class="o_am_placeholder">Drag a block here</div>
+        </div>
+    </t>
+
+    <!-- One setting of a block or of the style. Uses: target, field -->
+    <t t-name="advanced_marketing.DesignerControl">
+        <div class="o_am_control" t-on-click.stop="">
+            <t t-set="value" t-value="target[field.name] ?? field.default ?? ''"/>
+            <label><t t-esc="field.label"/>
+                <output t-if="field.control === 'range'" t-esc="value"/>
+                <input t-if="field.control === 'text'" type="text" class="form-control" t-att-value="value" t-att-placeholder="field.placeholder"
+                       t-on-input="(ev) => this.set(target, field.name, ev.target.value)"/>
+                <textarea t-elif="field.control === 'textarea' or field.control === 'code'" class="form-control" rows="6"
+                          t-att-class="{ 'font-monospace small': field.control === 'code' }" t-att-value="value"
+                          t-on-input="(ev) => this.set(target, field.name, ev.target.value)"/>
+                <input t-elif="field.control === 'range'" type="range" class="form-range" t-att-min="field.min" t-att-max="field.max" t-att-step="field.step || 1"
+                       t-att-value="value" t-on-input="(ev) => this.set(target, field.name, parseInt(ev.target.value))"/>
+                <input t-elif="field.control === 'color'" type="color" class="form-control form-control-color" t-att-value="value || '#FFFFFF'"
+                       t-on-input="(ev) => this.set(target, field.name, ev.target.value.toUpperCase())"/>
+                <select t-elif="field.control === 'select'" class="form-select" t-on-change="(ev) => this.set(target, field.name, ev.target.value)">
+                    <option t-foreach="field.options" t-as="option" t-key="option[0]" t-att-value="option[0]" t-att-selected="option[0] === value" t-esc="option[1]"/>
+                </select>
+            </label>
+            <button t-if="field.clearable and target[field.name]" type="button" class="btn btn-link btn-sm p-0" t-on-click="() => this.set(target, field.name, '')">None</button>
+            <div t-if="field.control === 'align'" class="btn-group w-100">
+                <button t-foreach="['left', 'center', 'right']" t-as="side" t-key="side" type="button" class="btn btn-light" t-att-title="side"
+                        t-att-aria-pressed="value === side ? 'true' : 'false'" t-att-class="{ active: value === side }" t-on-click="() => this.set(target, 'align', side)"><i t-attf-class="fa fa-align-{{ side }}"/></button>
+            </div>
+            <div t-if="field.control === 'columns'" class="btn-group w-100">
+                <button t-foreach="[1, 2, 3]" t-as="count" t-key="count" type="button" class="btn btn-light" t-att-class="{ active: target.columns.length === count }"
+                        t-on-click="() => this.setColumns(target, count)" t-esc="count"/>
+            </div>
+            <div t-if="field.control === 'image'">
+                <img t-if="value" t-att-src="value" alt="" class="o_am_thumb"/>
+                <label class="btn btn-secondary w-100">
+                    <i t-attf-class="fa {{ state.uploading ? 'fa-spinner fa-spin' : 'fa-upload' }} me-1"/> Upload
+                    <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" t-on-change="(ev) => this.upload(ev, target, field.name)"/>
+                </label>
+                <input type="text" class="form-control mt-2" aria-label="Address of the picture" placeholder="or https://" t-att-value="value"
+                       t-on-change="(ev) => this.set(target, field.name, ev.target.value)"/>
+            </div>
+            <div t-if="field.control === 'links'">
+                <div t-foreach="target.links" t-as="link" t-key="link_index" class="d-flex gap-1 mb-2">
+                    <select class="form-select w-auto" aria-label="Network" t-on-change="(ev) => this.set(link, 'network', ev.target.value)">
+                        <option t-foreach="Object.keys(networks)" t-as="network" t-key="network" t-att-value="network" t-att-selected="network === link.network" t-esc="networks[network][0]"/>
+                    </select>
+                    <input type="text" class="form-control" aria-label="Address" placeholder="https://" t-att-value="link.url" t-on-input="(ev) => this.set(link, 'url', ev.target.value)"/>
+                    <button type="button" class="btn btn-light" title="Remove" t-on-click="() => { target.links.splice(link_index, 1); this.changed(); }"><i class="fa fa-times"/></button>
+                </div>
+                <button type="button" class="btn btn-link btn-sm p-0" t-on-click="() => { target.links.push({ network: 'website', url: '' }); this.changed(); }">Add a link</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="advanced_marketing.EmailDesigner">
+        <div class="o_am_designer" t-att-class="{ o_am_readonly: props.readonly }">
+            <div class="o_am_designer_bar">
+                <t t-if="!props.readonly">
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-light" title="Undo" t-att-disabled="!state.canUndo" t-on-click="undo"><i class="fa fa-undo"/></button>
+                        <button type="button" class="btn btn-light" title="Redo" t-att-disabled="!state.canRedo" t-on-click="redo"><i class="fa fa-repeat"/></button>
+                    </div>
+                    <!-- mousedown would take the cursor out of the text -->
+                    <div t-if="state.mode === 'edit' and ['text', 'heading', 'button'].includes(selectedBlock?.type)" class="d-flex flex-wrap gap-1"
+                         t-on-mousedown="(ev) => ['BUTTON', 'I'].includes(ev.target.tagName) and ev.preventDefault()">
+                        <t t-if="selectedBlock.type === 'text'">
+                            <button type="button" class="btn btn-light" title="Bold" t-on-click="() => this.format('bold')"><i class="fa fa-bold"/></button>
+                            <button type="button" class="btn btn-light" title="Italic" t-on-click="() => this.format('italic')"><i class="fa fa-italic"/></button>
+                            <button type="button" class="btn btn-light" title="Underline" t-on-click="() => this.format('underline')"><i class="fa fa-underline"/></button>
+                            <button type="button" class="btn btn-light" title="Bullets" t-on-click="() => this.format('insertUnorderedList')"><i class="fa fa-list-ul"/></button>
+                            <button type="button" class="btn btn-light" title="Numbers" t-on-click="() => this.format('insertOrderedList')"><i class="fa fa-list-ol"/></button>
+                            <button type="button" class="btn btn-light" title="Link" t-on-click="() => { this.state.linkOpen = !this.state.linkOpen; }"><i class="fa fa-link"/></button>
+                            <button type="button" class="btn btn-light" title="Clear formatting" t-on-click="() => this.format('removeFormat')"><i class="fa fa-eraser"/></button>
+                            <form t-if="state.linkOpen" class="d-flex gap-1" t-on-submit.prevent.stop="(ev) => this.applyLink(ev.target.elements.link.value)">
+                                <input name="link" class="form-control" placeholder="https:// (empty removes the link)" aria-label="Link"/>
+                                <button class="btn btn-primary">Apply</button>
+                            </form>
+                        </t>
+                        <select class="form-select w-auto" aria-label="Insert a merge tag" t-on-change="(ev) => { this.insertTag(ev.target.value); ev.target.value = ''; }">
+                            <option value="">Merge tag…</option>
+                            <option t-foreach="mergeTags" t-as="tag" t-key="tag[0]" t-att-value="tag[0]" t-esc="tag[1]"/>
+                        </select>
+                    </div>
+                </t>
+                <div class="btn-group ms-auto">
+                    <button t-if="!props.readonly" type="button" class="btn btn-light" t-att-class="{ active: state.mode === 'edit' }" t-on-click="() => this.showPreview('edit')"><i class="fa fa-pencil me-1"/>Design</button>
+                    <button type="button" class="btn btn-light" t-att-class="{ active: state.mode === 'desktop' }" t-on-click="() => this.showPreview('desktop')"><i class="fa fa-desktop me-1"/>Desktop</button>
+                    <button type="button" class="btn btn-light" t-att-class="{ active: state.mode === 'mobile' }" t-on-click="() => this.showPreview('mobile')"><i class="fa fa-mobile me-1"/>Phone</button>
+                </div>
+            </div>
+
+            <div t-if="state.mode !== 'edit'" class="o_am_preview" t-att-data-mode="state.mode">
+                <HtmlFrame html="state.preview" title="'Preview'"/>
+            </div>
+            <div t-else="" class="o_am_designer_body">
+                <div class="o_am_page" t-att-style="pageStyle" t-on-click="() => this.select(null)">
+                    <div class="o_am_email" t-att-style="emailStyle">
+                        <BlockList blocks="state.design.blocks" container="'root'" designer="this"/>
+                    </div>
+                </div>
+                <aside class="o_am_side">
+                    <div class="o_am_tabs" role="tablist">
+                        <button type="button" role="tab" t-att-aria-selected="state.tab === 'add' ? 'true' : 'false'" t-on-click="() => { this.state.tab = 'add'; }">Blocks</button>
+                        <button t-if="selectedBlock" type="button" role="tab" t-att-aria-selected="state.tab === 'edit' ? 'true' : 'false'" t-on-click="() => { this.state.tab = 'edit'; }">Edit</button>
+                        <button type="button" role="tab" t-att-aria-selected="state.tab === 'style' ? 'true' : 'false'" t-on-click="() => { this.state.tab = 'style'; }">Style</button>
+                        <button type="button" role="tab" t-att-aria-selected="state.tab === 'templates' ? 'true' : 'false'" t-on-click="openTemplates">Templates</button>
+                    </div>
+                    <div t-if="state.tab === 'add'" class="o_am_palette">
+                        <button t-foreach="palette" t-as="item" t-key="item.type" type="button" draggable="true"
+                                t-on-dragstart="(ev) => this.startDrag(ev, { type: item.type })" t-on-dragend="endDrag" t-on-click="() => this.add(item.type)">
+                            <i t-attf-class="fa {{ item.icon }}"/><t t-esc="item.label"/>
+                        </button>
+                    </div>
+                    <div t-elif="state.tab === 'edit' and selectedBlock" t-key="state.selected">
+                        <h6 t-esc="types[selectedBlock.type]?.label"/>
+                        <p t-if="types[selectedBlock.type]?.help" class="text-muted small" t-esc="types[selectedBlock.type].help"/>
+                        <t t-foreach="types[selectedBlock.type]?.fields || []" t-as="field" t-key="field.name">
+                            <t t-call="advanced_marketing.DesignerControl"><t t-set="target" t-value="selectedBlock"/></t>
+                        </t>
+                    </div>
+                    <div t-elif="state.tab === 'style'">
+                        <t t-foreach="styleFields" t-as="field" t-key="field.name">
+                            <t t-call="advanced_marketing.DesignerControl"><t t-set="target" t-value="state.design.settings"/></t>
+                        </t>
+                    </div>
+                    <div t-elif="state.tab === 'templates'" class="o_am_templates">
+                        <i t-if="!state.templates" class="fa fa-spinner fa-spin"/>
+                        <button t-foreach="state.templates || []" t-as="template" t-key="template.id" type="button" t-on-click="() => this.useTemplate(template)">
+                            <span class="o_am_template_picture"><HtmlFrame html="template.html" title="template.name"/></span>
+                            <b t-esc="template.name"/>
+                        </button>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </t>
+</templates>

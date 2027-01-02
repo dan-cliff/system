@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_trace_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.trace.view_am_trace_list</field>
+        <field name="model">advanced.marketing.trace</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="id" optional="show"/>
+                <field name="recipient_name"/>
+                <field name="email" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="mailing_id" optional="show"/>
+                <field name="channel" optional="show"/>
+                <field name="sent_date" options="{'numeric': True}" optional="show"/>
+                <field name="open_date" options="{'numeric': True}" optional="show"/>
+                <field name="click_date" options="{'numeric': True}" optional="show"/>
+                <field name="reply_date" options="{'numeric': True}" optional="hide"/>
+                <field name="unsubscribe_date" options="{'numeric': True}" optional="hide"/>
+                <field name="reason" optional="show"/>
+                <field name="error" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state in ('outgoing', 'processing')" decoration-success="state in ('sent', 'opened', 'clicked', 'replied')" decoration-danger="state in ('bounced', 'failed')" decoration-muted="state == 'cancelled'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_trace_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.trace.view_am_trace_form</field>
+        <field name="model">advanced.marketing.trace</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_open_recipient" type="object" string="Open Recipient" invisible="not res_id"/>
+                    <field name="state" widget="badge" decoration-info="state in ('outgoing', 'processing')" decoration-success="state in ('sent', 'opened', 'clicked', 'replied')" decoration-danger="state in ('bounced', 'failed')" decoration-muted="state == 'cancelled'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="recipient_name"/>
+                            <field name="email"/>
+                            <field name="phone"/>
+                            <field name="mailing_id"/>
+                            <field name="campaign_id"/>
+                            <field name="automation_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="res_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="sent_date" options="{'numeric': True}"/>
+                            <field name="open_date" options="{'numeric': True}"/>
+                            <field name="click_date" options="{'numeric': True}"/>
+                            <field name="reply_date" options="{'numeric': True}"/>
+                            <field name="bounce_date" options="{'numeric': True}"/>
+                            <field name="unsubscribe_date" options="{'numeric': True}"/>
+                            <field name="reason" invisible="not reason"/>
+                            <field name="error" invisible="not error"/>
+                        </group>
+                    </group>
+                    <field name="click_ids">
+                        <list>
+                            <field name="id" optional="show"/>
+                            <field name="link_id"/>
+                            <field name="click_date" options="{'numeric': True}"/>
+                            <field name="country_id"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_trace_graph" model="ir.ui.view">
+        <field name="name">advanced.marketing.trace.view_am_trace_graph</field>
+        <field name="model">advanced.marketing.trace</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="sent_date" interval="day"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_am_trace_pivot" model="ir.ui.view">
+        <field name="name">advanced.marketing.trace.view_am_trace_pivot</field>
+        <field name="model">advanced.marketing.trace</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="mailing_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_am_trace_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.trace.view_am_trace_search</field>
+        <field name="model">advanced.marketing.trace</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="recipient_name"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="mailing_id"/>
+                <field name="campaign_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Email" name="email" domain="[('channel', '=', 'email')]"/>
+                <filter string="SMS" name="sms" domain="[('channel', '=', 'sms')]"/>
+                <separator/>
+                <filter string="Opened" name="opened" domain="[('open_date', '!=', False)]"/>
+                <filter string="Clicked" name="clicked" domain="[('click_date', '!=', False)]"/>
+                <filter string="Replied" name="replied" domain="[('reply_date', '!=', False)]"/>
+                <filter string="Not Delivered" name="not_delivered" domain="[('state', 'in', ('bounced', 'failed', 'cancelled'))]"/>
+                <filter string="Unsubscribed" name="unsubscribed" domain="[('unsubscribe_date', '!=', False)]"/>
+                <separator/>
+                <filter string="Without Tests" name="no_tests" domain="[('is_test', '=', False)]"/>
+                <filter name="sent_date" date="sent_date"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Email or SMS" name="group_channel" context="{'group_by': 'channel'}"/>
+                    <filter string="Mailing" name="group_mailing" context="{'group_by': 'mailing_id'}"/>
+                    <filter string="Campaign" name="group_campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter string="Sent On" name="group_sent" context="{'group_by': 'sent_date:day'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_am_trace" model="ir.actions.act_window">
+        <field name="name">Recipients</field>
+        <field name="res_model">advanced.marketing.trace</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+        <field name="context">{'search_default_no_tests': 1}</field>
+    </record>
+
+    <record id="action_am_report_messages" model="ir.actions.act_window">
+        <field name="name">Message Results</field>
+        <field name="res_model">advanced.marketing.trace</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="context">{'search_default_no_tests': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing was sent yet</p><p>Opens, clicks, replies and bounces show here.</p>
+        </field>
+    </record>
+
+    <record id="action_am_report_unsubscribed" model="ir.actions.act_window">
+        <field name="name">Unsubscribed</field>
+        <field name="res_model">advanced.marketing.subscription</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+        <field name="domain">[('opt_out', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nobody unsubscribed</p><p>Reasons people give on the preferences page show here.</p>
+        </field>
+    </record>
+
+    <record id="action_am_mail_blacklist" model="ir.actions.act_window">
+        <field name="name">Blocked Emails</field>
+        <field name="res_model">mail.blacklist</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No blocked addresses</p><p>Blocked addresses never get marketing emails.</p>
+        </field>
+    </record>
+
+    <record id="action_am_phone_blacklist" model="ir.actions.act_window">
+        <field name="name">Blocked Numbers</field>
+        <field name="res_model">phone.blacklist</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No blocked numbers</p><p>Blocked numbers never get marketing texts.</p>
+        </field>
+    </record>
+</odoo>
