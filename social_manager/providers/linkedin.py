@@ -1,3 +1,4 @@
+import re
 from urllib.parse import quote
 
 from odoo.exceptions import UserError
@@ -95,12 +96,16 @@ class LinkedInProvider(SocialProvider):
                                       'uploadedPartIds': etags}})
         return value['video']
 
+    def _product_line(self, name, url):
+        # LinkedIn cuts a post off at a reserved character (e.g. the brackets of "Mug (Large)").
+        return re.sub(r'([\\|{}@\[\]()<>#*_~])', r'\\\1', super()._product_line(name, url))
+
     def publish(self, post, channel):
         token = channel.account_id._get_access_token()
         owner = channel.external_id
         body = {
             'author': owner,
-            'commentary': self._post_text(post),
+            'commentary': self._post_text(post, channel),
             'visibility': 'PUBLIC',
             'distribution': {'feedDistribution': 'MAIN_FEED', 'targetEntities': [], 'thirdPartyDistributionChannels': []},
             'lifecycleState': 'PUBLISHED',
@@ -116,7 +121,7 @@ class LinkedInProvider(SocialProvider):
             body['content'] = {'multiImage': {'images': [
                 {'id': self._upload_image(image, owner, token), 'altText': post.name} for image in images[:20]]}}
         elif post.link_url:
-            body['commentary'] = post.message or ''
+            body['commentary'] = self._post_text(post, channel, link=False)
             body['content'] = {'article': {'source': post.link_url, 'title': post.name}}
         response = self._request('POST', 'posts', token=token, json=body, raw=True)
         urn = response.headers.get('x-restli-id') or response.headers.get('x-linkedin-id')

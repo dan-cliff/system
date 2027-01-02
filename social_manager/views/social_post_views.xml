@@ -12,6 +12,7 @@
                 <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="channel_ids" widget="many2many_tags"/>
+                <field name="product_ids" widget="many2many_tags" optional="hide"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="scheduled_date" options="{'numeric': True}" optional="show"/>
                 <field name="published_date" options="{'numeric': True}" optional="show"/>
@@ -198,6 +199,11 @@
                             <field name="event_id"/>
                             <field name="link_url" widget="url" placeholder="e.g. a product page to share"
                                    invisible="state in ('posting', 'posted') and not link_url"/>
+                            <field name="product_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="Choose from the products you sell"
+                                   readonly="state in ('posting', 'posted')"
+                                   invisible="state in ('posting', 'posted') and not product_ids"/>
+                            <field name="product_preview" invisible="not product_preview or state in ('posting', 'posted')"/>
                             <field name="post_links" invisible="not post_links"/>
                         </group>
                         <group>
@@ -297,6 +303,7 @@
                 <field name="message"/>
                 <field name="channel_ids"/>
                 <field name="event_id"/>
+                <field name="product_ids"/>
                 <field name="user_id"/>
                 <field name="company_ids" groups="base.group_multi_company"/>
                 <filter name="my_posts" string="My Posts" domain="[('user_id', '=', uid)]"/>

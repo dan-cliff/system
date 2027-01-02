@@ -40,6 +40,13 @@ class SocialPost(models.Model):
     link_url = fields.Char(string='Link to Share',
                            help='A web page to share in the post. The address of the post itself is '
                                 'shown under Link to Post once it is published.')
+    product_ids = fields.Many2many(
+        'product.template', 'social_post_product_rel', 'post_id', 'product_id', string='Featured Products',
+        tracking=True, domain="[('sale_ok', '=', True), '|', ('company_id', '=', False), "
+                              "('company_id', 'in', company_ids)]",
+        help='Products you sell that this post is about. They are tagged where the platform supports it, and '
+             'listed below the content elsewhere, with a link to their shop page when they have one.')
+    product_preview = fields.Text(string='Added to the Post', compute='_compute_product_preview')
     post_links = fields.Html(string='Link to Post', compute='_compute_post_links', sanitize=False,
                              help='Opens the published post on each Page / Channel.')
     attachment_ids = fields.Many2many('ir.attachment', 'social_post_attachment_rel', 'post_id',
@@ -237,6 +244,27 @@ class SocialPost(models.Model):
             post.can_delete = (post._privilege_covers('unlink')
                                or bool(channels) and channels._user_has_level('delete'))
 
+    @api.depends('product_ids.name', 'company_ids')
+    def _compute_product_preview(self):
+        for post in self:
+            lines = []
+            for product in post.product_ids._origin:
+                url = post._product_url(product.sudo(), post.company_id)
+                lines.append('%s: %s' % (product.name, url) if url else product.name)
+            post.product_preview = '\n'.join(lines)
+
+    @api.model
+    def _product_url(self, product, company):
+        """The address of the product's page in the online shop (of `company` when it has its own), or
+        False when eCommerce isn't installed or the product isn't published there."""
+        product = product.sudo()
+        if 'website_url' not in product._fields or not (product.is_published and product.sale_ok and product.active):
+            return False
+        Website = self.env['website'].sudo()
+        website = product.website_id or company.sudo().website_id or Website.search([], limit=1)
+        product = product.with_context(lang=website.default_lang_id.code or self.env.lang)
+        return website.get_base_url().rstrip('/') + product.website_url
+
     # ------------------------------------------------------------------
     # Permissions
     # ------------------------------------------------------------------
@@ -397,8 +425,9 @@ class SocialPost(models.Model):
         for post in self:
             if not post._all_channels():
                 raise UserError('Choose at least one Page / Channel for "%s".' % post.name)
-            if not (post.message or post.attachment_ids or post.link_url):
-                raise UserError('"%s" has nothing to post - add content, a link or an image / video.' % post.name)
+            if not (post.message or post.attachment_ids or post.link_url or post._all_linked('product_ids')):
+                raise UserError('"%s" has nothing to post - add content, a link, a product or an image / video.'
+                                % post.name)
             for channel in post._all_channels():
                 channel.sudo()._get_provider().check_post(post, channel.sudo())
 
@@ -602,6 +631,7 @@ class SocialPost(models.Model):
         target.write({
             'company_ids': [(4, company.id) for company in others._all_linked('company_ids') | channels.company_id],
             'channel_ids': [(4, channel.id) for channel in channels],
+            'product_ids': [(4, product.id) for product in others._all_linked('product_ids')],
         })
         target.message_post(body=Markup('%s merged these proposals into this one:%s') % (self.env.user.name, note))
         others.unlink()
@@ -615,6 +645,7 @@ class SocialPost(models.Model):
             ('Special Event / Release', self.event_id.name),
             ('Suggested Posting Date', self.ai_suggested_date and self.ai_suggested_date.strftime('%d/%m/%Y')),
             ('Link to Share', self.link_url),
+            ('Featured Products', ', '.join(self._all_linked('product_ids').mapped('name'))),
             ('Post Content', self.message),
             ('Why the AI Suggests This', self.ai_rationale),
             ('Action Items', self.ai_action_items),

@@ -72,7 +72,7 @@ class YouTubeProvider(SocialProvider):
         video = self._videos(post)[0]
         data = self._attachment_bytes(video)
         metadata = {
-            'snippet': {'title': post.name[:100], 'description': self._post_text(post)[:5000]},
+            'snippet': {'title': post.name[:100], 'description': self._post_text(post, channel, limit=5000)},
             'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
         }
         start = self._request(
