@@ -19,7 +19,7 @@ class SocialPostPublication(models.Model):
     channel_id = fields.Many2one('social.channel', string='Page / Channel', required=True,
                                  ondelete='restrict', index=True)
     platform_id = fields.Many2one(related='channel_id.platform_id', store=True, string='Platform')
-    company_id = fields.Many2one(related='post_id.company_id', store=True, string='Company')
+    company_id = fields.Many2one(related='channel_id.company_id', store=True, string='Company')
     currency_id = fields.Many2one(related='company_id.currency_id')
     is_monetised = fields.Boolean(related='channel_id.is_monetised')
     # Technical state of this publication, set by the code.

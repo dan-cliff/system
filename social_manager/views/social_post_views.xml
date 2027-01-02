@@ -29,7 +29,7 @@
                        decoration-warning="state == 'scheduled'"
                        decoration-success="state == 'posted'"
                        decoration-danger="state == 'failed'"/>
-                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
             </list>
         </field>
     </record>
@@ -120,6 +120,9 @@
                             class="btn-primary" invisible="state != 'proposed' or not can_edit"/>
                     <button name="action_dismiss_proposal" type="object" string="Dismiss"
                             invisible="state != 'proposed' or not can_edit"/>
+                    <button name="action_open_merge_wizard" type="object" string="Merge Proposals"
+                            context="{'merge_into_this': True}"
+                            invisible="state != 'proposed' or not can_edit"/>
                     <button name="action_accept_proposal" type="object" string="Restore Proposal"
                             invisible="state != 'dismissed' or not can_edit"/>
                     <!-- Drafting and approval -->
@@ -181,6 +184,9 @@
                     </div>
                     <group>
                         <group>
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   groups="base.group_multi_company"
+                                   readonly="state in ('posting', 'posted')"/>
                             <field name="channel_ids" widget="many2many_tags"
                                    options="{'no_create': True}"
                                    readonly="state in ('posting', 'posted')"/>
@@ -196,7 +202,6 @@
                             <field name="published_date" options="{'numeric': True}" invisible="not published_date"/>
                             <field name="approved_by_id" invisible="not approved_by_id"/>
                             <field name="approval_date" options="{'numeric': True}" invisible="not approval_date"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="is_monetised" invisible="1"/>
                             <field name="can_edit" invisible="1"/>
@@ -290,7 +295,7 @@
                 <field name="channel_ids"/>
                 <field name="event_id"/>
                 <field name="user_id"/>
-                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="company_ids" groups="base.group_multi_company"/>
                 <filter name="my_posts" string="My Posts" domain="[('user_id', '=', uid)]"/>
                 <separator/>
                 <filter name="draft" string="Drafts" domain="[('state', 'in', ('draft', 'rejected'))]"/>
@@ -308,7 +313,7 @@
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_user" string="Author" context="{'group_by': 'user_id'}"/>
                     <filter name="group_event" string="Special Event / Release" context="{'group_by': 'event_id'}"/>
-                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_ids'}"
                             groups="base.group_multi_company"/>
                 </group>
             </search>
@@ -338,6 +343,8 @@
                             icon="fa-magic" display="always" class="btn-primary"/>
                     <button name="action_accept_proposal" type="object" string="Progress"/>
                     <button name="action_dismiss_proposal" type="object" string="Dismiss"/>
+                    <button name="action_open_merge_wizard" type="object" string="Merge Proposals"
+                            display="always"/>
                 </header>
                 <field name="id" optional="show"/>
                 <field name="name"/>
@@ -347,7 +354,7 @@
                 <field name="ai_rationale" optional="show"/>
                 <field name="ai_proposed_date" options="{'numeric': True}" optional="show"/>
                 <field name="state" widget="badge" decoration-info="state == 'proposed'"/>
-                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
             </list>
         </field>
     </record>

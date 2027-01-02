@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_social_post_merge_wizard_form" model="ir.ui.view">
+        <field name="name">social.post.merge.wizard.form</field>
+        <field name="model">social.post.merge.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">
+                    Choose the proposals to merge and the one to keep. The one you keep gets all of their
+                    Pages / Channels and Companies, and keeps its own title and content. The others are
+                    deleted, with a copy of what they proposed in the kept proposal's chatter.
+                </p>
+                <label for="post_ids"/>
+                <field name="post_ids">
+                    <list decoration-success="id == parent.target_post_id">
+                        <field name="id" optional="show"/>
+                        <field name="name"/>
+                        <field name="ai_suggested_date" options="{'numeric': True}"/>
+                        <field name="channel_ids" widget="many2many_tags"/>
+                        <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company"/>
+                    </list>
+                </field>
+                <group>
+                    <field name="target_post_id" required="1" options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <group string="After Merging" invisible="not target_post_id or not post_ids">
+                    <field name="channel_ids" widget="many2many_tags"/>
+                    <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company"/>
+                </group>
+                <footer>
+                    <button name="action_merge" type="object" string="Merge" class="btn-primary"
+                            invisible="not target_post_id or not post_ids"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_social_post_merge_wizard" model="ir.actions.act_window">
+        <field name="name">Merge Proposals</field>
+        <field name="res_model">social.post.merge.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -62,9 +62,10 @@ class TestSocialAi(SocialCommon):
                 'suggested_date': '20/10/2026', 'rationale': 'Builds on Launch',
                 'action_items': ['Take photos', 'Write link']}]}
         with patch('odoo.addons.social_manager.models.social_post.ai_request_json', side_effect=fake):
-            result = self.env['social.post'].ai_job_recommend()
+            result = self.env['social.post'].ai_job_recommend(self.env.company.id)
         self.assertEqual(result['type'], 'success')
-        proposal = self.env['social.post'].search([('state', '=', 'proposed'), ('name', '=', 'Spring is here')])
+        proposal = self.env['social.post'].search([('state', '=', 'proposed'), ('name', '=', 'Spring is here'),
+                                                   ('company_ids', 'in', self.env.company.ids)])
         self.assertEqual(len(proposal), 1)
         self.assertEqual(proposal.channel_ids, self.page_a)
         self.assertEqual(proposal.event_id, event)
@@ -125,7 +126,7 @@ class TestSocialAi(SocialCommon):
         self.assertIn('company switcher', results[0]['message'])
         proposals = self.env['social.post'].search([('name', '=', 'AI idea')])
         self.assertEqual(len(proposals), 2)
-        by_company = {post.company_id: post.channel_ids for post in proposals}
+        by_company = {post.company_ids: post.channel_ids for post in proposals}
         self.assertEqual(by_company[crafts], crafts_page)
         self.assertEqual(by_company[home] & (self.page_a | self.page_b), self.page_a | self.page_b)
         self.assertEqual(by_company[home].company_id, home)

@@ -1,6 +1,6 @@
 {
     'name': 'Social Manager',
-    'version': '19.0.2.0.4',
+    'version': '19.0.3.0.0',
     'category': 'Marketing/Social Manager',
     'summary': 'Manage Facebook, X, LinkedIn, Instagram, TikTok and YouTube pages: posts, '
                'scheduling, comments, moderation, monetisation and AI insights',
@@ -65,6 +65,7 @@ Social Manager
         'views/social_option_views.xml',
         'wizard/social_comment_reply_wizard_views.xml',
         'wizard/social_invoice_wizard_views.xml',
+        'wizard/social_post_merge_wizard_views.xml',
         'views/res_config_settings_views.xml',
         'views/social_menus.xml',
     ],

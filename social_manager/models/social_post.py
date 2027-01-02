@@ -3,7 +3,8 @@ import logging
 from markupsafe import Markup
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import SQL
 
 from .social_ai import (
     PARAM_AI_ANALYSIS, PARAM_AI_RECOMMENDATIONS, ai_analysis_enabled, ai_check, ai_job_action,
@@ -44,11 +45,23 @@ class SocialPost(models.Model):
                                       'attachment_id', string='Images / Videos')
     channel_ids = fields.Many2many('social.channel', 'social_post_channel_rel', 'post_id', 'channel_id',
                                    string='Pages / Channels', tracking=True,
-                                   domain="[('company_id', 'in', [company_id, False])]")
+                                   domain="[('company_id', 'in', company_ids)]")
     platform_ids = fields.Many2many('social.platform', string='Platforms', compute='_compute_platform_ids')
-    company_id = fields.Many2one('res.company', string='Company', required=True,
-                                 default=lambda self: self.env.company, tracking=True)
+    company_ids = fields.Many2many('res.company', 'social_post_company_rel', 'post_id', 'company_id',
+                                   string='Companies', required=True, tracking=True,
+                                   default=lambda self: self.env.company,
+                                   help='The post can go to the Pages / Channels of these companies.')
+    # Technical: the one company behind the post's currency and the Actions raised from it.
+    company_id = fields.Many2one('res.company', string='Main Company', compute='_compute_company_id',
+                                 store=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
+    # Technical, for the record rules: every company and Page / Channel of the post. Rules are checked
+    # as superuser, so a rule on company_ids or channel_ids would put records the user can't see in
+    # the cache the user's own reads share, and opening the post would fail.
+    all_company_ids = fields.Many2many('res.company', compute='_compute_all_company_ids', compute_sudo=True,
+                                       search='_search_all_company_ids', string='All Companies')
+    all_channel_ids = fields.Many2many('social.channel', compute='_compute_all_channel_ids', compute_sudo=True,
+                                       search='_search_all_channel_ids', string='All Pages / Channels')
     user_id = fields.Many2one('res.users', string='Author', default=lambda self: self.env.user, tracking=True)
 
     # Technical workflow state that the code depends on.
@@ -106,6 +119,47 @@ class SocialPost(models.Model):
     can_approve = fields.Boolean(compute='_compute_user_rights')
     can_delete = fields.Boolean(compute='_compute_user_rights')
 
+    @api.depends('company_ids')
+    def _compute_company_id(self):
+        for post in self:
+            companies = post._all_linked('company_ids')
+            if not post.company_id or post.company_id not in companies:
+                post.company_id = companies[:1]
+
+    @api.depends('company_ids')
+    def _compute_all_company_ids(self):
+        for post in self:
+            post.all_company_ids = post._all_linked('company_ids')
+
+    @api.depends('channel_ids')
+    def _compute_all_channel_ids(self):
+        for post in self:
+            post.all_channel_ids = post._all_linked('channel_ids')
+
+    def _search_all_company_ids(self, operator, value):
+        return [('company_ids', operator, value)]
+
+    def _search_all_channel_ids(self, operator, value):
+        return [('channel_ids', operator, value)]
+
+    @api.onchange('company_ids')
+    def _onchange_company_ids(self):
+        companies = self.company_ids._origin
+        self.channel_ids = self.channel_ids.filtered(lambda c: c._origin.company_id in companies)
+
+    @api.constrains('company_ids', 'channel_ids')
+    def _check_companies(self):
+        for post in self.sudo():
+            companies = post._all_linked('company_ids')
+            if not companies:
+                raise ValidationError('Choose at least one Company for "%s".' % post.name)
+            others = post._all_channels().filtered(lambda c: c.company_id not in companies)
+            if others:
+                raise ValidationError(
+                    '"%s" has Pages / Channels of a company that is not one of its Companies: %s. Add the '
+                    'company to the post or remove them.' % (post.name, ', '.join(
+                        '%s (%s)' % (c.name, c.company_id.name) for c in others)))
+
     @api.depends('channel_ids')
     def _compute_platform_ids(self):
         for post in self:
@@ -124,10 +178,13 @@ class SocialPost(models.Model):
             post.views_count = sum(pubs.mapped('views_count'))
             post.engagement_score = sum(pubs.mapped('engagement_score'))
 
-    @api.depends('income_ids.amount')
+    @api.depends('income_ids.amount', 'income_ids.currency_id', 'income_ids.date', 'currency_id')
     def _compute_income(self):
         for post in self:
-            post.income_total = sum(post.income_ids.mapped('amount'))
+            # Each Page / Channel earns in its own company's currency.
+            post.income_total = sum(
+                income.currency_id._convert(income.amount, post.currency_id, post.company_id, income.date)
+                for income in post.income_ids)
 
     def _compute_flagged_comment_count(self):
         for post in self:
@@ -187,7 +244,22 @@ class SocialPost(models.Model):
     def _all_channels(self):
         """The posts' Pages / Channels including the ones the user can't see: a permission on one
         of a post's Pages must not be taken for a permission on all of them."""
-        return self.sudo().channel_ids.sudo(self.env.su)
+        return self._all_linked('channel_ids').filtered('active').sudo(self.env.su)
+
+    def _all_linked(self, name):
+        """Every record in the posts' many2many field `name`, as superuser. The cache is no use for
+        this: it is shared with the user's own reads, which leave out what the user can't see (e.g.
+        a company that isn't switched on)."""
+        field = self._fields[name]
+        unsaved = self.filtered(lambda p: not isinstance(p.id, int))
+        linked = unsaved.sudo()[name]
+        saved = self - unsaved
+        if saved:
+            rows = self.env.execute_query(SQL(
+                'SELECT DISTINCT %s FROM %s WHERE %s IN %s', SQL.identifier(field.column2),
+                SQL.identifier(field.relation), SQL.identifier(field.column1), tuple(saved.ids)))
+            linked |= linked.browse([row[0] for row in rows]).sorted()
+        return linked
 
     def _privilege_covers(self, operation):
         """True when the user's app-wide Posts privileges allow `operation` ('create', 'write' or
@@ -252,8 +324,36 @@ class SocialPost(models.Model):
         if 'state' in vals and not self.env.su and not self.env.context.get('social_post_workflow'):
             raise AccessError('Use the buttons on the post to change its status.')
 
+    @api.model
+    def default_get(self, fields_list):
+        """A new post from a Page / Channel belongs to that Page's company."""
+        res = super().default_get(fields_list)
+        if 'company_ids' in res and res.get('channel_ids') and 'default_company_ids' not in self.env.context:
+            companies = self._companies_of_channels(res['channel_ids'])
+            if companies:
+                res['company_ids'] = [(6, 0, companies.ids)]
+        return res
+
+    @api.model
+    def _companies_of_channels(self, commands):
+        """The companies of the Pages / Channels in these x2many commands (or ids)."""
+        ids = []
+        for command in commands or []:
+            if isinstance(command, int):
+                ids.append(command)
+            elif command[0] == 4:
+                ids.append(command[1])
+            elif command[0] == 6:
+                ids += command[2]
+        return self.env['social.channel'].sudo().browse(ids).exists().company_id.sudo(self.env.su)
+
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if 'company_ids' not in vals:
+                companies = self._companies_of_channels(vals.get('channel_ids'))
+                if companies:
+                    vals['company_ids'] = [(6, 0, companies.ids)]
         if not self.env.su:
             for vals in vals_list:
                 if vals.get('state', 'draft') != 'draft':
@@ -304,7 +404,7 @@ class SocialPost(models.Model):
         """Users who can approve this post."""
         self.ensure_one()
         users = self.env['res.users']
-        for channel in self.channel_ids.sudo():
+        for channel in self._all_channels().sudo():
             groups = channel.group_approve_id | channel.platform_id.group_approve_id
             users |= groups.all_user_ids
         for xmlid in ('social_manager.group_social_post_approve', 'social_manager.group_social_manager'):
@@ -408,7 +508,7 @@ class SocialPost(models.Model):
         for post in self:
             post._set_state('posting')
             Publication = self.env['social.post.publication'].sudo()
-            for channel in post.channel_ids:
+            for channel in post._all_channels():
                 publication = post.publication_ids.filtered(lambda p: p.channel_id == channel)
                 if not publication:
                     publication = Publication.create({'post_id': post.id, 'channel_id': channel.id})
@@ -471,6 +571,62 @@ class SocialPost(models.Model):
             post._set_state('dismissed')
             post.sudo().message_post(body='AI proposal dismissed by %s.' % self.env.user.name)
         return True
+
+    def action_open_merge_wizard(self):
+        """Merge proposals: from the list the selected ones, from a proposal others into it."""
+        action = self.env['ir.actions.act_window']._for_xml_id('social_manager.action_social_post_merge_wizard')
+        proposals = self.filtered(lambda p: p.state == 'proposed')
+        if self.env.context.get('merge_into_this'):
+            action['context'] = {'default_target_post_id': proposals[:1].id}
+        else:
+            action['context'] = {'default_post_ids': [(6, 0, proposals.ids)]}
+        return action
+
+    def _merge_proposals(self, others):
+        """Merge other proposals into this one, which also gets their Pages / Channels and
+        Companies. The others are deleted; what they proposed is kept in this one's chatter."""
+        self.ensure_one()
+        others -= self
+        if not others:
+            raise UserError('Choose at least one other proposal to merge into "%s".' % self.name)
+        proposals = self | others
+        if any(post.state != 'proposed' for post in proposals):
+            raise UserError('Only proposed posts can be merged.')
+        proposals._check_workflow_edit()
+        target, others = self.sudo(), others.sudo()
+        channels = others._all_linked('channel_ids')
+        target.write({
+            'company_ids': [(4, company.id) for company in others._all_linked('company_ids') | channels.company_id],
+            'channel_ids': [(4, channel.id) for channel in channels],
+        })
+        target.message_post(body=Markup('%s merged these proposals into this one:%s') % (
+            self.env.user.name, Markup().join(post._merge_note() for post in others)))
+        others._merge_move_related(target)
+        others.unlink()
+
+    def _merge_note(self):
+        """What this proposal said, for the chatter of the one it is merged into."""
+        self.ensure_one()
+        lines = [
+            ('Companies', ', '.join(self._all_linked('company_ids').mapped('name'))),
+            ('Pages / Channels', ', '.join(self._all_linked('channel_ids').mapped('display_name'))),
+            ('Special Event / Release', self.event_id.name),
+            ('Suggested Posting Date', self.ai_suggested_date and self.ai_suggested_date.strftime('%d/%m/%Y')),
+            ('Link to Share', self.link_url),
+            ('Post Content', self.message),
+            ('Why the AI Suggests This', self.ai_rationale),
+            ('Action Items', self.ai_action_items),
+        ]
+        return Markup('<p><b>%s</b></p><ul>%s</ul>') % (self.name, Markup().join(
+            Markup('<li>%s: %s</li>') % (label, Markup('<br/>').join(value.splitlines()))
+            for label, value in lines if value))
+
+    def _merge_move_related(self, target):
+        """Move what is linked to these posts to `target` before they are deleted."""
+        self.env['ir.attachment'].sudo().search([
+            ('res_model', '=', self._name), ('res_id', 'in', self.ids),
+        ]).write({'res_id': target.id})
+        self.with_context(active_test=False).activity_ids.write({'res_id': target.id})
 
     def action_ai_recommend(self):
         """Ask the AI for proposed posts now (the weekly scheduled action does the same)."""
@@ -615,7 +771,12 @@ class SocialPost(models.Model):
             companies = companies.filtered(lambda c: c.id == company_id)
         if not companies:
             return {'type': 'warning', 'message': 'There is no connected Page / Channel to propose posts for.'}
-        counts = [(company, self._ai_generate_proposals(company)) for company in companies]
+        counts = []
+        for company in companies:
+            try:
+                counts.append((company, self._ai_generate_proposals(company)))
+            except UserError as exc:
+                raise UserError('Could not propose posts for %s: %s' % (company.name, exc)) from exc
         proposed = [(company, count) for company, count in counts if count]
         if not proposed:
             return {'type': 'warning', 'message': 'The AI did not propose any posts for %s this time.'
@@ -651,7 +812,7 @@ class SocialPost(models.Model):
         what_works = self.env['ir.config_parameter'].sudo().get_param('social_manager.ai_what_works') or ''
         recent_titles = self.search([
             ('create_date', '>=', fields.Date.subtract(today, days=60)),
-            '|', ('company_id', '=', company.id), ('channel_ids', 'in', channels.ids),
+            '|', ('company_ids', 'in', company.ids), ('channel_ids', 'in', channels.ids),
         ]).mapped('name')
         context = {
             'today': today.strftime('%d/%m/%Y (%A)'),
@@ -710,7 +871,7 @@ class SocialPost(models.Model):
                 'ai_suggested_date': suggested,
                 'ai_proposed_date': fields.Datetime.now(),
                 'user_id': False,
-                'company_id': company.id,
+                'company_ids': [(6, 0, company.ids)],
             })
             created += 1
         return created
