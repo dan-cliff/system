@@ -148,6 +148,18 @@ class TestVideoSync(TransactionCase):
         post.name = 'Winter 2'
         self.assertIn('<em>', idea.description)
 
+    def test_idea_gets_the_companies_of_its_post(self):
+        self._enable()
+        post = self._proposal()
+        idea = post.video_idea_id
+        self.assertEqual(idea.company_ids, self.crafts)
+        post.write({'company_ids': [(4, self.wildlife.id)], 'channel_ids': [(4, self.wildlife_tube.id)]})
+        self.assertEqual(idea.company_ids, self.crafts | self.wildlife)
+        # Shared with every company: stays that way.
+        idea.company_ids = False
+        post.company_ids = [(4, self.env.company.id)]
+        self.assertFalse(idea.company_ids)
+
     def test_idea_gets_its_channel_later(self):
         self._enable()
         idea = self.env['video.idea'].create({'name': 'No channel'})

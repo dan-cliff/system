@@ -32,7 +32,7 @@ class SocialPost(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
-        if {'name', 'message', 'channel_ids', 'state', 'active'} & set(vals):
+        if {'name', 'message', 'channel_ids', 'company_ids', 'state', 'active'} & set(vals):
             self._sync_to_video_idea(set(vals))
         return result
 
@@ -64,6 +64,7 @@ class SocialPost(models.Model):
                         'name': post.name,
                         'description': Idea._description_from_post(post.message),
                         'author_id': post.user_id.id,
+                        'company_ids': [(6, 0, post._all_linked('company_ids').ids)],
                         'channel_ids': [(6, 0, video_channels.ids)],
                         'social_post_id': post.id,
                     })
@@ -87,6 +88,13 @@ class SocialPost(models.Model):
                     if shared != video_channels:
                         vals['channel_ids'] = [(3, c.id) for c in shared - video_channels] + [
                             (4, c.id) for c in video_channels - shared]
+                if changed is None or {'channel_ids', 'company_ids'} & changed:
+                    # Only added, so whoever works on the post can open its idea. An idea without
+                    # companies is already shared with all of them.
+                    companies = idea._all_companies()
+                    missing = post._all_linked('company_ids') - companies
+                    if companies and missing:
+                        vals['company_ids'] = [(4, c.id) for c in missing]
                 if (changed is None or 'active' in changed) and idea.active != post.active:
                     vals['active'] = post.active
             if vals:

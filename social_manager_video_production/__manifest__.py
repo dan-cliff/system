@@ -1,6 +1,6 @@
 {
     'name': 'Social Manager - Video Production',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Marketing/Social Manager',
     'summary': 'Share YouTube channels, and keep Video Ideas and Proposed Posts in sync',
     'description': """
