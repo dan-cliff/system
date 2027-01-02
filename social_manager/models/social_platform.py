@@ -35,6 +35,12 @@ class SocialPlatform(models.Model):
     developer_portal_url = fields.Char(string='Developer Portal', compute='_compute_provider_info')
     setup_notes = fields.Text(string='Setup Notes', compute='_compute_provider_info')
     is_configured = fields.Boolean(compute='_compute_is_configured')
+    supports_product_tags = fields.Boolean(compute='_compute_provider_info')
+    tag_products = fields.Boolean(
+        string='Tag Featured Products', tracking=True,
+        help="Tag a post's Featured Products from the account's shop instead of listing them in the text. "
+             'Needs an approved Instagram Shop, and a Meta app with the catalog_management and '
+             'instagram_shopping_tag_products permissions. Reconnect the account after turning this on.')
 
     # Monetisation
     is_monetised = fields.Boolean(string='Monetised', tracking=True,
@@ -64,6 +70,7 @@ class SocialPlatform(models.Model):
             provider = get_provider_class(platform.code)
             platform.developer_portal_url = provider.developer_portal_url if provider else False
             platform.setup_notes = provider.setup_notes if provider else False
+            platform.supports_product_tags = bool(provider) and provider.supports_product_tags
 
     @api.depends('code')
     def _compute_is_configured(self):
