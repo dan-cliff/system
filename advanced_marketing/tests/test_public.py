@@ -1,6 +1,3 @@
-import json
-from unittest.mock import patch
-
 from odoo.tests import HttpCase, tagged
 
 from .common import MarketingCommon
@@ -109,11 +106,19 @@ class TestPublic(MarketingCommon, HttpCase):
                 await wait(() => document.querySelector('.o_am_designer .o_am_block'));
                 [...document.querySelectorAll('.o_am_palette button')].find((b) => b.textContent.includes('Heading')).click();
                 await wait(() => document.querySelectorAll('.o_am_block').length === 3);
-                await wait(() => document.querySelector('.o_form_button_save:not(.d-none)'));
+                const clean = () => document.querySelector('.o_form_status_indicator_buttons.invisible');
+                // each change is undone on its own, however fast they follow
+                [...document.querySelectorAll('.o_am_palette button, .o_am_tabs button')].find((b) => b.textContent.includes('Blocks')).click();
+                await wait(() => document.querySelector('.o_am_palette'));
+                [...document.querySelectorAll('.o_am_palette button')].find((b) => b.textContent.includes('Divider')).click();
+                await wait(() => document.querySelectorAll('.o_am_block').length === 4);
+                document.querySelector('button[title=Undo]').click();
+                await wait(() => document.querySelectorAll('.o_am_block').length === 3);
+                await wait(() => !clean());
                 document.querySelector('.o_form_button_save').click();
-                await wait(() => !document.querySelector('.o_form_dirty') && document.querySelector('.o_form_saved'));
+                await wait(clean);
                 console.log('test successful');
             })().catch((e) => console.error(e.message));
             """, ready="true", login='admin')
         draft.invalidate_recordset()
-        self.assertIn('heading', json.dumps(draft.design))
+        self.assertEqual([block['type'] for block in draft.design['blocks']], ['text', 'button', 'heading'])

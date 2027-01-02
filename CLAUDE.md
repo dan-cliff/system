@@ -358,6 +358,48 @@ field (or should have one):
 - Need a login for a Contact? Use the Contact's "Create User" (a portal
   user on the Contact's partner), never a separate partner.
 
+## Email and SMS sending (Marketing Manager)
+
+**Marketing Manager** (`advanced_marketing`) replaces Odoo's Email Marketing,
+SMS Marketing, Link Tracker, Marketing Card and Marketing Automation. It sends
+**both emails and SMS**, in bulk and from its automations, so every change to
+an email or SMS integration (`postmark_email`, `mandrill_mail`,
+`twilio_notifications`, `sms_twilio`, Odoo SMS, or a new provider) must also
+work for its models. Never depend on Odoo's own marketing modules
+(`mass_mailing*`, `link_tracker`, `marketing_card`, `marketing_automation`).
+
+- What sends: `advanced.marketing.mailing` (a bulk email or SMS, and the
+  message of an automation's step), `advanced.marketing.automation` (its Send
+  Email / Send SMS steps) and `advanced.marketing.test`. Each recipient has an
+  `advanced.marketing.trace` with the result.
+- **Email** goes out as `mail.mail` records with `is_marketing` set, through
+  `ir.mail_server`, so the provider chosen in Settings sends it. A provider
+  must therefore:
+  - override `ir.mail_server.send_email`, and `_connect__` to return nothing
+    while it is on (queued emails open a connection first, and there may be no
+    SMTP server);
+  - raise an error when an email is refused (the trace then shows Failed);
+  - pass on the `List-Unsubscribe` and `List-Unsubscribe-Post` headers and,
+    where the provider can, Reply-To and the Message-ID;
+  - report bounces through `mail.thread._routing_handle_bounce` with the
+    Message-ID in `bounced_msg_ids`.
+- **SMS** goes out as `sms.sms` records in the mailing's company
+  (`with_company`), so that company's `sms_provider` (Odoo or Twilio) sends
+  it. Results come back through `sms.tracker`. Never call a provider directly.
+- The hooks that read results, bounces and replies are in
+  `advanced_marketing/models/mail_hooks.py`.
+- Adding, renaming or removing a provider: update `_email_engine` /
+  `_sms_engine` in `advanced_marketing/models/mailing.py` (the "Sent With"
+  name) and, if marketing needs settings of its own, a bridge module like
+  `advanced_marketing_postmark` (the broadcast stream).
+- After any such change, run the tests of `advanced_marketing` and its bridges
+  (`advanced_marketing_postmark`) along with the integration's own.
+- Email design blocks are defined twice and must stay the same: rendering and
+  cleaning in `advanced_marketing/models/design.py`, the designer in
+  `advanced_marketing/static/src/designer/blocks.js`.
+- Its visual editor extends `WorkflowCanvasAction` from `workflow_automation`:
+  check both editors after changing that canvas.
+
 ## Choice fields
 
 - Don't use `fields.Selection` for a list of choices. Use a `Many2one` (single

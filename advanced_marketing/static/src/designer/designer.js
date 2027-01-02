@@ -226,19 +226,24 @@ export class EmailDesigner extends Component {
         }));
     }
 
-    /** Call after every change of state.design. */
-    changed() {
+    /**
+     * Call after every change of state.design.
+     *
+     * @param {string|null} what the value that changed: typing (or sliding) on
+     *  in the same one makes one step of undo, every other change its own
+     */
+    changed(what = null) {
         const now = JSON.stringify(this.state.design);
         if (now === this.snapshot) {
             return;
         }
-        // typing makes one step of undo, not one per letter
-        const quick = this.lastChange && Date.now() - this.lastChange < 600;
+        const quick = what && what === this.lastWhat && Date.now() - this.lastChange < 600;
         if (!quick || !this.history.length) {
             this.history.push(this.snapshot);
             this.history.splice(0, this.history.length - HISTORY);
         }
         this.lastChange = Date.now();
+        this.lastWhat = what;
         this.snapshot = now;
         this.future = [];
         this.touch();
@@ -276,7 +281,7 @@ export class EmailDesigner extends Component {
             to.push(this.snapshot);
             this.snapshot = from.pop();
             this.state.design = JSON.parse(this.snapshot);
-            this.lastChange = null;
+            this.lastWhat = null;
             if (!this.find(this.state.selected)) {
                 this.select(null);
             }
@@ -376,7 +381,7 @@ export class EmailDesigner extends Component {
 
     set(target, name, value) {
         target[name] = value;
-        this.changed();
+        this.changed(`${target.id || "settings"}.${name}`);
     }
 
     setColumns(block, count) {

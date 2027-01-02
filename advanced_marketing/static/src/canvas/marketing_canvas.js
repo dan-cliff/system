@@ -146,6 +146,37 @@ export class MarketingCanvasAction extends WorkflowCanvasAction {
         this.updateEditingConn("delay", Math.max(0, parseInt(value) || 0));
     }
 
+    isEntryStep(step) {
+        return step.step_type === "start";
+    }
+
+    /** Flows branch: a column per step from the start, its branches below each other. */
+    _autoLayout(steps, connections) {
+        const byId = new Map(steps.map((step) => [step.id, step]));
+        const sorted = [...steps].sort((a, b) =>
+            (b.step_type === "start") - (a.step_type === "start") || a.sequence - b.sequence || a.id - b.id);
+        const placed = new Set();
+        let row = 0;
+        const place = (step, column) => {
+            placed.add(step.id);
+            const rows = [];
+            for (const { to_step_id: id } of connections.filter((c) => c.from_step_id === step.id)) {
+                if (byId.has(id) && !placed.has(id)) {
+                    rows.push(place(byId.get(id), column + 1));
+                }
+            }
+            const own = rows.length ? (rows[0] + rows[rows.length - 1]) / 2 : row++;
+            step.canvas_x = 80 + column * 380;
+            step.canvas_y = 80 + own * 150;
+            return own;
+        };
+        for (const step of sorted) {
+            if (!placed.has(step.id)) {
+                place(step, 0);
+            }
+        }
+    }
+
     async onInputPortMouseup(ev, toStepId) {
         if (!this.state.canEdit) {
             return;
