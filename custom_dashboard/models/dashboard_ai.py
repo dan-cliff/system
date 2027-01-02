@@ -25,10 +25,13 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .dashboard import MANAGER_GROUP
+from .dashboard_slicer_field import SLICEABLE_TYPES, SLICER_CONTROLS, SLICER_PERIODS
 from .dashboard_widget import (
     AGGREGATES, AXIS_SORTS, DATE_TYPES, ELAPSED_UNITS, GROUPABLE_TYPES, INTERVALS, MAP_LEVELS,
-    MEASURE_TYPES, RECORD_COLOR_TYPES, USER_FILTER_MODELS, USER_SCOPES, VALUE_MODES,
+    MEASURE_TYPES, NO_MODEL_MODES, RECORD_COLOR_TYPES, SLICER_MODES, USER_FILTER_MODELS, USER_SCOPES,
+    VALUE_MODES,
 )
+from .shared_fields import SHARED_FIELDS, shared_field_key
 
 _logger = logging.getLogger(__name__)
 
@@ -68,6 +71,7 @@ MAX_PROMPT = 4000
 MAX_MODELS = 6
 MAX_FIELDS = 150
 MAX_WIDGETS = 24
+MAX_SLICER_FIELDS = 8
 MAX_SELECTION = 25
 COLUMNS = 12
 # Technical models no dashboard needs, kept out of the catalogue.
@@ -120,7 +124,8 @@ position and size in grid cells: x (column, 0-11), y (row, 0 is the top), w \
 (width in columns, 1-12) and h (height in rows; one row is 80 px). x + w must \
 not exceed 12 and widgets must not overlap. Lay the dashboard out like a \
 professional business-intelligence report:
-- a row of KPI or gauge cards across the top (for example four cards of w=3, \
+- a slicer, when there is one, at the very top across the full width (w=12, h=2 for up to five fields), or as a column down the left side (w=3, tall) with the other widgets to its right;
+- a row of KPI or gauge cards across the top, below the slicer (for example four cards of w=3, \
 h=2, or three of w=4, h=2);
 - the main charts below, usually two side by side (w=6, h=4 or h=5) or a wide \
 trend (w=12 or w=8, h=4);
@@ -150,15 +155,26 @@ places each record (leave it null when the model is res.partner itself). \
 "map_country_code" (ISO code such as "AU") focuses the map on one country.
 - content: no data. "text" shows "text_content" (simple HTML); "image" needs \
 an upload, so do not use it.
+- slicer: no data of its own. A pane where the people viewing the dashboard pick values and dates that filter the other widgets (see Slicers).
 
 {widget_types}
+
+## Slicers
+
+Always consider a slicer: most dashboards are better when viewers can narrow them down themselves, like in Power BI or Amazon QuickSight. Include one unless the dashboard is tiny, single-purpose or meant for a wall screen, or the request says not to. Use one slicer with the two to five fields people would really filter on (the main date, status, type or category, owner, company or organisation unit), rather than several slicers.
+- "slicer_fields" (slicer only, required): a list of objects with "model" and "field" (a stored field of type {sliceable}), and optionally "label", "control" ({controls}: "buttons" for a handful of values, "list" in tall slicers, otherwise "dropdown"), "single_select" (boolean) and, for dates, "default_period" ({periods}), the period it starts on.
+- A slicer field only filters the widgets of its own model. So when the dashboard uses several models, add a field for each model that needs one and say which it is in the label (e.g. "Order Date", "Invoice Date").
+- The exception is shared fields, marked [shared: ...] in the field list: {shared}. A slicer on a shared field filters the widgets of every model that has the same shared field, so add it once, for one model only. Prefer shared fields when the dashboard combines models.
+- "slicer_mode" (every other widget with data): how it combines its own "domain" and user filter with the slicers. "follow" (the default) adds the slicer picks to them; "override" uses the picks instead of them, for a widget whose filter is only a starting point (e.g. the last 12 months, until someone picks other dates); "ignore" never changes, for fixed figures such as an overall total to compare with.
+- Don't repeat as a fixed "domain" what the slicer is there to choose: for "the last 12 months" give the date field a "default_period" instead.
 
 ## Widget options
 
 Every widget: "type", "title" (short, e.g. "Revenue by Month"), "x", "y", "w", \
 "h" are required. Optional:
 - "subtitle": a short line under the title.
-- "model": technical name of the data source (every type except text).
+- "model": technical name of the data source (every type except text and slicer).
+- "slicer_mode": {slicer_modes}; "slicer_fields": see Slicers.
 - "domain": an Odoo domain filter as a Python list string, e.g. \
 "[('state', '=', 'sale')]". Only use fields from the field list below. Dates \
 in domains can use context_today() and relativedelta, e.g. \
@@ -205,7 +221,7 @@ it out to use the company's default colours.
 ## Data the user can read
 
 Fields are listed as "name (type, label)"; many2one fields name the model they \
-point to, and selection fields list their values.
+point to, and selection fields list their values. [shared: ...] marks a shared field (see Slicers).
 
 {fields}
 
@@ -325,6 +341,9 @@ class CustomDashboard(models.Model):
             if not field.store:
                 info += ', not stored: paths only'
             line = '- %s (%s, %s)' % (name, info, label)
+            shared = shared_field_key(field)
+            if shared:
+                line += ' [shared: %s]' % SHARED_FIELDS[shared]['label']
             if field.type == 'selection':
                 try:
                     values = field._description_selection(self.env)
@@ -379,6 +398,11 @@ class CustomDashboard(models.Model):
             elapsed_units=keys(ELAPSED_UNITS),
             map_levels=keys(MAP_LEVELS),
             user_scopes=keys(USER_SCOPES),
+            sliceable=', '.join(SLICEABLE_TYPES),
+            controls=keys(SLICER_CONTROLS),
+            periods=keys(SLICER_PERIODS),
+            slicer_modes=keys(SLICER_MODES),
+            shared=', '.join(spec['label'] for spec in SHARED_FIELDS.values()),
             fields='\n\n'.join(field_blocks),
             language=self._ai_language(),
         )
@@ -400,6 +424,19 @@ class CustomDashboard(models.Model):
         def enum(choices):
             return _nullable({'type': 'string', 'enum': [key for key, _label in choices]})
 
+        slicer_field = {
+            'type': 'object',
+            'properties': {
+                'model': string,
+                'field': string,
+                'label': _nullable(string),
+                'control': enum(SLICER_CONTROLS),
+                'single_select': _nullable(boolean),
+                'default_period': enum(SLICER_PERIODS),
+            },
+            'required': ['model', 'field'],
+            'additionalProperties': False,
+        }
         codes = [t.code for t in self._ai_widget_types() if t.code != 'image']
         widget = {
             'type': 'object',
@@ -451,6 +488,8 @@ class CustomDashboard(models.Model):
                 'show_shadow': _nullable(boolean),
                 'colors': _nullable({'type': 'array', 'items': string}),
                 'text_content': _nullable(string),
+                'slicer_mode': enum(SLICER_MODES),
+                'slicer_fields': _nullable({'type': 'array', 'items': slicer_field}),
             },
             'required': ['type', 'title', 'x', 'y', 'w', 'h'],
             'additionalProperties': False,
@@ -675,10 +714,61 @@ class CustomDashboard(models.Model):
             if not self._ai_check_data(widget, warnings):
                 placed.pop()
                 widget.unlink()
+        self._ai_drop_idle_slicers(dashboard, warnings)
         if not dashboard.widget_ids:
             dashboard.unlink()
             raise UserError(_('None of the widgets the AI designed could be built:\n%s', '\n'.join(warnings)))
         return dashboard, warnings
+
+    @api.model
+    def _ai_drop_idle_slicers(self, dashboard, warnings):
+        """Remove slicer fields that filter none of the widgets, and slicers
+        left without fields."""
+        followed = self.env['custom.dashboard.slicer.field']
+        for widget in dashboard.widget_ids:
+            followed |= widget._followed_slicer_fields()
+        for line in dashboard._slicer_fields() - followed:
+            warnings.append(_('Left "%s" out of the slicer: no widget uses it.', line._label()))
+            line.unlink()
+        dashboard.widget_ids.filtered(
+            lambda widget: widget.data_mode == 'slicer' and not widget.slicer_field_ids).unlink()
+
+    @api.model
+    def _ai_slicer_field_vals(self, spec, allowed_models, warnings):
+        """Create commands for a slicer's ``slicer_fields``."""
+        commands, seen = [], set()
+        items = spec.get('slicer_fields')
+        for item in items[:MAX_SLICER_FIELDS] if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            model_name, name = str(item.get('model')), str(item.get('field'))
+            field = self.env[model_name]._fields.get(name) if model_name in allowed_models else None
+            if field is None or not field.store or field.type not in SLICEABLE_TYPES:
+                warnings.append(_('Left "%(model)s: %(field)s" out of the slicer: it cannot be filtered on.',
+                                  model=model_name, field=name))
+                continue
+            # A shared field filters every model at once, so once is enough.
+            shared = shared_field_key(field)
+            key = (shared, field.comodel_name) if shared else (model_name, name)
+            if key in seen:
+                continue
+            seen.add(key)
+            vals = {
+                'sequence': 10 * len(seen),
+                'model_id': self.env['ir.model']._get(model_name).id,
+                'field_id': self.env['ir.model.fields']._get(model_name, name).id,
+                'single_select': item.get('single_select') is True,
+            }
+            if isinstance(item.get('label'), str) and item['label'].strip():
+                vals['name'] = item['label'].strip()[:120]
+            if item.get('control') in dict(SLICER_CONTROLS):
+                vals['control'] = item['control']
+            if field.type in DATE_TYPES and item.get('default_period') in dict(SLICER_PERIODS):
+                vals['default_period'] = item['default_period']
+            commands.append((0, 0, vals))
+        if not commands:
+            raise UserError(_('it has no fields to filter on.'))
+        return commands
 
     @api.model
     def _ai_place(self, spec, widget_type, placed):
@@ -728,6 +818,9 @@ class CustomDashboard(models.Model):
             if widget_type.code == 'text':
                 vals['text_content'] = spec.get('text_content') or '<p></p>'
             return vals
+        if mode == 'slicer':
+            vals['slicer_field_ids'] = self._ai_slicer_field_vals(spec, allowed_models, warnings)
+            return vals
 
         model_name = spec.get('model')
         if model_name not in allowed_models:
@@ -739,6 +832,8 @@ class CustomDashboard(models.Model):
         def option(key, choices, target=None):
             if spec.get(key) in dict(choices):
                 vals[target or key] = spec[key]
+
+        option('slicer_mode', SLICER_MODES)
 
         def field(key, types, target, required=False):
             name = spec.get(key)
@@ -828,7 +923,7 @@ class CustomDashboard(models.Model):
                 return False
             return not (isinstance(data, dict) and data.get('error'))
 
-        if widget.data_mode == 'content' or loads():
+        if widget.data_mode in NO_MODEL_MODES or loads():
             return True
         for fname, default, label in (('domain', '[]', _('filter')),
                                       ('user_filter_scope', False, _('user filter')),

@@ -60,8 +60,8 @@ class CustomDashboardWebsite(http.Controller):
         })
 
     @http.route('/dashboards/data', type='jsonrpc', auth='public', website=True, readonly=True)
-    def dashboard_data(self, dashboard_id):
-        return self._get_published_dashboard(dashboard_id)._get_public_dashboard()
+    def dashboard_data(self, dashboard_id, slicers=None):
+        return self._get_published_dashboard(dashboard_id)._get_public_dashboard(slicers)
 
     @http.route('/dashboards/<int:dashboard_id>/image/<int:widget_id>', type='http', auth='public',
                 website=True, sitemap=False, readonly=True)

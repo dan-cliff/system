@@ -55,5 +55,19 @@
             <field name="domain_force">[(1, '=', 1)]</field>
             <field name="groups" eval="[(4, ref('group_dashboard_manager'))]"/>
         </record>
+
+        <record id="rule_dashboard_slicer_field_user" model="ir.rule">
+            <field name="name">Dashboard Slicer Field: shared with me</field>
+            <field name="model_id" ref="model_custom_dashboard_slicer_field"/>
+            <field name="domain_force">['|', ('slicer_id.dashboard_id.user_ids', 'in', user.id), ('slicer_id.dashboard_id.group_ids', 'in', user.all_group_ids.ids)]</field>
+            <field name="groups" eval="[(4, ref('group_dashboard_user'))]"/>
+        </record>
+
+        <record id="rule_dashboard_slicer_field_manager" model="ir.rule">
+            <field name="name">Dashboard Slicer Field: managers see all</field>
+            <field name="model_id" ref="model_custom_dashboard_slicer_field"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_dashboard_manager'))]"/>
+        </record>
     </data>
 </odoo>

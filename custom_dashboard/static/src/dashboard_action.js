@@ -14,6 +14,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { Layout } from "@web/search/layout";
+import { defaultSlicers, slicerFields, withSelection } from "./slicer_pane";
 import { DashboardWidgetCard } from "./widget_card";
 
 const GRIDSTACK_JS = "/custom_dashboard/static/lib/gridstack/gridstack-all.js";
@@ -22,6 +23,8 @@ const HTML_TO_IMAGE_JS = "/custom_dashboard/static/lib/html-to-image/html-to-ima
 const CELL_HEIGHT = 80;
 const COLUMNS = 12;
 const SAVE_DELAY = 500;
+// Wait for a few quick picks in a slicer before reloading the widgets.
+const SLICER_DELAY = 300;
 
 /**
  * Client action showing one dashboard on a gridstack.js grid.
@@ -45,6 +48,11 @@ export class CustomDashboardAction extends Component {
         this.grid = null;
         this.saveTimer = null;
         this.refreshTimer = null;
+        this.slicerTimer = null;
+        this.changedSlicers = new Set();
+        // Latest data request per widget, to drop answers that arrive late.
+        this.requests = {};
+        this.lastRequest = 0;
         this.paletteReady = false;
 
         const action = this.props.action || {};
@@ -54,6 +62,8 @@ export class CustomDashboardAction extends Component {
             dashboard: null,
             widgets: [],
             data: {},
+            // What is picked in the slicers: {slicer field id: selection}
+            slicers: {},
             editing: false,
             exporting: false,
         });
@@ -81,6 +91,7 @@ export class CustomDashboardAction extends Component {
         onWillUnmount(() => {
             this.flushSave();
             clearInterval(this.refreshTimer);
+            clearTimeout(this.slicerTimer);
             if (this.grid) {
                 this.grid.destroy(false);
                 this.grid = null;
@@ -118,6 +129,7 @@ export class CustomDashboardAction extends Component {
         const dashboard = await this.orm.call("custom.dashboard", "get_dashboard", [[this.dashboardId]]);
         this.state.dashboard = dashboard;
         this.state.widgets = dashboard.widgets;
+        this.state.slicers = defaultSlicers(dashboard.widgets);
     }
 
     async loadData(widgetIds = null) {
@@ -125,12 +137,76 @@ export class CustomDashboardAction extends Component {
         if (!ids.length) {
             return;
         }
+        const request = ++this.lastRequest;
+        const slicerIds = new Set(this.slicerWidgets.map((w) => w.id));
         for (const id of ids) {
-            delete this.state.data[id];
+            this.requests[id] = request;
+            // Slicers stay on screen while their values reload, so an open
+            // dropdown or a search is not interrupted.
+            if (!slicerIds.has(id)) {
+                delete this.state.data[id];
+            }
         }
-        const result = await this.orm.call("custom.dashboard.widget", "get_widget_data", [ids]);
+        const result = await this.orm.call("custom.dashboard.widget", "get_widget_data", [ids], {
+            slicers: this.state.slicers,
+        });
         for (const [id, data] of Object.entries(result)) {
-            this.state.data[id] = data;
+            if (this.requests[id] === request) {
+                this.state.data[id] = data;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Slicers
+    // ------------------------------------------------------------------
+    get slicerWidgets() {
+        return this.state.widgets.filter((w) => w.data_mode === "slicer");
+    }
+
+    onSlicerChange(fieldId, selection) {
+        this.state.slicers = withSelection(this.state.slicers, fieldId, selection);
+        this.changedSlicers.add(fieldId);
+        clearTimeout(this.slicerTimer);
+        this.slicerTimer = setTimeout(() => this.applySlicers(), SLICER_DELAY);
+    }
+
+    /** Reload the slicers, whose values depend on each other, and the widgets the changed fields concern. */
+    async applySlicers() {
+        const changed = this.changedSlicers;
+        this.changedSlicers = new Set();
+        const ids = this.state.widgets
+            .filter((w) => w.data_mode === "slicer" || w.slicer_field_ids.some((id) => changed.has(id)))
+            .map((w) => w.id);
+        await this.loadData(ids);
+    }
+
+    /** After a slicer was configured, copied or removed: every widget may be concerned. */
+    async reloadSlicers() {
+        const known = new Set(slicerFields(this.state.widgets).map((field) => field.id));
+        const configs = await this.orm.call("custom.dashboard.widget", "get_config", [
+            this.state.widgets.map((w) => w.id),
+        ]);
+        configs.forEach((config) => this.updateConfig(config));
+        // Keep the picks of the fields that are still there; new fields start
+        // with their default.
+        const slicers = {};
+        for (const field of slicerFields(this.state.widgets)) {
+            const selection = known.has(field.id) ? this.state.slicers[field.id] : field.default;
+            if (selection) {
+                slicers[field.id] = selection;
+            }
+        }
+        this.state.slicers = slicers;
+        await this.loadData();
+    }
+
+    updateConfig(config) {
+        const index = this.state.widgets.findIndex((w) => w.id === config.id);
+        if (index >= 0) {
+            // Keep the position gridstack already has for this element.
+            const current = this.state.widgets[index];
+            this.state.widgets[index] = { ...config, x: current.x, y: current.y, w: current.w, h: current.h };
         }
     }
 
@@ -372,12 +448,14 @@ export class CustomDashboardAction extends Component {
     }
 
     async reloadWidget(widgetId) {
+        const wasSlicer = this.slicerWidgets.some((w) => w.id === widgetId);
         const [config] = await this.orm.call("custom.dashboard.widget", "get_config", [[widgetId]]);
-        const index = this.state.widgets.findIndex((w) => w.id === widgetId);
-        if (index >= 0 && config) {
-            // Keep the position gridstack already has for this element.
-            const current = this.state.widgets[index];
-            this.state.widgets[index] = { ...config, x: current.x, y: current.y, w: current.w, h: current.h };
+        if (wasSlicer || config?.data_mode === "slicer") {
+            await this.reloadSlicers();
+            return;
+        }
+        if (config) {
+            this.updateConfig(config);
         }
         await this.loadData([widgetId]);
     }
@@ -386,7 +464,12 @@ export class CustomDashboardAction extends Component {
         await this.saveLayout();
         const copy = await this.orm.call("custom.dashboard.widget", "duplicate_widget", [[widget.id]]);
         this.state.widgets.push(copy);
-        await this.loadData([copy.id]);
+        if (copy.data_mode === "slicer") {
+            Object.assign(this.state.slicers, defaultSlicers([copy]));
+            await this.reloadSlicers();
+        } else {
+            await this.loadData([copy.id]);
+        }
     }
 
     onRemoveWidget(widget) {
@@ -403,6 +486,9 @@ export class CustomDashboardAction extends Component {
                 this.state.widgets = this.state.widgets.filter((w) => w.id !== widget.id);
                 delete this.state.data[widget.id];
                 this.scheduleSave();
+                if (widget.data_mode === "slicer") {
+                    await this.reloadSlicers();
+                }
             },
             cancel: () => {},
         });
