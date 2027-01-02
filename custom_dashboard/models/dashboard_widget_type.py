@@ -35,6 +35,7 @@ class CustomDashboardWidgetType(models.Model):
             ('points', 'Record points'),
             ('map', 'Map'),
             ('content', 'Static content'),
+            ('slicer', 'Slicer'),
         ],
         string='Data Mode', required=True, default='grouped',
     )

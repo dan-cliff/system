@@ -83,7 +83,7 @@ roles from it.
   | Delete All | delete all |
 
   - *Own* = records they created (`create_uid`), or that name them in the
-    model's owner field (e.g. `user_id`) when it has one.
+    model's owner field (e.g. `responsible_person_id`) when it has one.
   - *My Team* = their own plus those of users whose employee sits under
     theirs in the org chart:
     `('create_uid.employee_ids', 'child_of', user.employee_ids.ids)`.
@@ -371,6 +371,60 @@ field (or should have one):
   (read for users, full for the app's administrators).
 - Exceptions: technical states that code depends on (e.g. a record's workflow
   `state`), or when a request explicitly asks for a fixed selection.
+
+## Shared fields
+
+Some fields mean the same thing in every app. Always give them exactly these
+names and types, so dashboard slicers (and anything else that works across
+models) can filter all models at once:
+
+| Field | Name | Type |
+| --- | --- | --- |
+| Company | `company_id` | Many2one `res.company` (see Company) |
+| Division | `org_division_id` | Many2one `org.division` |
+| Business Unit | `org_business_unit_id` | Many2one `org.business.unit` |
+| Location | `org_location_id` | Many2one `org.location` |
+| Department | `org_department_id` | Many2one `org.department` |
+| Responsible Person | `responsible_person_id` | Many2one `res.users` |
+
+- The four Organisation fields are added by `org_structure` (see
+  Organisation structure): never define them yourself.
+- A new model with one person responsible for the record uses
+  `responsible_person_id`, labelled "Responsible Person", not `user_id`,
+  `responsible_id`, `owner_id` or similar. It is then also the model's owner
+  field for the *Own* permissions. Other roles (salesperson, approver,
+  assignees, ...) keep names of their own.
+- Keep them stored, and never use these names for anything else (e.g. a stock
+  location is not `org_location_id`).
+- Existing fields under older names (`responsible_id`, `user_id` labelled
+  "Responsible", ...) keep working through the list of names in
+  `custom_dashboard/models/shared_fields.py`. Don't rename one in passing:
+  that needs a migration script and every view, rule and domain updated.
+- To add a shared field, add it to this table and to `SHARED_FIELDS` in
+  `custom_dashboard/models/shared_fields.py` together.
+
+## Custom Dashboards (AI generator)
+
+Whenever `custom_dashboard` (or a module extending it) gains or changes
+anything a dashboard can use (a widget type, data mode, widget option, filter
+or slicer option, shared field, layout rule), update the AI dashboard
+generator (`custom_dashboard/models/dashboard_ai.py`) in the same change:
+
+- describe it in `DESIGN_PROMPT`: what it does, its keys and allowed values
+  (filled in from the code's own constants, never typed twice), and **when to
+  use it**, so the AI considers it for every dashboard rather than only when
+  asked;
+- add its keys to `_ai_design_schema`;
+- read and validate them in `_ai_widget_vals` (drop what is invalid with a
+  warning, never fail the whole dashboard);
+- cover it in `tests/test_dashboard_ai.py`: in the prompt and schema, built
+  from a good answer, and repaired from a bad one.
+
+Options that are removed or renamed are removed or renamed there too.
+
+Every new widget type that reads records must also respect slicers: compute
+its data from the domain `_compute_data` builds, and add code that changes the
+domain through `_get_domain`.
 
 ## Company
 

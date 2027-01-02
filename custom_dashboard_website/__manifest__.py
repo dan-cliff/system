@@ -1,11 +1,12 @@
 {
     'name': 'Custom Dashboards - Website',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Publish custom dashboards as public pages on the website',
     'description': """
 Publish dashboards built with Custom Dashboards as read-only pages on the
 website, at /dashboards/<name>.
 
+* Visitors can use the dashboard's slicers.
 * Publish or unpublish each dashboard from its form (Website tab).
 * Choose which user's access rights the public page reads data as.
 * Optionally limit a dashboard to one website and add it to the website menu.
@@ -23,6 +24,9 @@ website, at /dashboards/<name>.
     'assets': {
         'web.assets_frontend': [
             'custom_dashboard/static/src/chart_config.js',
+            'custom_dashboard/static/src/slicer_pane.js',
+            'custom_dashboard/static/src/slicer_pane.xml',
+            'custom_dashboard/static/src/slicer_pane.scss',
             'custom_dashboard/static/src/widget_card.js',
             'custom_dashboard/static/src/widget_card.xml',
             'custom_dashboard/static/src/widget_card.scss',

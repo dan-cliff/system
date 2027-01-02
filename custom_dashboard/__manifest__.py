@@ -1,6 +1,6 @@
 {
     'name': 'Custom Dashboards',
-    'version': '19.0.1.5.1',
+    'version': '19.0.1.6.0',
     'summary': 'Build drag-and-drop dashboards of charts, KPIs and tables from any model',
     'description': """
 Custom Dashboards
@@ -11,6 +11,11 @@ A visual dashboard builder powered by gridstack.js and Chart.js.
 * Charts: column, bar (plain, stacked and 100%), line, area, combo, pie,
   donut, polar area, radar, scatter, bubble, waterfall, funnel and gauge.
 * KPI cards with targets, plus grouped tables, pivot tables, text and images.
+* Slicers: a widget where viewers pick values, dates and ranges that filter
+  the other widgets. Each slicer field has its own model and field; the shared
+  fields (Company, Division, Business Unit, Location, Department, Responsible
+  Person) filter widgets of every model that has them. Each widget can add the
+  slicers to its own filter, be overridden by them, or ignore them.
 * Every widget reads live, aggregated data from any Odoo model (group by,
   date interval, series split, measure and filter). Users only see the
   data their access rights allow.

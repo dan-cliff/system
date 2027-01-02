@@ -84,11 +84,12 @@ class CustomDashboard(models.Model):
     # ------------------------------------------------------------------
     # Public data
     # ------------------------------------------------------------------
-    def _get_public_dashboard(self):
+    def _get_public_dashboard(self, slicers=None):
         """Layout, widget settings and data for the public page.
 
         Call on a sudo-ed record. Widget data is read as the configured
         data user, so their access rights and record rules apply.
+        ``slicers`` is what the visitor picked in the slicers, if anything.
         """
         self.ensure_one()
         widgets = self.widget_ids
@@ -107,5 +108,5 @@ class CustomDashboard(models.Model):
             'name': self.name,
             'refresh_interval': self.refresh_interval,
             'widgets': configs,
-            'data': widgets._get_widget_data(data_env) if data_user else {},
+            'data': widgets._get_widget_data(data_env, slicers) if data_user else {},
         }
