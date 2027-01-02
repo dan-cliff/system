@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_video_commerce_list" model="ir.ui.view">
+        <field name="name">video.commerce.list</field>
+        <field name="model">video.commerce</field>
+        <field name="arch" type="xml">
+            <list string="Shoppable Videos">
+                <field name="id" optional="show"/>
+                <field name="thumbnail_url" widget="image_url" options="{'size': [96, 54]}" nolabel="1" optional="show"/>
+                <field name="name"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="active" column_invisible="True"/>
+                <field name="click_count" optional="show"/>
+                <field name="order_count" sum="Orders" optional="show"/>
+                <field name="sales_total" sum="Sales"/>
+                <field name="featured_sales_total" sum="Sales of Featured Products" optional="hide"/>
+                <field name="cost_of_goods" sum="Cost of Goods" optional="hide"/>
+                <field name="purchase_cost" sum="Purchase Orders" optional="hide"/>
+                <field name="other_cost" sum="Other Costs" optional="hide"/>
+                <field name="other_income" sum="Other Income" optional="hide"/>
+                <field name="net_result" sum="Net Result" decoration-danger="net_result &lt; 0" optional="show"/>
+                <field name="discount_code" optional="show"/>
+                <field name="youtube_url" widget="url" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_video_commerce_form" model="ir.ui.view">
+        <field name="name">video.commerce.form</field>
+        <field name="model">video.commerce</field>
+        <field name="arch" type="xml">
+            <form string="Shoppable Video">
+                <header>
+                    <button name="action_open_page" type="object" string="Open Page" class="btn-primary"
+                            invisible="not id"/>
+                    <button name="action_add_to_metadata" type="object" string="Add Links to Metadata"
+                            invisible="not id or not production_id"
+                            groups="video_production.group_video_production_user"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_clicks" type="object" class="oe_stat_button" icon="fa-mouse-pointer">
+                            <field name="click_count" widget="statinfo" string="Clicks"/>
+                        </button>
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                groups="sales_team.group_sale_salesman">
+                            <field name="order_count" widget="statinfo" string="Orders"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Turning a Walnut Bowl"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="production_id" options="{'no_create': True}"/>
+                            <field name="youtube_url" widget="url" placeholder="https://youtu.be/…"/>
+                            <field name="show_on_product_pages"/>
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="loyalty_program_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="link_code"/>
+                            <field name="link_url" widget="CopyClipboardChar"/>
+                            <field name="website_id" options="{'no_create': True}" groups="website.group_multi_website"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products" name="products">
+                            <field name="product_line_ids">
+                                <list string="Products">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="product_tmpl_id"/>
+                                    <field name="timestamp"/>
+                                    <field name="is_in_shop" optional="show"/>
+                                    <field name="link_url" widget="CopyClipboardChar" optional="hide"/>
+                                    <field name="click_count" optional="show"/>
+                                    <field name="quantity_sold" optional="show"/>
+                                    <field name="sales_total" optional="show"/>
+                                </list>
+                                <form string="Product">
+                                    <group>
+                                        <group>
+                                            <field name="company_id" invisible="1"/>
+                                            <field name="currency_id" invisible="1"/>
+                                            <field name="product_tmpl_id" options="{'no_create': True}"/>
+                                            <field name="timestamp" placeholder="e.g. 2:15"/>
+                                            <field name="is_in_shop"/>
+                                        </group>
+                                        <group>
+                                            <field name="click_count"/>
+                                            <field name="quantity_sold"/>
+                                            <field name="sales_total"/>
+                                        </group>
+                                        <field name="link_url" widget="CopyClipboardChar" colspan="2"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="YouTube Description" name="description">
+                            <p class="text-muted">
+                                Paste this into the video's description on YouTube, including the first and last
+                                line: they let the links be replaced later without touching the rest.
+                            </p>
+                            <field name="description_block" widget="CopyClipboardButton" string="Copy" nolabel="1"/>
+                            <field name="description_block" widget="text" nolabel="1" class="mt-3"/>
+                        </page>
+                        <page string="Discount Code" name="discount">
+                            <group>
+                                <group>
+                                    <field name="discount_code" readonly="loyalty_program_id" placeholder="e.g. BOWL10"/>
+                                    <field name="discount_percent" readonly="loyalty_program_id"/>
+                                    <field name="discount_until" options="{'numeric': True}" readonly="loyalty_program_id"/>
+                                    <field name="discount_featured_only" readonly="loyalty_program_id"/>
+                                </group>
+                                <group>
+                                    <div colspan="2" class="text-muted" invisible="not loyalty_program_id">
+                                        Customers can use this code now. Stop it to change it.
+                                    </div>
+                                    <div colspan="2" class="text-muted" invisible="loyalty_program_id">
+                                        Customers can use the code once you create it.
+                                    </div>
+                                    <div colspan="2">
+                                        <button name="action_create_discount" type="object" class="btn-primary"
+                                                string="Create Discount Code"
+                                                invisible="loyalty_program_id or not id"
+                                                groups="video_commerce.group_video_commerce_discount"/>
+                                        <button name="action_stop_discount" type="object" class="btn-secondary"
+                                                string="Stop Discount Code" invisible="not loyalty_program_id"
+                                                confirm="Customers will no longer be able to use this code. Continue?"
+                                                groups="video_commerce.group_video_commerce_discount"/>
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Results" name="results">
+                            <group>
+                                <group string="Income" name="income">
+                                    <field name="sales_total"/>
+                                    <field name="featured_sales_total"/>
+                                    <field name="other_income"/>
+                                </group>
+                                <group string="Costs" name="costs">
+                                    <field name="cost_of_goods"/>
+                                    <field name="purchase_cost"/>
+                                    <field name="other_cost"/>
+                                </group>
+                                <group name="net">
+                                    <field name="net_result" class="fw-bold" decoration-danger="net_result &lt; 0"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_video_commerce_search" model="ir.ui.view">
+        <field name="name">video.commerce.search</field>
+        <field name="model">video.commerce</field>
+        <field name="arch" type="xml">
+            <search string="Shoppable Videos">
+                <field name="name"/>
+                <field name="product_line_ids" string="Product" filter_domain="[('product_line_ids.product_tmpl_id', 'ilike', self)]"/>
+                <field name="link_code"/>
+                <field name="discount_code"/>
+                <filter string="With Sales" name="with_sales" domain="[('order_count', '>', 0)]"/>
+                <filter string="Discount Code Running" name="with_code" domain="[('loyalty_program_id', '!=', False)]"/>
+                <filter string="Not on YouTube Yet" name="not_online" domain="[('youtube_video_id', '=', False)]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Created On" name="group_create_date" context="{'group_by': 'create_date:month'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_video_commerce_graph" model="ir.ui.view">
+        <field name="name">video.commerce.graph</field>
+        <field name="model">video.commerce</field>
+        <field name="arch" type="xml">
+            <graph string="Sales by Video" type="bar" order="DESC">
+                <field name="name"/>
+                <field name="sales_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_video_commerce_pivot" model="ir.ui.view">
+        <field name="name">video.commerce.pivot</field>
+        <field name="model">video.commerce</field>
+        <field name="arch" type="xml">
+            <pivot string="Results by Video">
+                <field name="name" type="row"/>
+                <field name="order_count" type="measure"/>
+                <field name="sales_total" type="measure"/>
+                <field name="net_result" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_video_commerce" model="ir.actions.act_window">
+        <field name="name">Videos</field>
+        <field name="res_model">video.commerce</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sell what you make in your videos</p>
+            <p>Add a video and the products in it, then put its links in the YouTube description.</p>
+        </field>
+    </record>
+
+    <!-- Clicks -->
+    <record id="view_video_commerce_visit_list" model="ir.ui.view">
+        <field name="name">video.commerce.visit.list</field>
+        <field name="model">video.commerce.visit</field>
+        <field name="arch" type="xml">
+            <list string="Clicks" create="false" delete="false">
+                <field name="id" optional="show"/>
+                <field name="date" options="{'numeric': True}"/>
+                <field name="video_id"/>
+                <field name="product_tmpl_id"/>
+                <field name="count" sum="Clicks"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_video_commerce_visit_form" model="ir.ui.view">
+        <field name="name">video.commerce.visit.form</field>
+        <field name="model">video.commerce.visit</field>
+        <field name="arch" type="xml">
+            <form string="Clicks" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="date" options="{'numeric': True}"/>
+                        <field name="video_id"/>
+                        <field name="product_tmpl_id"/>
+                        <field name="count"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_video_commerce_visit_graph" model="ir.ui.view">
+        <field name="name">video.commerce.visit.graph</field>
+        <field name="model">video.commerce.visit</field>
+        <field name="arch" type="xml">
+            <graph string="Clicks" type="line">
+                <field name="date" interval="day"/>
+                <field name="count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_video_commerce_visit_pivot" model="ir.ui.view">
+        <field name="name">video.commerce.visit.pivot</field>
+        <field name="model">video.commerce.visit</field>
+        <field name="arch" type="xml">
+            <pivot string="Clicks">
+                <field name="product_tmpl_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+</odoo>

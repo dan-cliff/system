@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_em_registration" model="ir.sequence">
+            <field name="name">Event Registrations</field>
+            <field name="code">em.registration</field>
+            <field name="prefix">REG/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="param_reminder_days" model="ir.config_parameter">
+            <field name="key">event_management.reminder_days</field>
+            <field name="value">2</field>
+        </record>
+
+        <!-- What registrations are sold as. Kept off the shop: they are only
+             sold through an event. Their taxes and income account apply. -->
+        <record id="product_event_ticket" model="product.product">
+            <field name="name">Event Ticket</field>
+            <field name="type">service</field>
+            <field name="list_price">0</field>
+            <field name="invoice_policy">order</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="image_1920" type="base64" file="event_management/static/description/icon.png"/>
+        </record>
+        <record id="product_event_stall" model="product.product">
+            <field name="name">Event Stall</field>
+            <field name="type">service</field>
+            <field name="list_price">0</field>
+            <field name="invoice_policy">order</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="image_1920" type="base64" file="event_management/static/description/icon.png"/>
+        </record>
+        <record id="product_event_accommodation" model="product.product">
+            <field name="name">Event Accommodation</field>
+            <field name="type">service</field>
+            <field name="list_price">0</field>
+            <field name="invoice_policy">order</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="image_1920" type="base64" file="event_management/static/description/icon.png"/>
+        </record>
+
+        <record id="event_type_market" model="em.event.type">
+            <field name="name">Popup Market Stall</field>
+            <field name="sequence">10</field>
+            <field name="color">3</field>
+            <field name="description">Our own stall at a market.</field>
+            <field name="show_attendees" eval="False"/>
+        </record>
+        <record id="event_type_hosted_market" model="em.event.type">
+            <field name="name">Hosted Market</field>
+            <field name="sequence">20</field>
+            <field name="color">10</field>
+            <field name="description">A market we host, with vendors.</field>
+            <field name="show_attendees" eval="False"/>
+            <field name="show_vendors" eval="True"/>
+        </record>
+        <record id="event_type_conference" model="em.event.type">
+            <field name="name">Conference</field>
+            <field name="sequence">30</field>
+            <field name="color">4</field>
+            <field name="show_vendors" eval="True"/>
+            <field name="show_accommodation" eval="True"/>
+        </record>
+        <record id="event_type_weekend" model="em.event.type">
+            <field name="name">Hosted Weekend</field>
+            <field name="sequence">40</field>
+            <field name="color">5</field>
+            <field name="show_accommodation" eval="True"/>
+        </record>
+        <record id="event_type_special" model="em.event.type">
+            <field name="name">Special Event</field>
+            <field name="sequence">50</field>
+            <field name="color">1</field>
+        </record>
+
+        <record id="vendor_category_food" model="em.vendor.category">
+            <field name="name">Food and Drink</field><field name="sequence">10</field>
+        </record>
+        <record id="vendor_category_craft" model="em.vendor.category">
+            <field name="name">Arts and Crafts</field><field name="sequence">20</field>
+        </record>
+        <record id="vendor_category_plants" model="em.vendor.category">
+            <field name="name">Plants and Produce</field><field name="sequence">30</field>
+        </record>
+        <record id="vendor_category_clothing" model="em.vendor.category">
+            <field name="name">Clothing and Accessories</field><field name="sequence">40</field>
+        </record>
+        <record id="vendor_category_other" model="em.vendor.category">
+            <field name="name">Other</field><field name="sequence">90</field>
+        </record>
+
+        <record id="website_menu_events" model="website.menu">
+            <field name="name">Events</field>
+            <field name="url">/events</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence">55</field>
+        </record>
+
+        <record id="ir_cron_release_unpaid" model="ir.cron">
+            <field name="name">Events: release unpaid registrations</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_release_unpaid()</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+        </record>
+        <record id="ir_cron_reminders" model="ir.cron">
+            <field name="name">Events: send reminders</field>
+            <field name="model_id" ref="model_em_registration"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
+        <record id="ir_cron_finish_events" model="ir.cron">
+            <field name="name">Events: finish past events</field>
+            <field name="model_id" ref="model_em_event"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_finish_events()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
+        <record id="ir_cron_generate_events" model="ir.cron">
+            <field name="name">Events: make repeating events</field>
+            <field name="model_id" ref="model_em_event_series"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_generate()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+    </data>
+</odoo>

@@ -21,13 +21,22 @@ SESSION_KEY = 'social_manager_oauth'
 
 class SocialManagerOAuth(http.Controller):
 
-    def _back(self, model, res_id=None):
+    def _back(self, model, res_id=None, company=None):
+        """Back to the record, with its company switched on in the company switcher (it
+        can't be opened otherwise)."""
         url = '/odoo/action-social_manager.action_social_platform'
         if model == 'social.account' and res_id:
             url = '/odoo/action-social_manager.action_social_account/%s' % res_id
         elif res_id:
             url = '%s/%s' % (url, res_id)
-        return request.redirect(url)
+        response = request.redirect(url)
+        if company:
+            cids = [cid for cid in (request.cookies.get('cids') or '').replace(',', '-').split('-') if cid.isdigit()]
+            cids = cids or [str(request.env.user.company_id.id)]
+            if str(company.id) not in cids:
+                cids.append(str(company.id))
+            response.set_cookie('cids', '-'.join(cids))
+        return response
 
     @http.route('/social_manager/oauth/start/<int:platform_id>', type='http', auth='user')
     def oauth_start(self, platform_id, **kwargs):
@@ -45,7 +54,7 @@ class SocialManagerOAuth(http.Controller):
         # A copy: the session only saves a key whose value changed.
         pending = dict(request.session.get(SESSION_KEY) or {})
         pending[state] = {'platform_id': platform.id, 'verifier': verifier,
-                          'company_id': request.env.company.id}
+                          'company_id': platform.company_id.id}
         request.session[SESSION_KEY] = pending
         return request.redirect(provider.authorize_url(state, platform.redirect_uri, challenge), local=False)
 
@@ -57,7 +66,8 @@ class SocialManagerOAuth(http.Controller):
         if not data:
             return request.make_response(
                 'This sign-in link has expired or was not started from Social Manager. '
-                'Please start again from Social Manager > Platforms.', status=400)
+                'Please start again from Social Manager > Configuration > Platforms.', status=400)
+        # The platform's own company, which needn't be the user's default one.
         Platform = request.env['social.platform'].with_company(data['company_id'])
         platform = Platform.browse(data['platform_id']).exists()
         if not platform:
@@ -65,7 +75,7 @@ class SocialManagerOAuth(http.Controller):
         if error or not code:
             platform.message_post(body='Connecting an account was cancelled or refused: %s'
                                   % (error_description or error or 'no code returned'))
-            return self._back('social.platform', platform.id)
+            return self._back('social.platform', platform.id, platform.company_id)
         provider = platform._get_provider()
         try:
             token = provider.exchange_code(code, platform.redirect_uri, data.get('verifier'))
@@ -77,10 +87,10 @@ class SocialManagerOAuth(http.Controller):
         except UserError as exc:
             _logger.warning('Social Manager: connecting %s failed: %s', platform.name, exc)
             platform.message_post(body='Connecting an account failed: %s' % exc)
-            return self._back('social.platform', platform.id)
+            return self._back('social.platform', platform.id, platform.company_id)
         platform.message_post(body='Account "%s" connected by %s (%d Pages / Channels).'
                               % (account.name, request.env.user.name, len(account.channel_ids)))
-        return self._back('social.account', account.id)
+        return self._back('social.account', account.id, platform.company_id)
 
     def _save_account(self, platform, token, info):
         Account = request.env['social.account'].sudo().with_context(active_test=False)

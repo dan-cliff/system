@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="travel_airport_view_list" model="ir.ui.view">
+        <field name="name">travel.airport.list</field>
+        <field name="model">travel.airport</field>
+        <field name="arch" type="xml">
+            <list string="Airports" create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_load_now" type="object" string="Load Now" display="always"/>
+                </header>
+                <field name="id" optional="show"/>
+                <field name="iata_code"/>
+                <field name="icao_code" optional="show"/>
+                <field name="name"/>
+                <field name="municipality"/>
+                <field name="region_code" optional="hide"/>
+                <field name="country_id"/>
+                <field name="airport_type" optional="show"/>
+                <field name="scheduled_service" optional="show"/>
+                <field name="write_date" string="Last Changed" optional="hide" options="{'numeric': True}"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_airport_view_form" model="ir.ui.view">
+        <field name="name">travel.airport.form</field>
+        <field name="model">travel.airport</field>
+        <field name="arch" type="xml">
+            <form string="Airport" create="0" edit="0" delete="0">
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Codes">
+                            <field name="iata_code"/>
+                            <field name="icao_code"/>
+                            <field name="gps_code"/>
+                            <field name="local_code"/>
+                            <field name="ident"/>
+                            <field name="source_id" options="{'format': false}"/>
+                        </group>
+                        <group string="Place">
+                            <field name="municipality"/>
+                            <field name="region_code"/>
+                            <field name="country_id"/>
+                            <field name="country_code"/>
+                            <field name="continent_code"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                            <field name="elevation_ft"/>
+                        </group>
+                        <group string="About">
+                            <field name="airport_type"/>
+                            <field name="scheduled_service"/>
+                            <field name="website" widget="url"/>
+                            <field name="wikipedia" widget="url"/>
+                            <field name="keywords"/>
+                            <field name="create_date" string="Added" options="{'numeric': True}"/>
+                            <field name="write_date" string="Last Changed" options="{'numeric': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="travel_airport_view_search" model="ir.ui.view">
+        <field name="name">travel.airport.search</field>
+        <field name="model">travel.airport</field>
+        <field name="arch" type="xml">
+            <search string="Airports">
+                <field name="name" string="Airport, Code or City"
+                       filter_domain="['|', '|', '|', ('name', 'ilike', self), ('iata_code', '=ilike', self), ('icao_code', '=ilike', self), ('municipality', 'ilike', self)]"/>
+                <field name="country_id"/>
+                <field name="keywords"/>
+                <filter name="iata" string="With an IATA Code" domain="[('iata_code', '!=', False)]"/>
+                <filter name="scheduled" string="Airline Flights" domain="[('scheduled_service', '=', True)]"/>
+                <separator/>
+                <filter name="archived" string="No Longer Listed" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_country" string="Country" context="{'group_by': 'country_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'airport_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_travel_airport" model="ir.actions.act_window">
+        <field name="name">Airports</field>
+        <field name="res_model">travel.airport</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_iata': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No airports here</p>
+            <p>They load from OurAirports every night. See the API Log for what happened.</p>
+        </field>
+    </record>
+
+    <record id="travel_airport_call_view_list" model="ir.ui.view">
+        <field name="name">travel.airport.call.list</field>
+        <field name="model">travel.airport.call</field>
+        <field name="arch" type="xml">
+            <list string="API Log" create="0" edit="0" delete="0">
+                <field name="id" optional="show"/>
+                <field name="started_at" options="{'numeric': True}"/>
+                <field name="duration"/>
+                <field name="attempt" optional="show"/>
+                <field name="method" optional="hide"/>
+                <field name="url" optional="hide"/>
+                <field name="status_code" options="{'format': false}"/>
+                <field name="response_size" optional="show"/>
+                <field name="rows_read"/>
+                <field name="rows_created"/>
+                <field name="rows_updated"/>
+                <field name="rows_archived"/>
+                <field name="rows_skipped"/>
+                <field name="error" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'"
+                       decoration-success="state == 'success'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="travel_airport_call_view_form" model="ir.ui.view">
+        <field name="name">travel.airport.call.form</field>
+        <field name="model">travel.airport.call</field>
+        <field name="arch" type="xml">
+            <form string="API Call" create="0" edit="0" delete="0">
+                <header><field name="state" widget="statusbar" statusbar_visible="running,success"/></header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not error"><field name="error"/></div>
+                <sheet>
+                    <group>
+                        <group string="Call">
+                            <field name="started_at" options="{'numeric': True}"/>
+                            <field name="finished_at" options="{'numeric': True}"/>
+                            <field name="duration"/>
+                            <field name="attempt"/>
+                            <field name="method"/>
+                            <field name="url"/>
+                            <field name="status_code" options="{'format': false}"/>
+                            <field name="response_size"/>
+                        </group>
+                        <group string="Airports">
+                            <field name="rows_read"/>
+                            <field name="rows_created"/>
+                            <field name="rows_updated"/>
+                            <field name="rows_archived"/>
+                            <field name="rows_skipped"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Steps" name="steps"><field name="details" class="font-monospace"/></page>
+                        <page string="Request" name="request"><field name="request_headers" class="font-monospace"/></page>
+                        <page string="Response" name="response">
+                            <separator string="Headers"/>
+                            <field name="response_headers" class="font-monospace"/>
+                            <separator string="Start of the Response"/>
+                            <field name="response_start" class="font-monospace"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="travel_airport_call_view_search" model="ir.ui.view">
+        <field name="name">travel.airport.call.search</field>
+        <field name="model">travel.airport.call</field>
+        <field name="arch" type="xml">
+            <search string="API Log">
+                <field name="details" string="Steps"/>
+                <field name="error"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="success" string="Succeeded" domain="[('state', '=', 'success')]"/>
+                <separator/>
+                <filter name="started_at" string="Started" date="started_at"/>
+                <group>
+                    <filter name="group_state" string="Result" context="{'group_by': 'state'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'started_at:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_travel_airport_call" model="ir.actions.act_window">
+        <field name="name">API Log</field>
+        <field name="res_model">travel.airport.call</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No calls yet</p>
+            <p>Every call to the airport API is logged here.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_airports" name="Airports" parent="base.menu_administration" sequence="95"
+              groups="base.group_system"/>
+    <menuitem id="menu_airports_list" name="Airports" parent="menu_airports" action="action_travel_airport"
+              sequence="10" groups="base.group_system"/>
+    <menuitem id="menu_airports_log" name="API Log" parent="menu_airports" action="action_travel_airport_call"
+              sequence="20" groups="base.group_system"/>
+
+    <!-- The same two under Travel's Configuration. -->
+    <menuitem id="menu_travel_airports_list" name="Airports" parent="advanced_travel.menu_travel_config"
+              action="action_travel_airport" sequence="40" groups="base.group_system"/>
+    <menuitem id="menu_travel_airports_log" name="Airports API Log" parent="advanced_travel.menu_travel_config"
+              action="action_travel_airport_call" sequence="50" groups="base.group_system"/>
+</odoo>

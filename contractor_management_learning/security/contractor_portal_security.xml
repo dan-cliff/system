@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contractor portal users train in Learning's own portal (/my/training):
+         their worker's employee record is linked to their portal login. They
+         reach only their own training; Contractor Managers also their
+         company's workers' records (to upload licences and qualifications).
+         Which fields they may change is also checked in code. -->
+    <record id="rule_hr_employee_contractor_portal_worker" model="ir.rule">
+        <field name="name">Learning Employees: contractor portal, their own</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_hr_employee_contractor_portal_manager" model="ir.rule">
+        <field name="name">Learning Employees: contractor portal manager, their company's workers</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('contractor_company_id.worker_ids.login_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_employee_record_contractor_portal_worker" model="ir.rule">
+        <field name="name">Training Records: contractor portal, their own</field>
+        <field name="model_id" ref="learning_management.model_lms_employee_record"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_employee_record_contractor_portal_manager" model="ir.rule">
+        <field name="name">Training Records: contractor portal manager, their company's workers</field>
+        <field name="model_id" ref="learning_management.model_lms_employee_record"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('employee_id.contractor_company_id.worker_ids.login_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_course_group_assignment_contractor_portal_worker" model="ir.rule">
+        <field name="name">Training Package Assignments: contractor portal, their own</field>
+        <field name="model_id" ref="learning_management.model_lms_course_group_assignment"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_course_group_assignment_contractor_portal_manager" model="ir.rule">
+        <field name="name">Training Package Assignments: contractor portal manager, their company's workers</field>
+        <field name="model_id" ref="learning_management.model_lms_course_group_assignment"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_manager'))]"/>
+        <field name="domain_force">[('employee_id.contractor_company_id.worker_ids.login_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_assessment_contractor_portal_worker" model="ir.rule">
+        <field name="name">Assessments: contractor portal, their own</field>
+        <field name="model_id" ref="learning_management.model_lms_assessment"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('employee_record_id.employee_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_assessment_answer_contractor_portal_worker" model="ir.rule">
+        <field name="name">Assessment Answers: contractor portal, their own</field>
+        <field name="model_id" ref="learning_management.model_lms_assessment_answer"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('assessment_id.employee_record_id.employee_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_lms_session_enrollment_contractor_portal_worker" model="ir.rule">
+        <field name="name">Session Enrolments: contractor portal, their own</field>
+        <field name="model_id" ref="learning_management.model_lms_session_enrollment"/>
+        <field name="groups" eval="[(4, ref('contractor_management.group_contractor_portal_worker'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    </record>
+</odoo>

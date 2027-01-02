@@ -2,6 +2,7 @@ import { Component, markup, onWillUnmount, useEffect, useRef } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { buildChartConfig, CHART_TYPES, makeFormatter } from "./chart_config";
 import { DashboardMap } from "./map_view";
+import { SlicerPane } from "./slicer_pane";
 
 /**
  * One dashboard tile: header with the title (and edit tools while editing)
@@ -9,7 +10,7 @@ import { DashboardMap } from "./map_view";
  */
 export class DashboardWidgetCard extends Component {
     static template = "custom_dashboard.WidgetCard";
-    static components = { DashboardMap };
+    static components = { DashboardMap, SlicerPane };
     static props = {
         widget: Object,
         data: { type: Object, optional: true },
@@ -17,7 +18,11 @@ export class DashboardWidgetCard extends Component {
         onEdit: Function,
         onDuplicate: Function,
         onRemove: Function,
+        // What is picked in the dashboard's slicers, and how to change it.
+        slicers: { type: Object, optional: true },
+        onSlicerChange: { type: Function, optional: true },
     };
+    static defaultProps = { slicers: {}, onSlicerChange: () => {} };
 
     setup() {
         this.canvasRef = useRef("canvas");
@@ -50,13 +55,19 @@ export class DashboardWidgetCard extends Component {
 
     get isEmpty() {
         const { data, widget } = this.props;
-        if (!data || data.error || ["content", "single", "map"].includes(widget.data_mode)) {
+        if (!data || data.error || ["content", "single", "map", "slicer"].includes(widget.data_mode)) {
             return false;
         }
         if (widget.data_mode === "points") {
             return !(data.points || []).length;
         }
         return !(data.labels || []).length;
+    }
+
+    /** Tooltip naming the slicer fields that filter this widget right now. */
+    get filteredBy() {
+        const labels = this.props.data?.filtered_by;
+        return labels?.length ? _t("Filtered by %s", labels.join(", ")) : "";
     }
 
     get format() {

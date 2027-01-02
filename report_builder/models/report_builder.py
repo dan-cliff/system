@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 import base64
 import io
-import json
 import logging
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.safe_eval import safe_eval, datetime, dateutil, time
 
 _logger = logging.getLogger(__name__)
 
@@ -234,15 +234,41 @@ class ReportBuilder(models.Model):
             'target': 'self',
         }
 
+    def _get_domain(self):
+        """Return the filter as a domain list.
+
+        The domain widget saves a Python expression, e.g.
+        ``[("state", "=", "approved")]``, not JSON. JSON's true / false / null
+        are accepted too. A filter that can't be read raises an error, so a
+        report never silently includes every record.
+        """
+        self.ensure_one()
+        eval_context = {
+            'uid': self.env.uid,
+            'time': time,
+            'datetime': datetime,
+            'relativedelta': dateutil.relativedelta.relativedelta,
+            'context_today': lambda: fields.Date.context_today(self),
+            'true': True,
+            'false': False,
+            'null': None,
+        }
+        try:
+            domain = safe_eval((self.domain or '').strip() or '[]', eval_context)
+        except Exception as e:
+            raise UserError(_(
+                'The filter conditions of the report "%(report)s" are not valid: %(error)s',
+                report=self.name, error=e,
+            )) from e
+        if not isinstance(domain, (list, tuple)):
+            raise UserError(_(
+                'The filter conditions of the report "%s" are not valid.', self.name))
+        return list(domain)
+
     def _get_records(self):
         """Fetch records based on model and domain."""
         self.ensure_one()
-        try:
-            domain = json.loads(self.domain or '[]')
-        except (json.JSONDecodeError, ValueError):
-            domain = []
-        Model = self.env[self.model_name]
-        return Model.search(domain)
+        return self.env[self.model_name].search(self._get_domain())
 
     def _get_field_value(self, record, field_path):
         """

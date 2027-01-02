@@ -6,6 +6,7 @@ its platform. Methods return plain dicts so the models stay platform-neutral.
 """
 import base64
 import logging
+import re
 from urllib.parse import urlencode
 
 import requests
@@ -34,6 +35,8 @@ class SocialProvider:
     client_id_param = 'client_id'
     supports_comments = True
     supports_delete = True
+    # The platform's API can tag products in a post (see product_tags on Instagram).
+    supports_product_tags = False
 
     def __init__(self, platform, account=None):
         self.platform = platform
@@ -181,12 +184,36 @@ class SocialProvider:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
-    @staticmethod
-    def _post_text(post):
+    def _post_text(self, post, channel, link=True, limit=None, tagged=None):
+        """The post's content followed by its Link to Share and Featured Products.
+
+        :param link: False when the platform takes the Link to Share separately
+        :param limit: the most characters allowed; the content is shortened to keep what follows it
+        :param tagged: products already added through the platform's own product tags
+        """
         text = post.message or ''
-        if post.link_url and post.link_url not in text:
-            text = ('%s\n\n%s' % (text, post.link_url)).strip()
-        return text
+        extra = []
+        if link and post.link_url and post.link_url not in text:
+            extra.append(post.link_url)
+        products = post._all_linked('product_ids')
+        if tagged:
+            products -= tagged
+        lines = []
+        for product in products:
+            url = post._product_url(product, channel.company_id)
+            if url and re.search(re.escape(url) + r'(?![\w-])', text):
+                continue  # already linked in the content
+            lines.append(self._product_line(product.name, url))
+        if lines:
+            extra.append('\n'.join(['Featured products:' if len(lines) > 1 else 'Featured product:'] + lines))
+        tail = '\n\n'.join(extra)
+        if limit and tail:
+            text = text[:max(limit - len(tail) - 2, 0)]
+        text = ('%s\n\n%s' % (text, tail)).strip() if tail else text
+        return text[:limit] if limit else text
+
+    def _product_line(self, name, url):
+        return '• %s: %s' % (name, url) if url else '• %s' % name
 
     @staticmethod
     def _images(post):

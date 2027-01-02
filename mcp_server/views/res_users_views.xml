@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Claude (MCP) connections on the user's Security tab: in Settings › Users
+         (administrators, for any user) and in My Preferences (the user's own). -->
+    <record id="view_mcp_oauth_token_user_list" model="ir.ui.view">
+        <field name="name">mcp.oauth.token.list.user</field>
+        <field name="model">mcp.oauth.token</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list string="Claude Connections" create="false" delete="false">
+                <field name="id" optional="show"/>
+                <field name="client_id" string="Client"/>
+                <field name="create_date" string="Connected At" options="{'numeric': True}" optional="hide"/>
+                <field name="last_used_at" options="{'numeric': True}"/>
+                <button name="action_revoke" type="object" string="Revoke" icon="fa-ban" class="btn-link text-danger"
+                        confirm="Disconnect this client? It will have to sign in to Odoo again."/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_users_form_mcp" model="ir.ui.view">
+        <field name="name">res.users.form.mcp_server</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='page_security']" position="inside">
+                <div name="mcp_connections" class="d-md-flex mt-3" groups="mcp_server.group_mcp_user">
+                    <div class="w-md-50 w-lg-25 d-flex flex-column">
+                        <label for="mcp_token_ids" string="Claude Connections" class="o_form_label"/>
+                        <span class="text-muted">Claude and other MCP clients signed in as this user.</span>
+                    </div>
+                    <div class="w-md-50 w-lg-75 d-flex flex-column my-auto">
+                        <span class="text-muted" invisible="mcp_token_ids">None.</span>
+                        <field name="mcp_token_ids" nolabel="1" invisible="not mcp_token_ids"
+                               context="{'list_view_ref': 'mcp_server.view_mcp_oauth_token_user_list'}"
+                               class="w-100"/>
+                        <div invisible="not mcp_token_ids">
+                            <button name="action_mcp_revoke_all" type="object" string="Disconnect all"
+                                    class="btn btn-secondary h-100"
+                                    confirm="Disconnect every Claude connection of this user? Each will have to sign in to Odoo again."/>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_form_simple_modif_mcp" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.mcp_server</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='page_security']" position="inside">
+                <div name="mcp_connections" class="d-lg-flex mt-3" groups="mcp_server.group_mcp_user">
+                    <div class="col-lg-3 d-flex flex-column">
+                        <label for="mcp_token_ids" string="Claude Connections" class="o_form_label"/>
+                        <span class="text-muted">Claude and other MCP clients signed in as you.</span>
+                    </div>
+                    <div class="w-lg-75 d-flex flex-column my-auto">
+                        <span class="text-muted" invisible="mcp_token_ids">None. Add this Odoo as a connector in Claude to connect it.</span>
+                        <field name="mcp_token_ids" nolabel="1" invisible="not mcp_token_ids"
+                               context="{'list_view_ref': 'mcp_server.view_mcp_oauth_token_user_list'}"
+                               class="w-100"/>
+                        <div invisible="not mcp_token_ids">
+                            <button name="action_mcp_revoke_all" type="object" string="Disconnect all"
+                                    class="btn btn-secondary h-100"
+                                    confirm="Disconnect every Claude connection? Each will have to sign in to Odoo again."/>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

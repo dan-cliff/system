@@ -40,7 +40,7 @@ class FacebookProvider(SocialProvider):
         return self._exchange_long_lived(token)
 
     def refresh_access_token(self, refresh_token):
-        raise UserError('The Facebook sign-in has expired - reconnect the account from Platforms.')
+        raise UserError('The Facebook sign-in has expired - reconnect the account from Configuration > Platforms.')
 
     def get_account_info(self, token):
         data = self._request('GET', 'me', token=token, params={'fields': 'id,name,picture'})
@@ -71,14 +71,13 @@ class FacebookProvider(SocialProvider):
     # ------------------------------------------------------------------
     def publish(self, post, channel):
         token = channel._get_access_token()
-        text = post.message or ''
         images = self._images(post)
         videos = self._videos(post)
         if videos:
             video = videos[0]
             result = self._request(
                 'POST', 'https://graph-video.facebook.com/%s/%s/videos' % (GRAPH_VERSION, channel.external_id),
-                token=token, data={'description': self._post_text(post), 'title': post.name},
+                token=token, data={'description': self._post_text(post, channel), 'title': post.name},
                 files={'source': (video.name, self._attachment_bytes(video), video.mimetype)},
                 timeout=UPLOAD_TIMEOUT)
             post_id = result.get('id')
@@ -90,16 +89,27 @@ class FacebookProvider(SocialProvider):
                     files={'source': (image.name, self._attachment_bytes(image), image.mimetype)},
                     timeout=UPLOAD_TIMEOUT)
                 media.append({'media_fbid': uploaded['id']})
-            data = {'message': self._post_text(post)}
+            data = {'message': self._post_text(post, channel)}
             for index, item in enumerate(media):
                 data['attached_media[%d]' % index] = '{"media_fbid":"%s"}' % item['media_fbid']
             post_id = self._request('POST', '%s/feed' % channel.external_id, token=token, data=data).get('id')
         else:
-            data = {'message': text}
+            data = {'message': self._post_text(post, channel, link=False)}
             if post.link_url:
                 data['link'] = post.link_url
             post_id = self._request('POST', '%s/feed' % channel.external_id, token=token, data=data).get('id')
-        return {'external_id': post_id, 'url': 'https://www.facebook.com/%s' % post_id}
+        return {'external_id': post_id, 'url': self._permalink(post_id, token)}
+
+    def _permalink(self, post_id, token):
+        """The address Facebook gives the post. The post is already out, so failing to read it
+        must not fail the publication: fall back to the address made from its ID."""
+        try:
+            url = self._request('GET', post_id, token=token, params={'fields': 'permalink_url'}).get('permalink_url')
+        except UserError:
+            url = None
+        if url and url.startswith('/'):  # videos get a relative address
+            url = 'https://www.facebook.com%s' % url
+        return url or 'https://www.facebook.com/%s' % post_id
 
     def fetch_metrics(self, publication):
         token = publication.channel_id._get_access_token()

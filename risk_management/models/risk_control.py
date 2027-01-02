@@ -3,7 +3,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .risk_ai_mixin import ai_api_key, ai_generate_control_description
+from .risk_ai_mixin import ai_api_key, ai_generate_control_description, claude_model
 
 
 class RiskControl(models.Model):
@@ -50,7 +50,7 @@ class RiskControl(models.Model):
         controls.check_access('read')
         described = []
         for control in controls:
-            description = ai_generate_control_description(api_key, control.name)
+            description = ai_generate_control_description(api_key, control.name, model=claude_model(self.env))
             if description:
                 # sudo: users who may add Controls but not edit them still get the description.
                 control.sudo().description = description
@@ -70,7 +70,7 @@ class RiskControl(models.Model):
             '|', ('ai_description_tried_at', '=', False), ('ai_description_tried_at', '<', retry_before),
         ], limit=limit, order='id')
         for control in controls:
-            description = ai_generate_control_description(api_key, control.name)
+            description = ai_generate_control_description(api_key, control.name, model=claude_model(self.env))
             if description:
                 control.description = description
             else:

@@ -9,6 +9,8 @@ _logger = logging.getLogger(__name__)
 
 class HelpArticle(models.Model):
     _name = 'help.article'
+    # has its own wizard (wizard/help_bulk_update_wizard.py)
+    _bulk_update = False
     _description = 'Help Centre Article'
     _order = 'sequence, name'
     _inherit = ['mail.thread', 'mail.activity.mixin']

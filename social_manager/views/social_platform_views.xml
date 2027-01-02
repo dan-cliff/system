@@ -6,11 +6,13 @@
         <field name="arch" type="xml">
             <list>
                 <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="code"/>
                 <field name="is_configured" string="OAuth App Set Up" widget="boolean"/>
                 <field name="channel_count" string="Pages / Channels"/>
                 <field name="is_monetised"/>
+                <field name="partner_id" optional="hide"/>
                 <field name="income_total" sum="Total" invisible="not is_monetised"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
@@ -120,11 +122,23 @@
                                     <field name="api_base_url"/>
                                     <field name="scopes"/>
                                 </group>
+                                <group string="Featured Products" invisible="not supports_product_tags">
+                                    <field name="supports_product_tags" invisible="1"/>
+                                    <field name="tag_products"/>
+                                    <div colspan="2" class="text-muted" invisible="not tag_products">
+                                        Needs an approved Instagram Shop, and a Meta app with the
+                                        catalog_management and instagram_shopping_tag_products permissions.
+                                        Reconnect the account to grant them. Products are matched to the shop's
+                                        catalog by Internal Reference or Barcode (its Content ID), then by name;
+                                        any that can't be tagged are listed in the caption.
+                                    </div>
+                                </group>
                             </group>
                         </page>
                         <page string="Pages / Channels" name="channels">
                             <field name="channel_ids" readonly="1">
                                 <list>
+                                    <field name="id" optional="show"/>
                                     <field name="name"/>
                                     <field name="external_username"/>
                                     <field name="follower_count"/>
@@ -162,6 +176,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name"/>
+                <field name="partner_id"/>
                 <filter name="monetised" string="Monetised" domain="[('is_monetised', '=', True)]"/>
                 <separator/>
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>

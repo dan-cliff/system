@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_my_home_contractor" inherit_id="portal.portal_my_home" name="Contractor Portal Home">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">My Contractor Company</t>
+                <t t-set="url">/my/contractor</t>
+                <t t-set="placeholder_count">contractor_document_count</t>
+                <t t-set="show_count" t-value="True"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Shared header: company name, status and the manager's menu. -->
+    <template id="portal_contractor_nav" name="Contractor Portal Menu">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            <h3 class="mb-0 me-3" t-out="contractor_company.name"/>
+            <span t-if="contractor_company.is_compliant" class="badge text-bg-success">Compliant</span>
+            <span t-else="" class="badge text-bg-danger">Not Compliant</span>
+            <div class="ms-auto btn-group" t-if="contractor_is_manager">
+                <a href="/my/contractor" t-attf-class="btn btn-sm #{'btn-primary' if page_name == 'contractor' else 'btn-outline-primary'}">Overview</a>
+                <a href="/my/contractor/company" t-attf-class="btn btn-sm #{'btn-primary' if page_name == 'contractor_company' else 'btn-outline-primary'}">Business Details</a>
+                <a href="/my/contractor/workers" t-attf-class="btn btn-sm #{'btn-primary' if page_name == 'contractor_workers' else 'btn-outline-primary'}">Workers</a>
+                <a href="/my/contractor/documents" t-attf-class="btn btn-sm #{'btn-primary' if page_name == 'contractor_documents' else 'btn-outline-primary'}">Documents</a>
+            </div>
+        </div>
+        <div t-if="error" class="alert alert-danger" t-out="error"/>
+        <div t-if="saved" class="alert alert-success">Saved.</div>
+    </template>
+
+    <template id="portal_contractor_document_badge" name="Contractor Document Status">
+        <span t-attf-class="badge #{'text-bg-success' if doc.state == 'approved' else 'text-bg-info' if doc.state == 'submitted' else 'text-bg-danger' if doc.state in ('rejected', 'expired') else 'text-bg-warning'}"
+              t-field="doc.state"/>
+    </template>
+
+    <template id="portal_contractor_home" name="Contractor Portal">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">My Details</h5>
+                                <p class="mb-1"><strong t-out="contractor_worker.name"/></p>
+                                <p class="mb-1 text-muted" t-if="contractor_worker.role_id" t-out="contractor_worker.role_id.name"/>
+                                <p class="mb-1" t-if="contractor_worker.email" t-out="contractor_worker.email"/>
+                                <p class="mb-0" t-if="contractor_worker.phone" t-out="contractor_worker.phone"/>
+                                <t t-if="contractor_is_manager">
+                                    <a class="btn btn-link px-0" t-attf-href="/my/contractor/workers/#{contractor_worker.id}">Edit my details</a>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- The Learning integration adds the worker's training here. -->
+                    <div class="col-md-6" id="contractor_training_card"/>
+                    <t t-if="contractor_is_manager">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Documents to Submit</h5>
+                                    <p t-if="not documents_todo" class="text-muted mb-0">Nothing to submit.</p>
+                                    <ul class="list-unstyled mb-0" t-else="">
+                                        <li t-foreach="documents_todo" t-as="doc" class="mb-1">
+                                            <a t-attf-href="/my/contractor/documents/#{doc.id}" t-out="doc.document_type_id.name"/>
+                                            <t t-call="contractor_management.portal_contractor_document_badge"/>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Company</h5>
+                                    <p class="mb-1">Workers: <strong t-out="worker_count"/></p>
+                                    <p class="mb-1">Documents waiting for our review: <strong t-out="len(documents_review)"/></p>
+                                    <p class="mb-0" t-if="contractor_company.next_expiry_date">Next document expiry:
+                                        <strong t-out="contractor_company.next_expiry_date" t-options="{'widget': 'date'}"/></p>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_company" name="Contractor Business Details">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <form method="post" action="/my/contractor/company" class="row g-3" style="max-width: 900px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="col-md-8"><label class="form-label">Company Name</label>
+                        <input class="form-control" name="name" required="1" t-att-value="company.name"/></div>
+                    <div class="col-md-4"><label class="form-label">ABN</label>
+                        <input class="form-control" name="vat" t-att-value="company.vat"/></div>
+                    <div class="col-md-6"><label class="form-label">Street</label>
+                        <input class="form-control" name="street" t-att-value="company.street"/></div>
+                    <div class="col-md-6"><label class="form-label">Street 2</label>
+                        <input class="form-control" name="street2" t-att-value="company.street2"/></div>
+                    <div class="col-md-8"><label class="form-label">City</label>
+                        <input class="form-control" name="city" t-att-value="company.city"/></div>
+                    <div class="col-md-4"><label class="form-label">Postcode</label>
+                        <input class="form-control" name="zip" t-att-value="company.zip"/></div>
+                    <div class="col-md-4"><label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" t-att-value="company.email"/></div>
+                    <div class="col-md-4"><label class="form-label">Phone</label>
+                        <input class="form-control" name="phone" t-att-value="company.phone"/></div>
+                    <div class="col-md-4"><label class="form-label">Website</label>
+                        <input class="form-control" name="website" t-att-value="company.website"/></div>
+                    <div class="col-12"><label class="form-label">Services</label>
+                        <div class="text-muted" t-out="', '.join(company.service_ids.mapped('name')) or '-'"/>
+                        <div class="form-text">Contact us to change the services you provide.</div></div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Save</button></div>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_workers" name="Contractor Workers">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <div class="mb-3"><a href="/my/contractor/workers/new" class="btn btn-primary btn-sm">Add Worker</a></div>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Name</th><th>Role / Trade</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="workers" t-as="w">
+                            <td><a t-attf-href="/my/contractor/workers/#{w.id}" t-out="w.name"/></td>
+                            <td t-out="w.role_id.name or ''"/>
+                            <td t-out="w.email or ''"/>
+                            <td t-out="w.phone or ''"/>
+                            <td><span t-if="w.active" class="badge text-bg-success">Active</span>
+                                <span t-else="" class="badge text-bg-secondary">Inactive</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_worker" name="Contractor Worker">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <h4 t-out="worker.name if worker else 'New Worker'"/>
+                <form method="post" t-att-action="'/my/contractor/workers/%s' % worker.id if worker else '/my/contractor/workers/new'"
+                      class="row g-3" style="max-width: 900px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="col-md-6"><label class="form-label">Name</label>
+                        <input class="form-control" name="name" required="1" t-att-value="worker.name"/></div>
+                    <div class="col-md-6"><label class="form-label">Role / Trade</label>
+                        <select class="form-select" name="role_id">
+                            <option value="">-</option>
+                            <option t-foreach="roles" t-as="role" t-att-value="role.id"
+                                    t-att-selected="role == worker.role_id" t-out="role.name"/>
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" t-att-value="worker.email"/></div>
+                    <div class="col-md-6"><label class="form-label">Phone</label>
+                        <input class="form-control" name="phone" t-att-value="worker.phone"/></div>
+                    <div class="col-md-6"><label class="form-label">Job Title</label>
+                        <input class="form-control" name="function" t-att-value="worker.function"/></div>
+                    <div class="col-md-6"><label class="form-label">Started With Us</label>
+                        <input type="date" class="form-control" name="start_date" t-att-value="worker.start_date"/></div>
+                    <div class="col-md-6"><label class="form-label">Emergency Contact</label>
+                        <input class="form-control" name="emergency_contact_name" t-att-value="worker.emergency_contact_name"/></div>
+                    <div class="col-md-6"><label class="form-label">Emergency Phone</label>
+                        <input class="form-control" name="emergency_contact_phone" t-att-value="worker.emergency_contact_phone"/></div>
+                    <div class="col-12" t-if="worker">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="active" name="active" value="1" t-att-checked="worker.active"/>
+                            <label class="form-check-label" for="active">Still works for us (untick when they leave)</label>
+                        </div>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Save</button>
+                        <a href="/my/contractor/workers" class="btn btn-link">Back to Workers</a></div>
+                </form>
+                <!-- The Learning integration adds the worker's licences and qualifications here. -->
+                <div id="contractor_worker_training" class="mt-4"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_documents" name="Contractor Documents">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <div class="mb-3"><a href="/my/contractor/documents/new" class="btn btn-primary btn-sm">Add Document</a></div>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Document</th><th>Reference</th><th>Expires On</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="documents" t-as="doc">
+                            <td><a t-attf-href="/my/contractor/documents/#{doc.id}" t-out="doc.document_type_id.name"/></td>
+                            <td t-out="doc.reference or ''"/>
+                            <td><t t-if="doc.expiry_date" t-out="doc.expiry_date" t-options="{'widget': 'date'}"/></td>
+                            <td><t t-call="contractor_management.portal_contractor_document_badge"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_document_new" name="Add Contractor Document">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <form method="post" action="/my/contractor/documents/new" class="row g-3" style="max-width: 600px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="col-12"><label class="form-label">Document Type</label>
+                        <select class="form-select" name="document_type_id" required="1">
+                            <option t-foreach="document_types" t-as="doc_type" t-att-value="doc_type.id" t-out="doc_type.name"/>
+                        </select></div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Continue</button></div>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_contractor_document" name="Contractor Document">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container mt-4 mb-5">
+                <t t-call="contractor_management.portal_contractor_nav"/>
+                <t t-set="doc" t-value="document"/>
+                <h4><t t-out="document.document_type_id.name"/> <t t-call="contractor_management.portal_contractor_document_badge"/></h4>
+                <div t-if="document.type_description" class="mb-3" t-out="document.type_description"/>
+                <div t-if="document.state == 'rejected' and document.rejection_reason" class="alert alert-warning">
+                    <strong>Rejected:</strong> <t t-out="document.rejection_reason"/>
+                </div>
+                <div t-if="document.attachment_ids" class="mb-3">
+                    <strong>Files:</strong>
+                    <ul class="mb-0">
+                        <li t-foreach="document.attachment_ids" t-as="att">
+                            <a t-attf-href="/web/content/#{att.id}?download=true" t-out="att.name"/>
+                        </li>
+                    </ul>
+                </div>
+                <form t-if="editable" method="post" enctype="multipart/form-data"
+                      t-attf-action="/my/contractor/documents/#{document.id}" class="row g-3" style="max-width: 900px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="col-md-4"><label class="form-label" t-out="document.reference_label or 'Reference'"/>
+                        <input class="form-control" name="reference" t-att-value="document.reference"/></div>
+                    <div class="col-md-4"><label class="form-label">Issued On</label>
+                        <input type="date" class="form-control" name="issue_date" t-att-value="document.issue_date"/></div>
+                    <div class="col-md-4" t-if="document.requires_expiry"><label class="form-label">Expires On</label>
+                        <input type="date" class="form-control" name="expiry_date" t-att-value="document.expiry_date"/></div>
+                    <div class="col-12"><label class="form-label">Add Files</label>
+                        <input type="file" class="form-control" name="files" multiple="1"/></div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-secondary">Save</button>
+                        <button type="submit" name="submit" value="1" class="btn btn-primary"
+                                t-if="document.state != 'submitted'">Save and Submit for Review</button>
+                        <a href="/my/contractor/documents" class="btn btn-link">Back to Documents</a>
+                    </div>
+                </form>
+                <div t-else="" class="text-muted">
+                    <p t-if="document.expiry_date">Expires on <t t-out="document.expiry_date" t-options="{'widget': 'date'}"/>.</p>
+                    <a href="/my/contractor/documents" class="btn btn-link px-0">Back to Documents</a>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

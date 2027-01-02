@@ -67,11 +67,15 @@ class SocialInvoice(models.Model):
     @api.model
     def _create_invoices(self, date_from, date_to, platforms=None, company=None):
         """One invoice per Platform for its uninvoiced income in the date range, with a line per
-        Page / Channel. Returns the social.invoice records created."""
+        Page / Channel. Returns the social.invoice records created.
+
+        Needs a Monetisation Invoices permission to create them, and Accounting's own permission to
+        create the customer invoice. All of the period's income is billed, including entries the
+        user can't see themselves, so an invoice is never partial."""
         company = company or self.env.company
         if platforms is None:
             platforms = self.env['social.platform'].search([('is_monetised', '=', True)])
-        Income = self.env['social.income']
+        Income = self.env['social.income'].sudo()
         created = self.browse()
         for platform in platforms:
             incomes = Income.search([
@@ -105,7 +109,7 @@ class SocialInvoice(models.Model):
         for channel in incomes.channel_id.sorted('name'):
             channel_incomes = incomes.filtered(lambda i: i.channel_id == channel)
             amount = sum(channel_incomes.mapped('amount'))
-            line = self.env['social.invoice.line'].create({
+            line = self.env['social.invoice.line'].sudo().create({
                 'invoice_id': social_invoice.id,
                 'channel_id': channel.id,
                 'amount': amount,
@@ -131,10 +135,10 @@ class SocialInvoice(models.Model):
             'ref': '%s monetised content %s' % (platform.name, period),
             'invoice_line_ids': move_lines,
         })
-        social_invoice.move_id = move
+        social_invoice.sudo().move_id = move
         for line, move_line in zip(channel_lines, move.invoice_line_ids.sorted('sequence')):
             line.move_line_id = move_line
-        social_invoice.message_post(body='Invoice %s created.' % (move.name or move.display_name))
+        social_invoice.sudo().message_post(body='Invoice %s created.' % (move.name or move.display_name))
         return social_invoice
 
     @api.model

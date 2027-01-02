@@ -1,6 +1,6 @@
 {
     'name': 'Custom Dashboards - Permission Profiles',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Choose which dashboards each Permission Profile can open',
     'description': """
 Custom Dashboards - Permission Profiles

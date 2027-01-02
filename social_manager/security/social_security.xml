@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission is its own
+         privilege with one "Allowed" group, whose record rules give it its meaning.
+         All of them imply the technical Social Manager user group, which holds the
+         ACLs and a deny rule, so users can only do what a permission opens.
+
+         Two sets of permissions work side by side:
+         - App-wide (this file): Create / Edit / View / Delete per model, plus the
+           workflow permissions Publish, Approve and Moderate.
+         - Per Platform and per Page / Channel (created by code, social_access.py):
+           Create and Edit Draft, Create and Edit Published, Approve, Moderate and
+           Delete. They open that Page's posts, comments and income only.
+
+         Publications and comments follow their post; invoice lines follow their
+         invoice. Platforms, Connected Accounts and the option lists are set up under
+         Configuration: read for every Social Manager user, full for Administrators. -->
     <record id="module_category_social_manager" model="ir.module.category">
         <field name="name">Social Manager</field>
         <field name="sequence">40</field>
@@ -14,112 +29,1154 @@
         <field name="name">Social Manager</field>
         <field name="category_id" ref="module_category_social_manager"/>
         <field name="sequence">10</field>
+        <field name="description">Configuration of Social Manager, and every permission.</field>
     </record>
     <record id="group_social_user" model="res.groups">
-        <field name="name">User</field>
-        <field name="privilege_id" ref="privilege_social_manager"/>
-        <field name="comment">Opens Social Manager and sees the Platforms and Pages / Channels they hold a permission on. Every Platform / Page permission includes this.</field>
+        <field name="name">Social Manager: User</field>
+        <field name="privilege_id" eval="False"/>
+        <field name="comment">Technical: given by every Social Manager permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
+
+    <!-- Posts -->
+    <record id="privilege_social_post_create_only" model="res.groups.privilege">
+        <field name="name">Posts: Create Only</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">110</field>
+        <field name="description">Create posts, and view their own (created by them, or with them as the Author); no editing after saving.</field>
+    </record>
+    <record id="group_social_post_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_create_only"/>
+        <field name="comment">Create posts, and view their own (created by them, or with them as the Author); no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_edit_own" model="res.groups.privilege">
+        <field name="name">Posts: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">120</field>
+        <field name="description">Create posts, and view and edit their own (created by them, or with them as the Author).</field>
+    </record>
+    <record id="group_social_post_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_edit_own"/>
+        <field name="comment">Create posts, and view and edit their own (created by them, or with them as the Author).</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_edit_team" model="res.groups.privilege">
+        <field name="name">Posts: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">130</field>
+        <field name="description">Create posts, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_social_post_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_edit_team"/>
+        <field name="comment">Create posts, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_edit_all" model="res.groups.privilege">
+        <field name="name">Posts: Create and Edit All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">140</field>
+        <field name="description">Create, view and edit all posts.</field>
+    </record>
+    <record id="group_social_post_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_edit_all"/>
+        <field name="comment">Create, view and edit all posts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_view_all" model="res.groups.privilege">
+        <field name="name">Posts: View All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">150</field>
+        <field name="description">View all posts.</field>
+    </record>
+    <record id="group_social_post_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_view_all"/>
+        <field name="comment">View all posts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_delete_own" model="res.groups.privilege">
+        <field name="name">Posts: Delete Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">160</field>
+        <field name="description">Delete their own posts (created by them, or with them as the Author).</field>
+    </record>
+    <record id="group_social_post_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_delete_own"/>
+        <field name="comment">Delete their own posts (created by them, or with them as the Author).</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_delete_all" model="res.groups.privilege">
+        <field name="name">Posts: Delete All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">170</field>
+        <field name="description">Delete any posts.</field>
+    </record>
+    <record id="group_social_post_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_delete_all"/>
+        <field name="comment">Delete any posts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <!-- Special Events -->
+    <record id="privilege_social_event_create_only" model="res.groups.privilege">
+        <field name="name">Special Events: Create Only</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">180</field>
+        <field name="description">Create special events and releases, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_social_event_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_create_only"/>
+        <field name="comment">Create special events and releases, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_edit_own" model="res.groups.privilege">
+        <field name="name">Special Events: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">190</field>
+        <field name="description">Create special events and releases, and view and edit their own.</field>
+    </record>
+    <record id="group_social_event_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_edit_own"/>
+        <field name="comment">Create special events and releases, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_edit_team" model="res.groups.privilege">
+        <field name="name">Special Events: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">200</field>
+        <field name="description">Create special events and releases, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_social_event_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_edit_team"/>
+        <field name="comment">Create special events and releases, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_edit_all" model="res.groups.privilege">
+        <field name="name">Special Events: Create and Edit All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">210</field>
+        <field name="description">Create, view and edit all special events and releases.</field>
+    </record>
+    <record id="group_social_event_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_edit_all"/>
+        <field name="comment">Create, view and edit all special events and releases.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_view_all" model="res.groups.privilege">
+        <field name="name">Special Events: View All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">220</field>
+        <field name="description">View all special events and releases.</field>
+    </record>
+    <record id="group_social_event_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_view_all"/>
+        <field name="comment">View all special events and releases.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_delete_own" model="res.groups.privilege">
+        <field name="name">Special Events: Delete Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">230</field>
+        <field name="description">Delete their own special events and releases.</field>
+    </record>
+    <record id="group_social_event_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_delete_own"/>
+        <field name="comment">Delete their own special events and releases.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_event_delete_all" model="res.groups.privilege">
+        <field name="name">Special Events: Delete All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">240</field>
+        <field name="description">Delete any special events and releases.</field>
+    </record>
+    <record id="group_social_event_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_event_delete_all"/>
+        <field name="comment">Delete any special events and releases.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <!-- Pages / Channels -->
+    <record id="privilege_social_channel_create_only" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Create Only</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">250</field>
+        <field name="description">Create Pages / Channels, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_social_channel_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_create_only"/>
+        <field name="comment">Create Pages / Channels, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_edit_own" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">260</field>
+        <field name="description">Create Pages / Channels, and view and edit their own.</field>
+    </record>
+    <record id="group_social_channel_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_edit_own"/>
+        <field name="comment">Create Pages / Channels, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_edit_team" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">270</field>
+        <field name="description">Create Pages / Channels, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_social_channel_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_edit_team"/>
+        <field name="comment">Create Pages / Channels, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_edit_all" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Create and Edit All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">280</field>
+        <field name="description">Create, view and edit all Pages / Channels.</field>
+    </record>
+    <record id="group_social_channel_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_edit_all"/>
+        <field name="comment">Create, view and edit all Pages / Channels.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_view_all" model="res.groups.privilege">
+        <field name="name">Pages / Channels: View All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">290</field>
+        <field name="description">View all Pages / Channels.</field>
+    </record>
+    <record id="group_social_channel_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_view_all"/>
+        <field name="comment">View all Pages / Channels.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_delete_own" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Delete Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">300</field>
+        <field name="description">Delete their own Pages / Channels.</field>
+    </record>
+    <record id="group_social_channel_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_delete_own"/>
+        <field name="comment">Delete their own Pages / Channels.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_channel_delete_all" model="res.groups.privilege">
+        <field name="name">Pages / Channels: Delete All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">310</field>
+        <field name="description">Delete any Pages / Channels.</field>
+    </record>
+    <record id="group_social_channel_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_channel_delete_all"/>
+        <field name="comment">Delete any Pages / Channels.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <!-- Income -->
+    <record id="privilege_social_income_create_only" model="res.groups.privilege">
+        <field name="name">Income: Create Only</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">320</field>
+        <field name="description">Create income entries, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_social_income_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_create_only"/>
+        <field name="comment">Create income entries, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_edit_own" model="res.groups.privilege">
+        <field name="name">Income: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">330</field>
+        <field name="description">Create income entries, and view and edit their own.</field>
+    </record>
+    <record id="group_social_income_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_edit_own"/>
+        <field name="comment">Create income entries, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_edit_team" model="res.groups.privilege">
+        <field name="name">Income: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">340</field>
+        <field name="description">Create income entries, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_social_income_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_edit_team"/>
+        <field name="comment">Create income entries, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_edit_all" model="res.groups.privilege">
+        <field name="name">Income: Create and Edit All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">350</field>
+        <field name="description">Create, view and edit all income entries.</field>
+    </record>
+    <record id="group_social_income_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_edit_all"/>
+        <field name="comment">Create, view and edit all income entries.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_view_all" model="res.groups.privilege">
+        <field name="name">Income: View All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">360</field>
+        <field name="description">View all income entries.</field>
+    </record>
+    <record id="group_social_income_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_view_all"/>
+        <field name="comment">View all income entries.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_delete_own" model="res.groups.privilege">
+        <field name="name">Income: Delete Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">370</field>
+        <field name="description">Delete their own income entries.</field>
+    </record>
+    <record id="group_social_income_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_delete_own"/>
+        <field name="comment">Delete their own income entries.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_income_delete_all" model="res.groups.privilege">
+        <field name="name">Income: Delete All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">380</field>
+        <field name="description">Delete any income entries.</field>
+    </record>
+    <record id="group_social_income_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_income_delete_all"/>
+        <field name="comment">Delete any income entries.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <!-- Monetisation Invoices -->
+    <record id="privilege_social_invoice_create_only" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Create Only</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">390</field>
+        <field name="description">Create monetisation invoices, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_social_invoice_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_create_only"/>
+        <field name="comment">Create monetisation invoices, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_edit_own" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">400</field>
+        <field name="description">Create monetisation invoices, and view and edit their own.</field>
+    </record>
+    <record id="group_social_invoice_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_edit_own"/>
+        <field name="comment">Create monetisation invoices, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_edit_team" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">410</field>
+        <field name="description">Create monetisation invoices, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_social_invoice_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_edit_team"/>
+        <field name="comment">Create monetisation invoices, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_edit_all" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Create and Edit All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">420</field>
+        <field name="description">Create, view and edit all monetisation invoices.</field>
+    </record>
+    <record id="group_social_invoice_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_edit_all"/>
+        <field name="comment">Create, view and edit all monetisation invoices.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_view_all" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: View All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">430</field>
+        <field name="description">View all monetisation invoices.</field>
+    </record>
+    <record id="group_social_invoice_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_view_all"/>
+        <field name="comment">View all monetisation invoices.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_delete_own" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Delete Own</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">440</field>
+        <field name="description">Delete their own monetisation invoices.</field>
+    </record>
+    <record id="group_social_invoice_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_delete_own"/>
+        <field name="comment">Delete their own monetisation invoices.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_invoice_delete_all" model="res.groups.privilege">
+        <field name="name">Monetisation Invoices: Delete All</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">450</field>
+        <field name="description">Delete any monetisation invoices.</field>
+    </record>
+    <record id="group_social_invoice_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_invoice_delete_all"/>
+        <field name="comment">Delete any monetisation invoices.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <!-- Workflow -->
+    <record id="privilege_social_post_publish" model="res.groups.privilege">
+        <field name="name">Posts: Publish</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">460</field>
+        <field name="description">View posts, and publish, schedule and unschedule them on any Page / Channel. Also needed to edit a scheduled or published post.</field>
+    </record>
+    <record id="group_social_post_publish" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_publish"/>
+        <field name="comment">View posts, and publish, schedule and unschedule them on any Page / Channel. Also needed to edit a scheduled or published post.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_post_approve" model="res.groups.privilege">
+        <field name="name">Posts: Approve</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">470</field>
+        <field name="description">View posts, and approve or reject the ones submitted for approval, on any Page / Channel.</field>
+    </record>
+    <record id="group_social_post_approve" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_post_approve"/>
+        <field name="comment">View posts, and approve or reject the ones submitted for approval, on any Page / Channel.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
+    <record id="privilege_social_comment_moderate" model="res.groups.privilege">
+        <field name="name">Comments: Moderate</field>
+        <field name="category_id" ref="module_category_social_manager"/>
+        <field name="sequence">480</field>
+        <field name="description">View comments on any Page / Channel, reply to, hide and delete them, and review the ones flagged for moderation.</field>
+    </record>
+    <record id="group_social_comment_moderate" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_social_comment_moderate"/>
+        <field name="comment">View comments on any Page / Channel, reply to, hide and delete them, and review the ones flagged for moderation.</field>
+        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+    </record>
+
     <record id="group_social_manager" model="res.groups">
         <field name="name">Administrator</field>
         <field name="privilege_id" ref="privilege_social_manager"/>
-        <field name="comment">Full access to every Platform and Page / Channel, connects accounts and manages the configuration.</field>
-        <field name="implied_ids" eval="[(4, ref('group_social_user'))]"/>
+        <field name="comment">Every Social Manager permission on every Page / Channel, plus Configuration: connects accounts and manages the platforms, option lists and settings.</field>
+        <field name="implied_ids" eval="[
+            (4, ref('group_social_user')),
+            (4, ref('group_social_post_create_only')),
+            (4, ref('group_social_post_edit_own')),
+            (4, ref('group_social_post_edit_team')),
+            (4, ref('group_social_post_edit_all')),
+            (4, ref('group_social_post_view_all')),
+            (4, ref('group_social_post_delete_own')),
+            (4, ref('group_social_post_delete_all')),
+            (4, ref('group_social_event_create_only')),
+            (4, ref('group_social_event_edit_own')),
+            (4, ref('group_social_event_edit_team')),
+            (4, ref('group_social_event_edit_all')),
+            (4, ref('group_social_event_view_all')),
+            (4, ref('group_social_event_delete_own')),
+            (4, ref('group_social_event_delete_all')),
+            (4, ref('group_social_channel_create_only')),
+            (4, ref('group_social_channel_edit_own')),
+            (4, ref('group_social_channel_edit_team')),
+            (4, ref('group_social_channel_edit_all')),
+            (4, ref('group_social_channel_view_all')),
+            (4, ref('group_social_channel_delete_own')),
+            (4, ref('group_social_channel_delete_all')),
+            (4, ref('group_social_income_create_only')),
+            (4, ref('group_social_income_edit_own')),
+            (4, ref('group_social_income_edit_team')),
+            (4, ref('group_social_income_edit_all')),
+            (4, ref('group_social_income_view_all')),
+            (4, ref('group_social_income_delete_own')),
+            (4, ref('group_social_income_delete_all')),
+            (4, ref('group_social_invoice_create_only')),
+            (4, ref('group_social_invoice_edit_own')),
+            (4, ref('group_social_invoice_edit_team')),
+            (4, ref('group_social_invoice_edit_all')),
+            (4, ref('group_social_invoice_view_all')),
+            (4, ref('group_social_invoice_delete_own')),
+            (4, ref('group_social_invoice_delete_all')),
+            (4, ref('group_social_post_publish')),
+            (4, ref('group_social_post_approve')),
+            (4, ref('group_social_comment_moderate'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
 
-    <!-- Users only see the Platforms / Pages they hold a permission on (and their posts). -->
-    <record id="rule_social_platform_user" model="ir.rule">
-        <field name="name">Social Platform: platforms with a permission</field>
-        <field name="model_id" ref="model_social_platform"/>
-        <field name="domain_force">['|', '|', '|', '|', '|',
-            ('group_draft_id', 'in', user.all_group_ids.ids),
-            ('group_publish_id', 'in', user.all_group_ids.ids),
-            ('group_approve_id', 'in', user.all_group_ids.ids),
-            ('group_moderate_id', 'in', user.all_group_ids.ids),
-            ('group_delete_id', 'in', user.all_group_ids.ids),
-            ('channel_ids.access_group_ids', 'in', user.all_group_ids.ids)]</field>
-        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
-    </record>
-    <record id="rule_social_channel_user" model="ir.rule">
-        <field name="name">Social Page / Channel: pages with a permission</field>
-        <field name="model_id" ref="model_social_channel"/>
-        <field name="domain_force">[('access_group_ids', 'in', user.all_group_ids.ids)]</field>
-        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
-    </record>
-    <record id="rule_social_account_user" model="ir.rule">
-        <field name="name">Social Account: accounts of pages with a permission</field>
-        <field name="model_id" ref="model_social_account"/>
-        <field name="domain_force">[('channel_ids.access_group_ids', 'in', user.all_group_ids.ids)]</field>
-        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
-    </record>
-    <record id="rule_social_post_user" model="ir.rule">
-        <field name="name">Social Post: posts on pages with a permission</field>
+    <!-- Without a permission, nothing -->
+    <record id="rule_social_post_deny" model="ir.rule">
+        <field name="name">Posts: only through a permission</field>
         <field name="model_id" ref="model_social_post"/>
-        <field name="domain_force">['|', ('channel_ids', '=', False), ('channel_ids.access_group_ids', 'in', user.all_group_ids.ids)]</field>
         <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
     </record>
-    <record id="rule_social_publication_user" model="ir.rule">
-        <field name="name">Social Publication: pages with a permission</field>
+    <record id="rule_social_post_publication_deny" model="ir.rule">
+        <field name="name">Publications: only through a permission</field>
         <field name="model_id" ref="model_social_post_publication"/>
-        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
         <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
     </record>
-    <record id="rule_social_comment_user" model="ir.rule">
-        <field name="name">Social Comment: pages with a permission</field>
+    <record id="rule_social_comment_deny" model="ir.rule">
+        <field name="name">Comments: only through a permission</field>
         <field name="model_id" ref="model_social_comment"/>
-        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
         <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
     </record>
-    <record id="rule_social_income_user" model="ir.rule">
-        <field name="name">Social Income: pages with a permission</field>
-        <field name="model_id" ref="model_social_income"/>
-        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+    <record id="rule_social_event_deny" model="ir.rule">
+        <field name="name">Special Events: only through a permission</field>
+        <field name="model_id" ref="model_social_event"/>
         <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_social_channel_deny" model="ir.rule">
+        <field name="name">Pages / Channels: only through a permission</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_social_income_deny" model="ir.rule">
+        <field name="name">Income: only through a permission</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_social_invoice_deny" model="ir.rule">
+        <field name="name">Monetisation Invoices: only through a permission</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_social_invoice_line_deny" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: only through a permission</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
     </record>
 
-    <!-- Administrators see everything (within their companies). -->
-    <record id="rule_social_platform_manager" model="ir.rule">
-        <field name="name">Social Platform: administrators</field>
-        <field name="model_id" ref="model_social_platform"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
-    </record>
-    <record id="rule_social_channel_manager" model="ir.rule">
-        <field name="name">Social Page / Channel: administrators</field>
-        <field name="model_id" ref="model_social_channel"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
-    </record>
-    <record id="rule_social_account_manager" model="ir.rule">
-        <field name="name">Social Account: administrators</field>
-        <field name="model_id" ref="model_social_account"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
-    </record>
-    <record id="rule_social_post_manager" model="ir.rule">
-        <field name="name">Social Post: administrators</field>
+    <!-- Per Platform / Page permissions: that Page's records. What a level may do with a
+         post or comment is checked in code (social.channel._check_level). A post without a
+         Page yet is open to its author, and AI proposals without a Page to everyone who
+         holds a permission on some Page. -->
+    <record id="rule_social_post_page" model="ir.rule">
+        <field name="name">Posts: pages with a permission</field>
         <field name="model_id" ref="model_social_post"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">['|', ('all_channel_ids.access_group_ids', 'in', user.all_group_ids.ids), '&amp;', '&amp;', (1 if user.social_page_permission else 0, '=', 1), ('all_channel_ids', '=', False), '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('is_ai_proposal', '=', True)]</field>
     </record>
-    <record id="rule_social_publication_manager" model="ir.rule">
-        <field name="name">Social Publication: administrators</field>
+    <record id="rule_social_channel_page" model="ir.rule">
+        <field name="name">Pages / Channels: pages with a permission</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[('access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_publication_page" model="ir.rule">
+        <field name="name">Publications: pages with a permission</field>
         <field name="model_id" ref="model_social_post_publication"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_social_comment_manager" model="ir.rule">
-        <field name="name">Social Comment: administrators</field>
+    <record id="rule_social_comment_page" model="ir.rule">
+        <field name="name">Comments: pages with a permission</field>
         <field name="model_id" ref="model_social_comment"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
     </record>
-    <record id="rule_social_income_manager" model="ir.rule">
-        <field name="name">Social Income: administrators</field>
+    <record id="rule_social_income_page" model="ir.rule">
+        <field name="name">Income: pages with a permission</field>
         <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">[('channel_id.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_page" model="ir.rule">
+        <field name="name">Special Events: for or posted on pages with a permission</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_user'))]"/>
+        <field name="domain_force">['|', ('channel_ids.access_group_ids', 'in', user.all_group_ids.ids), ('post_ids.all_channel_ids.access_group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Posts -->
+    <record id="rule_social_post_create_only" model="ir.rule">
+        <field name="name">Posts: Create Only</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_publication_create_only" model="ir.rule">
+        <field name="name">Publications: Posts Create Only</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_create_only'))]"/>
+        <field name="domain_force">['|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_create_only" model="ir.rule">
+        <field name="name">Comments: Posts Create Only</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_create_only'))]"/>
+        <field name="domain_force">['|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_edit_own" model="ir.rule">
+        <field name="name">Posts: Create and Edit Own</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_publication_edit_own" model="ir.rule">
+        <field name="name">Publications: Posts Create and Edit Own</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_own'))]"/>
+        <field name="domain_force">['|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_edit_own" model="ir.rule">
+        <field name="name">Comments: Posts Create and Edit Own</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_own'))]"/>
+        <field name="domain_force">['|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_edit_team" model="ir.rule">
+        <field name="name">Posts: Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_publication_edit_team" model="ir.rule">
+        <field name="name">Publications: Posts Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id), ('post_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('post_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_edit_team" model="ir.rule">
+        <field name="name">Comments: Posts Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('post_id.create_uid', '=', user.id), ('post_id.user_id', '=', user.id), ('post_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('post_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_edit_all" model="ir.rule">
+        <field name="name">Posts: Create and Edit All</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_all'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('group_social_manager'))]"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_publication_edit_all" model="ir.rule">
+        <field name="name">Publications: Posts Create and Edit All</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_edit_all" model="ir.rule">
+        <field name="name">Comments: Posts Create and Edit All</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_view_all" model="ir.rule">
+        <field name="name">Posts: View All</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_publication_view_all" model="ir.rule">
+        <field name="name">Publications: Posts View All</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_view_all" model="ir.rule">
+        <field name="name">Comments: Posts View All</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_post_delete_own" model="ir.rule">
+        <field name="name">Posts: Delete Own</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_post_delete_all" model="ir.rule">
+        <field name="name">Posts: Delete All</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Special Events -->
+    <record id="rule_social_event_create_only" model="ir.rule">
+        <field name="name">Special Events: Create Only</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_create_only'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_edit_own" model="ir.rule">
+        <field name="name">Special Events: Create and Edit Own</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_edit_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_edit_team" model="ir.rule">
+        <field name="name">Special Events: Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_edit_team'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_edit_all" model="ir.rule">
+        <field name="name">Special Events: Create and Edit All</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_view_all" model="ir.rule">
+        <field name="name">Special Events: View All</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_delete_own" model="ir.rule">
+        <field name="name">Special Events: Delete Own</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_delete_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_event_delete_all" model="ir.rule">
+        <field name="name">Special Events: Delete All</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_event_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Pages / Channels -->
+    <record id="rule_social_channel_create_only" model="ir.rule">
+        <field name="name">Pages / Channels: Create Only</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_create_only'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_channel_edit_own" model="ir.rule">
+        <field name="name">Pages / Channels: Create and Edit Own</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_edit_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_channel_edit_team" model="ir.rule">
+        <field name="name">Pages / Channels: Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_edit_team'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_channel_edit_all" model="ir.rule">
+        <field name="name">Pages / Channels: Create and Edit All</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_channel_view_all" model="ir.rule">
+        <field name="name">Pages / Channels: View All</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_channel_delete_own" model="ir.rule">
+        <field name="name">Pages / Channels: Delete Own</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_delete_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_channel_delete_all" model="ir.rule">
+        <field name="name">Pages / Channels: Delete All</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_channel_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Income -->
+    <record id="rule_social_income_create_only" model="ir.rule">
+        <field name="name">Income: Create Only</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_create_only'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_income_edit_own" model="ir.rule">
+        <field name="name">Income: Create and Edit Own</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_edit_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_income_edit_team" model="ir.rule">
+        <field name="name">Income: Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_edit_team'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_income_edit_all" model="ir.rule">
+        <field name="name">Income: Create and Edit All</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_income_view_all" model="ir.rule">
+        <field name="name">Income: View All</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_income_delete_own" model="ir.rule">
+        <field name="name">Income: Delete Own</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_delete_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_income_delete_all" model="ir.rule">
+        <field name="name">Income: Delete All</field>
+        <field name="model_id" ref="model_social_income"/>
+        <field name="groups" eval="[(4, ref('group_social_income_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Monetisation Invoices -->
+    <record id="rule_social_invoice_create_only" model="ir.rule">
+        <field name="name">Monetisation Invoices: Create Only</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_create_only'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_create_only" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Create Only</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_create_only'))]"/>
+        <field name="domain_force">[('invoice_id.create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_edit_own" model="ir.rule">
+        <field name="name">Monetisation Invoices: Create and Edit Own</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_edit_own" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Create and Edit Own</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_own'))]"/>
+        <field name="domain_force">[('invoice_id.create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_edit_team" model="ir.rule">
+        <field name="name">Monetisation Invoices: Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_team'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_edit_team" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Create and Edit My Team</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_team'))]"/>
+        <field name="domain_force">['|', ('invoice_id.create_uid', '=', user.id), ('invoice_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_edit_all" model="ir.rule">
+        <field name="name">Monetisation Invoices: Create and Edit All</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_edit_all" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Create and Edit All</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_view_all" model="ir.rule">
+        <field name="name">Monetisation Invoices: View All</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_view_all" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices View All</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_delete_own" model="ir.rule">
+        <field name="name">Monetisation Invoices: Delete Own</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_delete_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_delete_own" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Delete Own</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_delete_own'))]"/>
+        <field name="domain_force">[('invoice_id.create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_delete_all" model="ir.rule">
+        <field name="name">Monetisation Invoices: Delete All</field>
+        <field name="model_id" ref="model_social_invoice"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_social_invoice_line_delete_all" model="ir.rule">
+        <field name="name">Monetisation Invoice Lines: Monetisation Invoices Delete All</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
+        <field name="groups" eval="[(4, ref('group_social_invoice_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <!-- Workflow permissions: view what they act on (the actions write with sudo) -->
+    <record id="rule_social_post_workflow" model="ir.rule">
+        <field name="name">Posts: Publish, Approve and Moderate</field>
+        <field name="model_id" ref="model_social_post"/>
+        <field name="groups" eval="[(4, ref('group_social_post_publish')), (4, ref('group_social_post_approve')), (4, ref('group_social_comment_moderate'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_publication_workflow" model="ir.rule">
+        <field name="name">Publications: Publish, Approve and Moderate</field>
+        <field name="model_id" ref="model_social_post_publication"/>
+        <field name="groups" eval="[(4, ref('group_social_post_publish')), (4, ref('group_social_post_approve')), (4, ref('group_social_comment_moderate'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_workflow" model="ir.rule">
+        <field name="name">Comments: Publish and Approve</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_post_publish')), (4, ref('group_social_post_approve'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_comment_moderate" model="ir.rule">
+        <field name="name">Comments: Moderate</field>
+        <field name="model_id" ref="model_social_comment"/>
+        <field name="groups" eval="[(4, ref('group_social_comment_moderate'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- To choose or show the Page / Channel and Special Event of a record they work on -->
+    <record id="rule_social_channel_choose" model="ir.rule">
+        <field name="name">Pages / Channels: view, for whoever works on posts, events or income</field>
+        <field name="model_id" ref="model_social_channel"/>
+        <field name="groups" eval="[(4, ref('group_social_post_create_only')), (4, ref('group_social_post_edit_own')), (4, ref('group_social_post_edit_team')), (4, ref('group_social_post_edit_all')), (4, ref('group_social_post_view_all')), (4, ref('group_social_event_create_only')), (4, ref('group_social_event_edit_own')), (4, ref('group_social_event_edit_team')), (4, ref('group_social_event_edit_all')), (4, ref('group_social_event_view_all')), (4, ref('group_social_income_create_only')), (4, ref('group_social_income_edit_own')), (4, ref('group_social_income_edit_team')), (4, ref('group_social_income_edit_all')), (4, ref('group_social_income_view_all')), (4, ref('group_social_invoice_create_only')), (4, ref('group_social_invoice_edit_own')), (4, ref('group_social_invoice_edit_team')), (4, ref('group_social_invoice_edit_all')), (4, ref('group_social_invoice_view_all')), (4, ref('group_social_post_publish')), (4, ref('group_social_post_approve')), (4, ref('group_social_comment_moderate'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_social_event_choose" model="ir.rule">
+        <field name="name">Special Events: view, for whoever works on posts</field>
+        <field name="model_id" ref="model_social_event"/>
+        <field name="groups" eval="[(4, ref('group_social_post_create_only')), (4, ref('group_social_post_edit_own')), (4, ref('group_social_post_edit_team')), (4, ref('group_social_post_edit_all')), (4, ref('group_social_post_view_all')), (4, ref('group_social_post_publish')), (4, ref('group_social_post_approve')), (4, ref('group_social_comment_moderate'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
     </record>
 
     <!-- Multi-company -->
@@ -141,7 +1198,7 @@
     <record id="rule_social_post_company" model="ir.rule">
         <field name="name">Social Post: multi-company</field>
         <field name="model_id" ref="model_social_post"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="domain_force">[('all_company_ids', 'in', company_ids)]</field>
     </record>
     <record id="rule_social_publication_company" model="ir.rule">
         <field name="name">Social Publication: multi-company</field>
@@ -161,6 +1218,11 @@
     <record id="rule_social_invoice_company" model="ir.rule">
         <field name="name">Social Monetisation Invoice: multi-company</field>
         <field name="model_id" ref="model_social_invoice"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_social_invoice_line_company" model="ir.rule">
+        <field name="name">Social Monetisation Invoice Line: multi-company</field>
+        <field name="model_id" ref="model_social_invoice_line"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_social_event_company" model="ir.rule">

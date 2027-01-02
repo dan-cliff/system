@@ -26,10 +26,29 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Data" name="data" invisible="data_mode == 'content'">
+                        <page string="Slicer Fields" name="slicer_fields" invisible="data_mode != 'slicer'">
+                            <p class="text-muted">
+                                Each field becomes a filter people can set while viewing the dashboard. Pick the
+                                model first, then its field. A field filters the widgets of its own model. The
+                                shared fields Company, Division, Business Unit, Location, Department and
+                                Responsible Person filter the widgets of every model that has them.
+                            </p>
+                            <field name="slicer_field_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="model_id"/>
+                                    <field name="field_id"/>
+                                    <field name="name" optional="show"/>
+                                    <field name="control" optional="show"/>
+                                    <field name="applies_to" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Data" name="data" invisible="data_mode in ('content', 'slicer')">
                             <group>
                                 <group>
-                                    <field name="model_id" options="{'no_create': True}" required="data_mode != 'content'"/>
+                                    <field name="model_id" options="{'no_create': True}" required="data_mode not in ('content', 'slicer')"/>
                                     <field name="model_name" invisible="1"/>
                                     <field name="groupby_field_id" options="{'no_create': True}"
                                            invisible="data_mode != 'grouped' or not model_id"
@@ -90,6 +109,11 @@
                                            placeholder="The record itself (Users or Employees)"/>
                                 </group>
                             </group>
+                            <group invisible="not model_id or not dashboard_has_slicer" string="Slicers" name="slicers">
+                                <field name="dashboard_has_slicer" invisible="1"/>
+                                <field name="slicer_mode" widget="radio"/>
+                                <field name="slicer_info" invisible="slicer_mode == 'ignore' or not slicer_info"/>
+                            </group>
                         </page>
                         <page string="Display" name="display">
                             <group>
@@ -105,7 +129,7 @@
                                     <field name="show_border"/>
                                     <field name="show_shadow"/>
                                 </group>
-                                <group string="Colours" invisible="type_code in ('text', 'image')">
+                                <group string="Colours" invisible="type_code in ('text', 'image', 'slicer')">
                                     <field name="groupby_color_field_id" options="{'no_create': True, 'no_open': True}"
                                            placeholder="Widget colours"
                                            invisible="data_mode != 'grouped' or groupby_field_type != 'many2one'"/>
@@ -131,7 +155,7 @@
                                     </div>
                                 </group>
                             </group>
-                            <group invisible="data_mode == 'content'">
+                            <group invisible="data_mode in ('content', 'slicer')">
                                 <group string="Values">
                                     <field name="show_legend" invisible="data_mode not in ('grouped', 'map') or type_code in ('table', 'pivot')"/>
                                     <field name="show_values" invisible="data_mode not in ('grouped', 'map') or type_code in ('table', 'pivot')"/>
@@ -168,11 +192,40 @@
         </field>
     </record>
 
+    <record id="view_custom_dashboard_slicer_field_form" model="ir.ui.view">
+        <field name="name">custom.dashboard.slicer.field.form</field>
+        <field name="model">custom.dashboard.slicer.field</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="field_type" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="field_id" options="{'no_create': True}" invisible="not model_id"/>
+                            <field name="name" placeholder="Name of the field"/>
+                            <field name="applies_to" invisible="not applies_to"/>
+                        </group>
+                        <group invisible="not field_id">
+                            <field name="control" widget="radio"
+                                   invisible="field_type in ('date', 'datetime', 'integer', 'float', 'monetary')"/>
+                            <field name="single_select"
+                                   invisible="field_type in ('date', 'datetime', 'integer', 'float', 'monetary')"/>
+                            <field name="default_period" placeholder="All dates"
+                                   invisible="field_type not in ('date', 'datetime')"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_custom_dashboard_widget_list" model="ir.ui.view">
         <field name="name">custom.dashboard.widget.list</field>
         <field name="model">custom.dashboard.widget</field>
         <field name="arch" type="xml">
             <list>
+                <field name="id" optional="show"/>
                 <field name="dashboard_id"/>
                 <field name="name"/>
                 <field name="type_id"/>

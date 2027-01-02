@@ -123,6 +123,54 @@ class TestDashboardAI(TransactionCase):
         self.assertIn('Hello', widgets['Intro'].text_content)
         self.assertFalse(result['warnings'])
 
+    def test_design_prompt_covers_slicers(self):
+        prompt = self.Dashboard._ai_design_prompt('Contacts by country', ['res.partner'])
+        self.assertIn('| slicer |', prompt)
+        self.assertIn('company_id (many2one -> res.company, Company) [shared: Company]', prompt)
+        for text in ('slicer_fields', 'slicer_mode', 'override', 'default_period', 'last_12_months',
+                     'Responsible Person'):
+            self.assertIn(text, prompt)
+        widget = self.Dashboard._ai_design_schema()['properties']['widgets']['items']['properties']
+        self.assertIn('slicer', widget['type']['enum'])
+        self.assertIn('slicer_mode', widget)
+        self.assertIn('slicer_fields', widget)
+
+    def test_generate_builds_slicer(self):
+        result, _calls = self._generate(self._design([
+            {'type': 'slicer', 'title': 'Filters', 'x': 0, 'y': 0, 'w': 12, 'h': 2, 'slicer_fields': [
+                {'model': 'res.partner', 'field': 'create_date', 'label': 'Added', 'default_period': 'last_12_months'},
+                {'model': 'res.partner', 'field': 'is_company', 'control': 'buttons', 'single_select': True},
+                {'model': 'res.partner', 'field': 'is_company'},
+                {'model': 'res.partner', 'field': 'no_such_field'},
+                {'model': 'res.users', 'field': 'login'},
+                {'model': ['odd'], 'field': None},
+            ]},
+            {'type': 'kpi', 'title': 'Contacts', 'x': 0, 'y': 2, 'w': 3, 'h': 2, 'model': 'res.partner'},
+            {'type': 'kpi', 'title': 'All Contacts', 'x': 3, 'y': 2, 'w': 3, 'h': 2, 'model': 'res.partner',
+             'slicer_mode': 'ignore'},
+            {'type': 'slicer', 'title': 'Empty', 'x': 0, 'y': 4, 'w': 12, 'h': 2, 'slicer_fields': 'name'},
+        ]))
+        dashboard = self.env['custom.dashboard'].browse(result['dashboard_id'])
+        widgets = {w.name: w for w in dashboard.widget_ids}
+        self.assertEqual(set(widgets), {'Filters', 'Contacts', 'All Contacts'})
+        added, is_company = widgets['Filters'].slicer_field_ids
+        self.assertEqual((added.name, added.field_name, added.default_period), ('Added', 'create_date', 'last_12_months'))
+        self.assertEqual((is_company.control, is_company.single_select), ('buttons', True))
+        self.assertEqual(widgets['Contacts'].slicer_mode, 'follow')
+        self.assertEqual(widgets['All Contacts'].slicer_mode, 'ignore')
+        self.assertEqual(len(result['warnings']), 4)
+
+    def test_generate_drops_slicer_nothing_follows(self):
+        result, _calls = self._generate(self._design([
+            {'type': 'slicer', 'title': 'Filters', 'x': 0, 'y': 0, 'w': 12, 'h': 2,
+             'slicer_fields': [{'model': 'res.partner', 'field': 'is_company'}]},
+            {'type': 'kpi', 'title': 'Contacts', 'x': 0, 'y': 2, 'w': 3, 'h': 2, 'model': 'res.partner',
+             'slicer_mode': 'ignore'},
+        ]))
+        dashboard = self.env['custom.dashboard'].browse(result['dashboard_id'])
+        self.assertEqual(dashboard.widget_ids.mapped('name'), ['Contacts'])
+        self.assertEqual(len(result['warnings']), 1)
+
     def test_generate_repairs_bad_answers(self):
         result, _ask = self._generate(self._design([
             # Unknown type and unknown model are skipped.

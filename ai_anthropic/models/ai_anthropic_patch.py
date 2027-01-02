@@ -231,8 +231,12 @@ def _request_llm_anthropic(
     # System prompt: join all system messages into one string
     system_str = "\n\n".join(p for p in (system_prompts or []) if p)
 
+    # The Claude model chosen in Settings › General Settings › Integrations
+    # (claude_ai_settings.model) is used for every Claude request, whatever
+    # model the agent names.
+    chosen = (self.env["ir.config_parameter"].sudo().get_param("claude_ai_settings.model") or "").strip()
     body = {
-        "model": llm_model,
+        "model": chosen or llm_model,
         "max_tokens": 8192,
         "messages": messages,
     }

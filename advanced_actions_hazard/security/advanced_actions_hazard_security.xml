@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hazards' actions follow their hazard: each Hazards permission opens the
+         actions of the hazards it opens, with the same rights (CLAUDE.md >
+         Actions). Actions assigned to a user stay open to them through the
+         Actions app's own rule. -->
+    <record id="rule_advanced_action_hazard_create_only" model="ir.rule">
+        <field name="name">Actions: Hazards: Create Only</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_create_only'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False), '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_edit_own" model="ir.rule">
+        <field name="name">Actions: Hazards: Create and Edit Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_edit_own'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False), '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_edit_team" model="ir.rule">
+        <field name="name">Actions: Hazards: Create and Edit My Team</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_edit_team'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False), '|', '|', '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id), ('hazard_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('hazard_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_edit_all" model="ir.rule">
+        <field name="name">Actions: Hazards: Create and Edit All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_edit_all'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_view_all" model="ir.rule">
+        <field name="name">Actions: Hazards: View All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_view_all'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_delete_own" model="ir.rule">
+        <field name="name">Actions: Hazards: Delete Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_delete_own'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False), '|', ('hazard_id.create_uid', '=', user.id), ('hazard_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_delete_all" model="ir.rule">
+        <field name="name">Actions: Hazards: Delete All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_delete_all'))]"/>
+        <field name="domain_force">[('hazard_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <!-- The Hazard Actions permissions open Hazards' actions in the Actions app
+         directly: "Own" is created by or assigned to them. -->
+    <record id="rule_advanced_action_hazard_action_create_only" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Create Only</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_create_only'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard'), '|', ('create_uid', '=', user.id), ('user_ids', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_edit_own" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Create and Edit Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_edit_own'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard'), '|', ('create_uid', '=', user.id), ('user_ids', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_edit_team" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Create and Edit My Team</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_edit_team'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard'), '|', '|', '|', ('create_uid', '=', user.id), ('user_ids', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_ids.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_edit_all" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Create and Edit All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_edit_all'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard')]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_view_all" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: View All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_view_all'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard')]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_delete_own" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Delete Own</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_delete_own'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard'), '|', ('create_uid', '=', user.id), ('user_ids', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_advanced_action_hazard_action_delete_all" model="ir.rule">
+        <field name="name">Actions: Hazard Actions: Delete All</field>
+        <field name="model_id" ref="advanced_actions.model_advanced_action"/>
+        <field name="groups" eval="[(4, ref('hazard_management.group_hazard_action_delete_all'))]"/>
+        <field name="domain_force">[('source_app', '=', 'hazard')]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+</odoo>

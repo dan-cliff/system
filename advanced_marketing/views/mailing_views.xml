@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_am_mailing_list" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_list</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="id" optional="show"/>
+                <field name="subject"/>
+                <field name="campaign_id" optional="show"/>
+                <field name="calendar_date" string="Date" options="{'numeric': True}" optional="show"/>
+                <field name="sent_count" string="Sent" sum="Sent" optional="show"/>
+                <field name="delivery_rate" widget="progressbar" optional="show"/>
+                <field name="open_rate" widget="progressbar" optional="show" column_invisible="context.get('default_channel') == 'sms'"/>
+                <field name="click_rate" widget="progressbar" optional="show"/>
+                <field name="reply_rate" optional="hide" column_invisible="context.get('default_channel') == 'sms'"/>
+                <field name="bounce_rate" optional="hide"/>
+                <field name="unsubscribe_rate" optional="hide"/>
+                <field name="ab_test" optional="hide"/>
+                <field name="ab_winner" optional="hide"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state in ('draft', 'scheduled')" decoration-warning="state == 'sending'" decoration-success="state == 'sent'" decoration-danger="state == 'cancelled'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_kanban" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_kanban</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" highlight_color="color" records_draggable="0" quick_create="0" group_create="0" class="o_am_kanban">
+                <field name="channel"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Open</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <field name="subject" class="fw-bold fs-5"/>
+                        <field name="campaign_id" class="text-muted small"/>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <div class="small" invisible="state not in ('scheduled', 'sending', 'sent')">
+                            <i class="fa fa-clock-o me-1" title="Date"/><field name="calendar_date" options="{'numeric': True}"/>
+                        </div>
+                        <div class="o_am_numbers" invisible="not sent_count">
+                            <span><b><field name="sent_count"/></b> sent</span>
+                            <span invisible="channel == 'sms'"><b><field name="open_rate"/>%</b> opened</span>
+                            <span><b><field name="click_rate"/>%</b> clicked</span>
+                        </div>
+                        <footer>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_calendar" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_calendar</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <calendar date_start="calendar_date" color="state" mode="month" quick_create="0" event_open_popup="0">
+                <field name="subject"/>
+                <field name="campaign_id"/>
+                <field name="state" filters="1" invisible="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_graph" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_graph</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="sent_date" interval="month"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_pivot" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_pivot</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="sent_date" interval="month" type="col"/>
+                <field name="campaign_id" type="row"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_form" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_form</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <form class="o_am_mailing_form">
+                <header>
+                    <button name="action_send" type="object" string="Send" class="btn-primary"
+                            invisible="state != 'draft' or automation_step_id or not can_send or schedule_date"
+                            confirm="This sends the mailing to everyone in the audience. It can't be undone." confirm-label="Send"/>
+                    <button name="action_schedule" type="object" string="Schedule" class="btn-primary"
+                            invisible="state != 'draft' or automation_step_id or not can_send or not schedule_date"/>
+                    <button name="action_test" type="object" string="Send a Test" invisible="state not in ('draft', 'scheduled')"/>
+                    <button name="action_choose_winner" type="object" string="Send as Winner" class="btn-primary"
+                            invisible="not ab_test or ab_decided or ab_winner or state != 'sent' or not can_send"
+                            confirm="This version goes to everyone who was not part of the test." confirm-label="Send"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('scheduled', 'sending') or not can_send"/>
+                    <button name="action_retry_failed" type="object" string="Retry Failed"
+                            invisible="state != 'sent' or not failed_count or not can_send"/>
+                    <button name="action_save_template" type="object" string="Save as Template"
+                            invisible="channel != 'email'" groups="advanced_marketing.group_am_admin"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,scheduled,sending,sent" invisible="automation_step_id"/>
+                </header>
+                <div class="alert alert-info mb-0" role="alert" invisible="not automation_step_id">
+                    This message belongs to the automation <field name="automation_id" class="oe_inline" readonly="1"/>, which decides who gets it and when.
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="state != 'scheduled'">
+                    <span invisible="not schedule_date">This mailing goes out on <field name="schedule_date" options="{'numeric': True}" readonly="1" class="oe_inline"/>.</span>
+                    <span invisible="schedule_date">This mailing goes out in the next few minutes.</span>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not failed_count and not skipped_count">
+                    <button name="action_open_bounced" type="object" class="btn btn-link p-0">
+                        <field name="failed_count" class="oe_inline"/> failed, <field name="skipped_count" class="oe_inline"/> not sent: see why
+                    </button>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_traces" type="object" class="oe_stat_button" icon="fa-paper-plane">
+                            <field name="sent_count" widget="statinfo" string="Sent"/>
+                        </button>
+                        <button name="action_open_opened" type="object" class="oe_stat_button" invisible="channel == 'sms' or not sent_count"><field name="open_rate" widget="percentpie" string="Opened"/></button>
+                        <button name="action_open_clicked" type="object" class="oe_stat_button" invisible="not sent_count"><field name="click_rate" widget="percentpie" string="Clicked"/></button>
+                        <button name="action_open_traces" type="object" class="oe_stat_button" invisible="channel == 'sms' or not sent_count"><field name="reply_rate" widget="percentpie" string="Replied"/></button>
+                        <button name="action_open_bounced" type="object" class="oe_stat_button" invisible="not sent_count"><field name="bounce_rate" widget="percentpie" string="Bounced"/></button>
+                        <button name="action_open_links" type="object" class="oe_stat_button" icon="fa-link" string="Links" invisible="not sent_count"/>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Winner" bg_color="text-bg-success" invisible="not ab_winner"/>
+                    <field name="active" invisible="1"/>
+                    <field name="can_send" invisible="1"/>
+                    <field name="ab_decided" invisible="1"/>
+                    <field name="ab_winner" invisible="1"/>
+                    <field name="automation_step_id" invisible="1"/>
+                    <field name="channel" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="subject" string="Subject" invisible="channel == 'sms'"/>
+                        <label for="subject" string="Title (only you see this)" invisible="channel != 'sms'"/>
+                        <h1><field name="subject" readonly="state != 'draft'" placeholder="e.g. Our winter sale starts today"/></h1>
+                    </div>
+                    <group>
+                        <group string="Audience" invisible="automation_step_id">
+                            <field name="audience_type" widget="radio" options="{'horizontal': True}" readonly="state != 'draft'"/>
+                            <field name="list_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_create_edit': True}"
+                                   invisible="audience_type != 'lists'" readonly="state != 'draft'" placeholder="Choose mailing lists"/>
+                            <field name="audience_model_id" invisible="audience_type != 'records'" required="audience_type == 'records'"
+                                   options="{'no_create': True, 'no_open': True}" readonly="state != 'draft'"/>
+                            <field name="filter_id" invisible="audience_type != 'records' or not audience_model_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="audience_model" invisible="1"/>
+                            <field name="audience_domain" widget="domain" options="{'model': 'audience_model', 'foldable': True}"
+                                   invisible="audience_type != 'records' or not audience_model_id" readonly="state != 'draft'"/>
+                            <field name="audience_count"/>
+                        </group>
+                        <group string="Details">
+                            <field name="preview_text" readonly="state != 'draft'" invisible="channel == 'sms'" placeholder="Shown after the subject in the inbox"/>
+                            <field name="schedule_date" options="{'numeric': True}" invisible="automation_step_id" readonly="state != 'draft'" placeholder="Empty: when you press Send"/>
+                            <field name="campaign_id" options="{'no_create_edit': True}"/>
+                            <field name="engine_name"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Design" name="design" invisible="channel == 'sms'">
+                            <field name="design" widget="am_email_designer" readonly="state != 'draft'" nolabel="1" colspan="2"/>
+                        </page>
+                        <page string="Message" name="sms" invisible="channel != 'sms'">
+                            <field name="sms_body" widget="sms_widget" readonly="state != 'draft'" placeholder="Hi {{first_name|there}}, ..."/>
+                            <p class="text-muted small">Use merge tags such as {{first_name|there}} for a personal text. The part after | is used when it is empty. Web addresses are shortened and their clicks counted.</p>
+                            <group>
+                                <field name="sms_allow_unsubscribe" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="A/B Test" name="ab_test" invisible="automation_step_id">
+                            <group>
+                                <group>
+                                    <field name="ab_root_id" invisible="not ab_root_id"/>
+                                    <field name="ab_test" readonly="state != 'draft'" invisible="ab_root_id"/>
+                                    <field name="ab_percent" readonly="state != 'draft'" invisible="not ab_test or ab_root_id"/>
+                                    <field name="ab_criterion" readonly="state != 'draft'" invisible="not ab_test or ab_root_id" required="ab_test"/>
+                                    <field name="ab_hours" readonly="state != 'draft'" invisible="not ab_test or ab_root_id or ab_criterion == 'manual'"/>
+                                </group>
+                                <div>
+                                    <p class="text-muted">Send different versions to a small part of the audience. The best one then goes to everyone else.</p>
+                                    <button name="action_create_variant" type="object" string="Create Another Version" class="btn-secondary" invisible="state != 'draft'"/>
+                                    <button name="action_open_versions" type="object" string="Compare Versions" class="btn-link" invisible="not ab_test"/>
+                                </div>
+                            </group>
+                        </page>
+                        <page string="Settings" name="settings">
+                            <group>
+                                <group string="Sender" invisible="channel == 'sms'">
+                                    <field name="email_from" readonly="state != 'draft'"/>
+                                    <field name="reply_to" readonly="state != 'draft'" placeholder="Same as From"/>
+                                    <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                                    <field name="card_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                                </group>
+                                <group string="Organise">
+                                    <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                                    <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                                    <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                                    <field name="sent_date" options="{'numeric': True}" invisible="not sent_date"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_am_mailing_search" model="ir.ui.view">
+        <field name="name">advanced.marketing.mailing.view_am_mailing_search</field>
+        <field name="model">advanced.marketing.mailing</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="subject"/>
+                <field name="campaign_id"/>
+                <field name="list_ids"/>
+                <field name="tag_ids"/>
+                <field name="responsible_person_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Mine" name="mine" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Scheduled" name="scheduled" domain="[('state', 'in', ('scheduled', 'sending'))]"/>
+                <filter string="Sent" name="sent" domain="[('state', '=', 'sent')]"/>
+                <separator/>
+                <filter string="A/B Tests" name="ab_tests" domain="[('ab_test', '=', True)]"/>
+                <filter string="A/B Tests Waiting for a Winner" name="ab_waiting"
+                        domain="[('ab_test', '=', True), ('ab_criterion', '=', 'manual'), ('ab_decided', '=', False), ('state', '=', 'sent')]"/>
+                <separator/>
+                <filter name="sent_date" date="sent_date"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Campaign" name="group_campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter string="Responsible Person" name="group_responsible" context="{'group_by': 'responsible_person_id'}"/>
+                    <filter string="Sent On" name="group_sent" context="{'group_by': 'sent_date'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_am_email" model="ir.actions.act_window">
+        <field name="name">Emails</field>
+        <field name="res_model">advanced.marketing.mailing</field>
+        <field name="view_mode">list,kanban,calendar,graph,pivot,form</field>
+        <field name="domain">[('channel', '=', 'email'), ('automation_step_id', '=', False)]</field>
+        <field name="context">{'default_channel': 'email'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write your first email</p><p>Drag blocks into place, choose who gets it and follow opens, clicks and replies.</p>
+        </field>
+    </record>
+
+    <record id="action_am_sms" model="ir.actions.act_window">
+        <field name="name">SMS</field>
+        <field name="res_model">advanced.marketing.mailing</field>
+        <field name="view_mode">list,kanban,calendar,graph,pivot,form</field>
+        <field name="domain">[('channel', '=', 'sms'), ('automation_step_id', '=', False)]</field>
+        <field name="context">{'default_channel': 'sms'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write your first text message</p><p>Links are shortened for you and clicks are counted.</p>
+        </field>
+    </record>
+</odoo>

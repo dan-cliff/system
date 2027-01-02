@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_video_platform_list" model="ir.ui.view">
+        <field name="name">video.platform.list.social</field>
+        <field name="model">video.platform</field>
+        <field name="inherit_id" ref="video_production.view_video_platform_list"/>
+        <field name="arch" type="xml">
+            <field name="channel_count" position="after">
+                <field name="is_social_synced" string="Synced" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_video_platform_form" model="ir.ui.view">
+        <field name="name">video.platform.form.social</field>
+        <field name="model">video.platform</field>
+        <field name="inherit_id" ref="video_production.view_video_platform_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="is_social_synced" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="not is_social_synced">
+                    <i class="fa fa-refresh" title="Synced"/> Synced from Social Manager, so it can't be deleted
+                    here. You can still add Channels of your own below.
+                </div>
+            </xpath>
+            <xpath expr="//h1/field[@name='name']" position="attributes">
+                <attribute name="readonly">is_social_synced</attribute>
+            </xpath>
+            <!-- Channels open in their form, where the synced ones are read-only. -->
+            <xpath expr="//field[@name='channel_ids']/list" position="attributes">
+                <attribute name="editable"/>
+            </xpath>
+            <xpath expr="//field[@name='channel_ids']/list/field[@name='name']" position="before">
+                <field name="id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='channel_ids']/list/field[@name='playlist_count']" position="after">
+                <field name="is_social_synced" string="Synced"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_video_platform_channel_list" model="ir.ui.view">
+        <field name="name">video.platform.channel.list.social</field>
+        <field name="model">video.platform.channel</field>
+        <field name="inherit_id" ref="video_production.view_video_platform_channel_list"/>
+        <field name="arch" type="xml">
+            <field name="playlist_count" position="after">
+                <field name="is_social_synced" string="Synced" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_video_platform_channel_form" model="ir.ui.view">
+        <field name="name">video.platform.channel.form.social</field>
+        <field name="model">video.platform.channel</field>
+        <field name="inherit_id" ref="video_production.view_video_platform_channel_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="is_social_synced" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="not is_social_synced">
+                    <i class="fa fa-refresh" title="Synced"/> Synced from Social Manager. Change its name or
+                    delete it there.
+                </div>
+            </xpath>
+            <xpath expr="//h1/field[@name='name']" position="attributes">
+                <attribute name="readonly">is_social_synced</attribute>
+            </xpath>
+            <xpath expr="//sheet/group/field[@name='platform_id']" position="attributes">
+                <attribute name="readonly">is_social_synced</attribute>
+            </xpath>
+            <xpath expr="//sheet/group/field[@name='reference_id']" position="attributes">
+                <attribute name="readonly">is_social_synced</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

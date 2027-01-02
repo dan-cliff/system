@@ -43,3 +43,18 @@ class TestAdvancedProjectsDashboard(TransactionCase):
         self.project.dashboard_ids = self.dashboard
         self.assertEqual(self.project.dashboard_count, 1)
         self.assertEqual(self.other.dashboard_count, 0)
+
+    def test_replacing_slicer_keeps_the_project(self):
+        slicer = self.env['custom.dashboard.widget'].create({
+            'dashboard_id': self.dashboard.id,
+            'type_id': self.env.ref('custom_dashboard.widget_type_slicer').id,
+            'name': 'Filters',
+            'slicer_field_ids': [(0, 0, {
+                'model_id': self.widget.model_id.id,
+                'field_id': self.env['ir.model.fields']._get('advanced.project.task', 'name').id,
+            })],
+        })
+        self.widget.slicer_mode = 'override'
+        from_project = self.widget.with_context(advanced_project_id=self.project.id)
+        picks = {slicer.slicer_field_ids.id: {'values': ['A1', 'B1']}}
+        self.assertEqual(from_project.get_widget_data(picks)[self.widget.id]['value'], 1)

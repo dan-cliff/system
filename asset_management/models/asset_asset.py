@@ -8,6 +8,7 @@ from odoo import api, fields, models
 
 class Asset(models.Model):
     _name = 'asset.asset'
+    _bulk_update_exclude = ('registration_number',)
     _description = 'Asset'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'asset_number desc'

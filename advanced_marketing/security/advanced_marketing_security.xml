@@ -1,0 +1,2268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission is its own
+         privilege with one "Allowed" group, whose record rules give it its meaning.
+         All of them imply the technical Marketing Manager user group, which holds the
+         ACLs and a deny rule, so users can only do what a permission opens.
+
+         "Own" is: created by the user, or with them as the Responsible Person.
+         Recipients, subscriptions, clicks, steps and participants follow the record
+         they belong to, and the messages of an automation follow the automation.
+         Sending mailings and launching automations are permissions of their own. -->
+    <record id="module_category_advanced_marketing" model="ir.module.category">
+        <field name="name">Marketing Manager</field>
+        <field name="sequence">42</field>
+    </record>
+    <record id="privilege_am" model="res.groups.privilege">
+        <field name="name">Marketing Manager</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">10</field>
+        <field name="description">Configuration of Marketing Manager, and every permission.</field>
+    </record>
+    <record id="group_am_user" model="res.groups">
+        <field name="name">Marketing Manager: User</field>
+        <field name="privilege_id" eval="False"/>
+        <field name="comment">Technical: given by every Marketing Manager permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Campaigns -->
+
+    <record id="privilege_am_campaign_create_only" model="res.groups.privilege">
+        <field name="name">Campaigns: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">110</field>
+        <field name="description">Create campaigns, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_campaign_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_create_only"/>
+        <field name="comment">Create campaigns, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_edit_own" model="res.groups.privilege">
+        <field name="name">Campaigns: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">120</field>
+        <field name="description">Create campaigns, and view and edit their own.</field>
+    </record>
+    <record id="group_am_campaign_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_edit_own"/>
+        <field name="comment">Create campaigns, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_edit_team" model="res.groups.privilege">
+        <field name="name">Campaigns: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">130</field>
+        <field name="description">Create campaigns, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_campaign_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_edit_team"/>
+        <field name="comment">Create campaigns, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_edit_all" model="res.groups.privilege">
+        <field name="name">Campaigns: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">140</field>
+        <field name="description">Create, view and edit all campaigns.</field>
+    </record>
+    <record id="group_am_campaign_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_edit_all"/>
+        <field name="comment">Create, view and edit all campaigns.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_view_all" model="res.groups.privilege">
+        <field name="name">Campaigns: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">150</field>
+        <field name="description">View all campaigns.</field>
+    </record>
+    <record id="group_am_campaign_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_view_all"/>
+        <field name="comment">View all campaigns.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_delete_own" model="res.groups.privilege">
+        <field name="name">Campaigns: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">160</field>
+        <field name="description">Delete their own campaigns.</field>
+    </record>
+    <record id="group_am_campaign_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_delete_own"/>
+        <field name="comment">Delete their own campaigns.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_campaign_delete_all" model="res.groups.privilege">
+        <field name="name">Campaigns: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">170</field>
+        <field name="description">Delete all campaigns.</field>
+    </record>
+    <record id="group_am_campaign_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_campaign_delete_all"/>
+        <field name="comment">Delete all campaigns.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Mailings -->
+
+    <record id="privilege_am_mailing_create_only" model="res.groups.privilege">
+        <field name="name">Mailings: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">210</field>
+        <field name="description">Create emails and SMS mailings, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_mailing_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_create_only"/>
+        <field name="comment">Create emails and SMS mailings, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_edit_own" model="res.groups.privilege">
+        <field name="name">Mailings: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">220</field>
+        <field name="description">Create emails and SMS mailings, and view and edit their own.</field>
+    </record>
+    <record id="group_am_mailing_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_edit_own"/>
+        <field name="comment">Create emails and SMS mailings, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_edit_team" model="res.groups.privilege">
+        <field name="name">Mailings: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">230</field>
+        <field name="description">Create emails and SMS mailings, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_mailing_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_edit_team"/>
+        <field name="comment">Create emails and SMS mailings, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_edit_all" model="res.groups.privilege">
+        <field name="name">Mailings: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">240</field>
+        <field name="description">Create, view and edit all emails and SMS mailings.</field>
+    </record>
+    <record id="group_am_mailing_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_edit_all"/>
+        <field name="comment">Create, view and edit all emails and SMS mailings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_view_all" model="res.groups.privilege">
+        <field name="name">Mailings: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">250</field>
+        <field name="description">View all emails and SMS mailings.</field>
+    </record>
+    <record id="group_am_mailing_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_view_all"/>
+        <field name="comment">View all emails and SMS mailings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_delete_own" model="res.groups.privilege">
+        <field name="name">Mailings: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">260</field>
+        <field name="description">Delete their own emails and SMS mailings.</field>
+    </record>
+    <record id="group_am_mailing_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_delete_own"/>
+        <field name="comment">Delete their own emails and SMS mailings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_mailing_delete_all" model="res.groups.privilege">
+        <field name="name">Mailings: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">270</field>
+        <field name="description">Delete all emails and SMS mailings.</field>
+    </record>
+    <record id="group_am_mailing_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_delete_all"/>
+        <field name="comment">Delete all emails and SMS mailings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Automations -->
+
+    <record id="privilege_am_automation_create_only" model="res.groups.privilege">
+        <field name="name">Automations: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">310</field>
+        <field name="description">Create automations, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_automation_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_create_only"/>
+        <field name="comment">Create automations, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_edit_own" model="res.groups.privilege">
+        <field name="name">Automations: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">320</field>
+        <field name="description">Create automations, and view and edit their own.</field>
+    </record>
+    <record id="group_am_automation_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_edit_own"/>
+        <field name="comment">Create automations, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_edit_team" model="res.groups.privilege">
+        <field name="name">Automations: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">330</field>
+        <field name="description">Create automations, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_automation_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_edit_team"/>
+        <field name="comment">Create automations, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_edit_all" model="res.groups.privilege">
+        <field name="name">Automations: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">340</field>
+        <field name="description">Create, view and edit all automations.</field>
+    </record>
+    <record id="group_am_automation_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_edit_all"/>
+        <field name="comment">Create, view and edit all automations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_view_all" model="res.groups.privilege">
+        <field name="name">Automations: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">350</field>
+        <field name="description">View all automations.</field>
+    </record>
+    <record id="group_am_automation_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_view_all"/>
+        <field name="comment">View all automations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_delete_own" model="res.groups.privilege">
+        <field name="name">Automations: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">360</field>
+        <field name="description">Delete their own automations.</field>
+    </record>
+    <record id="group_am_automation_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_delete_own"/>
+        <field name="comment">Delete their own automations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_delete_all" model="res.groups.privilege">
+        <field name="name">Automations: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">370</field>
+        <field name="description">Delete all automations.</field>
+    </record>
+    <record id="group_am_automation_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_delete_all"/>
+        <field name="comment">Delete all automations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Cards -->
+
+    <record id="privilege_am_card_create_only" model="res.groups.privilege">
+        <field name="name">Cards: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">410</field>
+        <field name="description">Create marketing cards, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_card_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_create_only"/>
+        <field name="comment">Create marketing cards, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_edit_own" model="res.groups.privilege">
+        <field name="name">Cards: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">420</field>
+        <field name="description">Create marketing cards, and view and edit their own.</field>
+    </record>
+    <record id="group_am_card_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_edit_own"/>
+        <field name="comment">Create marketing cards, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_edit_team" model="res.groups.privilege">
+        <field name="name">Cards: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">430</field>
+        <field name="description">Create marketing cards, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_card_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_edit_team"/>
+        <field name="comment">Create marketing cards, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_edit_all" model="res.groups.privilege">
+        <field name="name">Cards: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">440</field>
+        <field name="description">Create, view and edit all marketing cards.</field>
+    </record>
+    <record id="group_am_card_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_edit_all"/>
+        <field name="comment">Create, view and edit all marketing cards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_view_all" model="res.groups.privilege">
+        <field name="name">Cards: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">450</field>
+        <field name="description">View all marketing cards.</field>
+    </record>
+    <record id="group_am_card_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_view_all"/>
+        <field name="comment">View all marketing cards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_delete_own" model="res.groups.privilege">
+        <field name="name">Cards: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">460</field>
+        <field name="description">Delete their own marketing cards.</field>
+    </record>
+    <record id="group_am_card_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_delete_own"/>
+        <field name="comment">Delete their own marketing cards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_card_delete_all" model="res.groups.privilege">
+        <field name="name">Cards: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">470</field>
+        <field name="description">Delete all marketing cards.</field>
+    </record>
+    <record id="group_am_card_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_card_delete_all"/>
+        <field name="comment">Delete all marketing cards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Mailing Lists -->
+
+    <record id="privilege_am_list_create_only" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">510</field>
+        <field name="description">Create mailing lists, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_list_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_create_only"/>
+        <field name="comment">Create mailing lists, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_edit_own" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">520</field>
+        <field name="description">Create mailing lists, and view and edit their own.</field>
+    </record>
+    <record id="group_am_list_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_edit_own"/>
+        <field name="comment">Create mailing lists, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_edit_team" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">530</field>
+        <field name="description">Create mailing lists, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_list_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_edit_team"/>
+        <field name="comment">Create mailing lists, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_edit_all" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">540</field>
+        <field name="description">Create, view and edit all mailing lists.</field>
+    </record>
+    <record id="group_am_list_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_edit_all"/>
+        <field name="comment">Create, view and edit all mailing lists.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_view_all" model="res.groups.privilege">
+        <field name="name">Mailing Lists: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">550</field>
+        <field name="description">View all mailing lists.</field>
+    </record>
+    <record id="group_am_list_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_view_all"/>
+        <field name="comment">View all mailing lists.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_delete_own" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">560</field>
+        <field name="description">Delete their own mailing lists.</field>
+    </record>
+    <record id="group_am_list_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_delete_own"/>
+        <field name="comment">Delete their own mailing lists.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_list_delete_all" model="res.groups.privilege">
+        <field name="name">Mailing Lists: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">570</field>
+        <field name="description">Delete all mailing lists.</field>
+    </record>
+    <record id="group_am_list_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_list_delete_all"/>
+        <field name="comment">Delete all mailing lists.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Contacts -->
+
+    <record id="privilege_am_contact_create_only" model="res.groups.privilege">
+        <field name="name">Contacts: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">610</field>
+        <field name="description">Create marketing contacts, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_contact_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_create_only"/>
+        <field name="comment">Create marketing contacts, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_edit_own" model="res.groups.privilege">
+        <field name="name">Contacts: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">620</field>
+        <field name="description">Create marketing contacts, and view and edit their own.</field>
+    </record>
+    <record id="group_am_contact_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_edit_own"/>
+        <field name="comment">Create marketing contacts, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_edit_team" model="res.groups.privilege">
+        <field name="name">Contacts: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">630</field>
+        <field name="description">Create marketing contacts, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_contact_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_edit_team"/>
+        <field name="comment">Create marketing contacts, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_edit_all" model="res.groups.privilege">
+        <field name="name">Contacts: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">640</field>
+        <field name="description">Create, view and edit all marketing contacts.</field>
+    </record>
+    <record id="group_am_contact_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_edit_all"/>
+        <field name="comment">Create, view and edit all marketing contacts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_view_all" model="res.groups.privilege">
+        <field name="name">Contacts: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">650</field>
+        <field name="description">View all marketing contacts.</field>
+    </record>
+    <record id="group_am_contact_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_view_all"/>
+        <field name="comment">View all marketing contacts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_delete_own" model="res.groups.privilege">
+        <field name="name">Contacts: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">660</field>
+        <field name="description">Delete their own marketing contacts.</field>
+    </record>
+    <record id="group_am_contact_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_delete_own"/>
+        <field name="comment">Delete their own marketing contacts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_contact_delete_all" model="res.groups.privilege">
+        <field name="name">Contacts: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">670</field>
+        <field name="description">Delete all marketing contacts.</field>
+    </record>
+    <record id="group_am_contact_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_contact_delete_all"/>
+        <field name="comment">Delete all marketing contacts.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Links -->
+
+    <record id="privilege_am_link_create_only" model="res.groups.privilege">
+        <field name="name">Links: Create Only</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">710</field>
+        <field name="description">Create tracked links, and view their own; no editing after saving.</field>
+    </record>
+    <record id="group_am_link_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_create_only"/>
+        <field name="comment">Create tracked links, and view their own; no editing after saving.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_edit_own" model="res.groups.privilege">
+        <field name="name">Links: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">720</field>
+        <field name="description">Create tracked links, and view and edit their own.</field>
+    </record>
+    <record id="group_am_link_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_edit_own"/>
+        <field name="comment">Create tracked links, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_edit_team" model="res.groups.privilege">
+        <field name="name">Links: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">730</field>
+        <field name="description">Create tracked links, and view and edit their own and those of everyone under them in the org chart.</field>
+    </record>
+    <record id="group_am_link_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_edit_team"/>
+        <field name="comment">Create tracked links, and view and edit their own and those of everyone under them in the org chart.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_edit_all" model="res.groups.privilege">
+        <field name="name">Links: Create and Edit All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">740</field>
+        <field name="description">Create, view and edit all tracked links.</field>
+    </record>
+    <record id="group_am_link_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_edit_all"/>
+        <field name="comment">Create, view and edit all tracked links.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_view_all" model="res.groups.privilege">
+        <field name="name">Links: View All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">750</field>
+        <field name="description">View all tracked links.</field>
+    </record>
+    <record id="group_am_link_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_view_all"/>
+        <field name="comment">View all tracked links.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_delete_own" model="res.groups.privilege">
+        <field name="name">Links: Delete Own</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">760</field>
+        <field name="description">Delete their own tracked links.</field>
+    </record>
+    <record id="group_am_link_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_delete_own"/>
+        <field name="comment">Delete their own tracked links.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_link_delete_all" model="res.groups.privilege">
+        <field name="name">Links: Delete All</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">770</field>
+        <field name="description">Delete all tracked links.</field>
+    </record>
+    <record id="group_am_link_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_link_delete_all"/>
+        <field name="comment">Delete all tracked links.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <!-- Workflow -->
+
+    <record id="privilege_am_mailing_send" model="res.groups.privilege">
+        <field name="name">Mailings: Send</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">910</field>
+        <field name="description">Send, schedule, cancel and retry the mailings they can see, and pick the winner of A/B tests.</field>
+    </record>
+    <record id="group_am_mailing_send" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_mailing_send"/>
+        <field name="comment">Send, schedule, cancel and retry the mailings they can see, and pick the winner of A/B tests.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="privilege_am_automation_launch" model="res.groups.privilege">
+        <field name="name">Automations: Launch</field>
+        <field name="category_id" ref="module_category_advanced_marketing"/>
+        <field name="sequence">920</field>
+        <field name="description">Launch, pause, stop and test the automations they can see, and change running ones.</field>
+    </record>
+    <record id="group_am_automation_launch" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_am_automation_launch"/>
+        <field name="comment">Launch, pause, stop and test the automations they can see, and change running ones.</field>
+        <field name="implied_ids" eval="[(4, ref('group_am_user'))]"/>
+    </record>
+
+    <record id="group_am_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_am"/>
+        <field name="comment">Every permission, and Configuration.</field>
+        <field name="implied_ids" eval="[
+            (4, ref('group_am_campaign_create_only')),
+            (4, ref('group_am_campaign_edit_own')),
+            (4, ref('group_am_campaign_edit_team')),
+            (4, ref('group_am_campaign_edit_all')),
+            (4, ref('group_am_campaign_view_all')),
+            (4, ref('group_am_campaign_delete_own')),
+            (4, ref('group_am_campaign_delete_all')),
+            (4, ref('group_am_mailing_create_only')),
+            (4, ref('group_am_mailing_edit_own')),
+            (4, ref('group_am_mailing_edit_team')),
+            (4, ref('group_am_mailing_edit_all')),
+            (4, ref('group_am_mailing_view_all')),
+            (4, ref('group_am_mailing_delete_own')),
+            (4, ref('group_am_mailing_delete_all')),
+            (4, ref('group_am_automation_create_only')),
+            (4, ref('group_am_automation_edit_own')),
+            (4, ref('group_am_automation_edit_team')),
+            (4, ref('group_am_automation_edit_all')),
+            (4, ref('group_am_automation_view_all')),
+            (4, ref('group_am_automation_delete_own')),
+            (4, ref('group_am_automation_delete_all')),
+            (4, ref('group_am_card_create_only')),
+            (4, ref('group_am_card_edit_own')),
+            (4, ref('group_am_card_edit_team')),
+            (4, ref('group_am_card_edit_all')),
+            (4, ref('group_am_card_view_all')),
+            (4, ref('group_am_card_delete_own')),
+            (4, ref('group_am_card_delete_all')),
+            (4, ref('group_am_list_create_only')),
+            (4, ref('group_am_list_edit_own')),
+            (4, ref('group_am_list_edit_team')),
+            (4, ref('group_am_list_edit_all')),
+            (4, ref('group_am_list_view_all')),
+            (4, ref('group_am_list_delete_own')),
+            (4, ref('group_am_list_delete_all')),
+            (4, ref('group_am_contact_create_only')),
+            (4, ref('group_am_contact_edit_own')),
+            (4, ref('group_am_contact_edit_team')),
+            (4, ref('group_am_contact_edit_all')),
+            (4, ref('group_am_contact_view_all')),
+            (4, ref('group_am_contact_delete_own')),
+            (4, ref('group_am_contact_delete_all')),
+            (4, ref('group_am_link_create_only')),
+            (4, ref('group_am_link_edit_own')),
+            (4, ref('group_am_link_edit_team')),
+            (4, ref('group_am_link_edit_all')),
+            (4, ref('group_am_link_view_all')),
+            (4, ref('group_am_link_delete_own')),
+            (4, ref('group_am_link_delete_all')),
+            (4, ref('group_am_mailing_send')),
+            (4, ref('group_am_automation_launch'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Without a permission, nothing -->
+
+    <record id="rule_am_campaign_deny" model="ir.rule">
+        <field name="name">campaign: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_mailing_deny" model="ir.rule">
+        <field name="name">mailing: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_automation_deny" model="ir.rule">
+        <field name="name">automation: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_card_deny" model="ir.rule">
+        <field name="name">card: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_list_deny" model="ir.rule">
+        <field name="name">list: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_contact_deny" model="ir.rule">
+        <field name="name">contact: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_link_deny" model="ir.rule">
+        <field name="name">link: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_trace_deny" model="ir.rule">
+        <field name="name">trace: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_subscription_deny" model="ir.rule">
+        <field name="name">subscription: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_link_click_deny" model="ir.rule">
+        <field name="name">link_click: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_card_share_deny" model="ir.rule">
+        <field name="name">card_share: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_step_deny" model="ir.rule">
+        <field name="name">step: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_step_connection_deny" model="ir.rule">
+        <field name="name">step_connection: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_participant_deny" model="ir.rule">
+        <field name="name">participant: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_run_deny" model="ir.rule">
+        <field name="name">run: only through a permission</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+
+    <!-- Campaigns -->
+
+    <record id="rule_am_campaign_create_only" model="ir.rule">
+        <field name="name">Campaigns: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_campaign_edit_own" model="ir.rule">
+        <field name="name">Campaigns: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_campaign_edit_team" model="ir.rule">
+        <field name="name">Campaigns: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_campaign_edit_all" model="ir.rule">
+        <field name="name">Campaigns: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_campaign_view_all" model="ir.rule">
+        <field name="name">Campaigns: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_campaign_delete_own" model="ir.rule">
+        <field name="name">Campaigns: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_campaign_delete_all" model="ir.rule">
+        <field name="name">Campaigns: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="groups" eval="[(4, ref('group_am_campaign_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Mailings -->
+
+    <record id="rule_am_mailing_create_only" model="ir.rule">
+        <field name="name">Mailings: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_edit_own" model="ir.rule">
+        <field name="name">Mailings: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_edit_team" model="ir.rule">
+        <field name="name">Mailings: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_edit_all" model="ir.rule">
+        <field name="name">Mailings: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_view_all" model="ir.rule">
+        <field name="name">Mailings: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_delete_own" model="ir.rule">
+        <field name="name">Mailings: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_mailing_delete_all" model="ir.rule">
+        <field name="name">Mailings: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Automations -->
+
+    <record id="rule_am_automation_create_only" model="ir.rule">
+        <field name="name">Automations: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_automation_edit_own" model="ir.rule">
+        <field name="name">Automations: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_automation_edit_team" model="ir.rule">
+        <field name="name">Automations: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_automation_edit_all" model="ir.rule">
+        <field name="name">Automations: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_automation_view_all" model="ir.rule">
+        <field name="name">Automations: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_automation_delete_own" model="ir.rule">
+        <field name="name">Automations: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_automation_delete_all" model="ir.rule">
+        <field name="name">Automations: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Cards -->
+
+    <record id="rule_am_card_create_only" model="ir.rule">
+        <field name="name">Cards: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_edit_own" model="ir.rule">
+        <field name="name">Cards: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_edit_team" model="ir.rule">
+        <field name="name">Cards: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_edit_all" model="ir.rule">
+        <field name="name">Cards: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_view_all" model="ir.rule">
+        <field name="name">Cards: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_delete_own" model="ir.rule">
+        <field name="name">Cards: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_card_delete_all" model="ir.rule">
+        <field name="name">Cards: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="groups" eval="[(4, ref('group_am_card_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Mailing Lists -->
+
+    <record id="rule_am_list_create_only" model="ir.rule">
+        <field name="name">Mailing Lists: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_list_edit_own" model="ir.rule">
+        <field name="name">Mailing Lists: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_list_edit_team" model="ir.rule">
+        <field name="name">Mailing Lists: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_list_edit_all" model="ir.rule">
+        <field name="name">Mailing Lists: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_list_view_all" model="ir.rule">
+        <field name="name">Mailing Lists: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_list_delete_own" model="ir.rule">
+        <field name="name">Mailing Lists: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_list_delete_all" model="ir.rule">
+        <field name="name">Mailing Lists: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="groups" eval="[(4, ref('group_am_list_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Contacts -->
+
+    <record id="rule_am_contact_create_only" model="ir.rule">
+        <field name="name">Contacts: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_contact_edit_own" model="ir.rule">
+        <field name="name">Contacts: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_contact_edit_team" model="ir.rule">
+        <field name="name">Contacts: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_contact_edit_all" model="ir.rule">
+        <field name="name">Contacts: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_contact_view_all" model="ir.rule">
+        <field name="name">Contacts: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_contact_delete_own" model="ir.rule">
+        <field name="name">Contacts: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_contact_delete_all" model="ir.rule">
+        <field name="name">Contacts: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Links -->
+
+    <record id="rule_am_link_create_only" model="ir.rule">
+        <field name="name">Links: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_edit_own" model="ir.rule">
+        <field name="name">Links: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_edit_team" model="ir.rule">
+        <field name="name">Links: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_edit_all" model="ir.rule">
+        <field name="name">Links: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_view_all" model="ir.rule">
+        <field name="name">Links: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_delete_own" model="ir.rule">
+        <field name="name">Links: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_link_delete_all" model="ir.rule">
+        <field name="name">Links: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="groups" eval="[(4, ref('group_am_link_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- trace through mailing -->
+
+    <record id="rule_am_trace_by_mailing_create_only" model="ir.rule">
+        <field name="name">trace by mailing: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_create_only'))]"/>
+        <field name="domain_force">['|', ('mailing_id.create_uid', '=', user.id), ('mailing_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_edit_own" model="ir.rule">
+        <field name="name">trace by mailing: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_own'))]"/>
+        <field name="domain_force">['|', ('mailing_id.create_uid', '=', user.id), ('mailing_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_edit_team" model="ir.rule">
+        <field name="name">trace by mailing: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('mailing_id.create_uid', '=', user.id), ('mailing_id.responsible_person_id', '=', user.id), ('mailing_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('mailing_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_edit_all" model="ir.rule">
+        <field name="name">trace by mailing: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_view_all" model="ir.rule">
+        <field name="name">trace by mailing: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_delete_own" model="ir.rule">
+        <field name="name">trace by mailing: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_delete_own'))]"/>
+        <field name="domain_force">['|', ('mailing_id.create_uid', '=', user.id), ('mailing_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_trace_by_mailing_delete_all" model="ir.rule">
+        <field name="name">trace by mailing: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_mailing_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- trace through automation -->
+
+    <record id="rule_am_trace_by_automation_create_only" model="ir.rule">
+        <field name="name">trace by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_trace_by_automation_edit_own" model="ir.rule">
+        <field name="name">trace by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_automation_edit_team" model="ir.rule">
+        <field name="name">trace by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_automation_edit_all" model="ir.rule">
+        <field name="name">trace by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+    </record>
+
+    <record id="rule_am_trace_by_automation_view_all" model="ir.rule">
+        <field name="name">trace by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_trace_by_automation_delete_own" model="ir.rule">
+        <field name="name">trace by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_trace_by_automation_delete_all" model="ir.rule">
+        <field name="name">trace by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- subscription through list -->
+
+    <record id="rule_am_subscription_by_list_create_only" model="ir.rule">
+        <field name="name">subscription by list: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_create_only'))]"/>
+        <field name="domain_force">['|', ('list_id.create_uid', '=', user.id), ('list_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_subscription_by_list_edit_own" model="ir.rule">
+        <field name="name">subscription by list: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_own'))]"/>
+        <field name="domain_force">['|', ('list_id.create_uid', '=', user.id), ('list_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_list_edit_team" model="ir.rule">
+        <field name="name">subscription by list: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('list_id.create_uid', '=', user.id), ('list_id.responsible_person_id', '=', user.id), ('list_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('list_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_list_edit_all" model="ir.rule">
+        <field name="name">subscription by list: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_list_view_all" model="ir.rule">
+        <field name="name">subscription by list: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_subscription_by_list_delete_own" model="ir.rule">
+        <field name="name">subscription by list: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_delete_own'))]"/>
+        <field name="domain_force">['|', ('list_id.create_uid', '=', user.id), ('list_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_subscription_by_list_delete_all" model="ir.rule">
+        <field name="name">subscription by list: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_list_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- subscription through contact -->
+
+    <record id="rule_am_subscription_by_contact_create_only" model="ir.rule">
+        <field name="name">subscription by contact: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_create_only'))]"/>
+        <field name="domain_force">['|', ('contact_id.create_uid', '=', user.id), ('contact_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_edit_own" model="ir.rule">
+        <field name="name">subscription by contact: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_own'))]"/>
+        <field name="domain_force">['|', ('contact_id.create_uid', '=', user.id), ('contact_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_edit_team" model="ir.rule">
+        <field name="name">subscription by contact: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('contact_id.create_uid', '=', user.id), ('contact_id.responsible_person_id', '=', user.id), ('contact_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('contact_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_edit_all" model="ir.rule">
+        <field name="name">subscription by contact: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_view_all" model="ir.rule">
+        <field name="name">subscription by contact: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_delete_own" model="ir.rule">
+        <field name="name">subscription by contact: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_delete_own'))]"/>
+        <field name="domain_force">['|', ('contact_id.create_uid', '=', user.id), ('contact_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_subscription_by_contact_delete_all" model="ir.rule">
+        <field name="name">subscription by contact: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="groups" eval="[(4, ref('group_am_contact_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- link_click through link -->
+
+    <record id="rule_am_link_click_by_link_create_only" model="ir.rule">
+        <field name="name">link_click by link: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_create_only'))]"/>
+        <field name="domain_force">['|', ('link_id.create_uid', '=', user.id), ('link_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_click_by_link_edit_own" model="ir.rule">
+        <field name="name">link_click by link: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_own'))]"/>
+        <field name="domain_force">['|', ('link_id.create_uid', '=', user.id), ('link_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_link_click_by_link_edit_team" model="ir.rule">
+        <field name="name">link_click by link: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('link_id.create_uid', '=', user.id), ('link_id.responsible_person_id', '=', user.id), ('link_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('link_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_link_click_by_link_edit_all" model="ir.rule">
+        <field name="name">link_click by link: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_link_click_by_link_view_all" model="ir.rule">
+        <field name="name">link_click by link: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_link_click_by_link_delete_own" model="ir.rule">
+        <field name="name">link_click by link: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_delete_own'))]"/>
+        <field name="domain_force">['|', ('link_id.create_uid', '=', user.id), ('link_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_link_click_by_link_delete_all" model="ir.rule">
+        <field name="name">link_click by link: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="groups" eval="[(4, ref('group_am_link_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- card_share through card -->
+
+    <record id="rule_am_card_share_by_card_create_only" model="ir.rule">
+        <field name="name">card_share by card: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_create_only'))]"/>
+        <field name="domain_force">['|', ('card_id.create_uid', '=', user.id), ('card_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_share_by_card_edit_own" model="ir.rule">
+        <field name="name">card_share by card: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_own'))]"/>
+        <field name="domain_force">['|', ('card_id.create_uid', '=', user.id), ('card_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_card_share_by_card_edit_team" model="ir.rule">
+        <field name="name">card_share by card: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('card_id.create_uid', '=', user.id), ('card_id.responsible_person_id', '=', user.id), ('card_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('card_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_card_share_by_card_edit_all" model="ir.rule">
+        <field name="name">card_share by card: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_card_share_by_card_view_all" model="ir.rule">
+        <field name="name">card_share by card: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_card_share_by_card_delete_own" model="ir.rule">
+        <field name="name">card_share by card: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_delete_own'))]"/>
+        <field name="domain_force">['|', ('card_id.create_uid', '=', user.id), ('card_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_card_share_by_card_delete_all" model="ir.rule">
+        <field name="name">card_share by card: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="groups" eval="[(4, ref('group_am_card_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- step through automation -->
+
+    <record id="rule_am_step_by_automation_create_only" model="ir.rule">
+        <field name="name">step by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_step_by_automation_edit_own" model="ir.rule">
+        <field name="name">step by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_step_by_automation_edit_team" model="ir.rule">
+        <field name="name">step by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_step_by_automation_edit_all" model="ir.rule">
+        <field name="name">step by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_step_by_automation_view_all" model="ir.rule">
+        <field name="name">step by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_step_by_automation_delete_own" model="ir.rule">
+        <field name="name">step by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_step_by_automation_delete_all" model="ir.rule">
+        <field name="name">step by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- step_connection through automation -->
+
+    <record id="rule_am_step_connection_by_automation_create_only" model="ir.rule">
+        <field name="name">step_connection by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_edit_own" model="ir.rule">
+        <field name="name">step_connection by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_edit_team" model="ir.rule">
+        <field name="name">step_connection by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_edit_all" model="ir.rule">
+        <field name="name">step_connection by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_view_all" model="ir.rule">
+        <field name="name">step_connection by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_delete_own" model="ir.rule">
+        <field name="name">step_connection by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_step_connection_by_automation_delete_all" model="ir.rule">
+        <field name="name">step_connection by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- participant through automation -->
+
+    <record id="rule_am_participant_by_automation_create_only" model="ir.rule">
+        <field name="name">participant by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_participant_by_automation_edit_own" model="ir.rule">
+        <field name="name">participant by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_participant_by_automation_edit_team" model="ir.rule">
+        <field name="name">participant by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_participant_by_automation_edit_all" model="ir.rule">
+        <field name="name">participant by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_participant_by_automation_view_all" model="ir.rule">
+        <field name="name">participant by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_participant_by_automation_delete_own" model="ir.rule">
+        <field name="name">participant by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_participant_by_automation_delete_all" model="ir.rule">
+        <field name="name">participant by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- run through automation -->
+
+    <record id="rule_am_run_by_automation_create_only" model="ir.rule">
+        <field name="name">run by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_run_by_automation_edit_own" model="ir.rule">
+        <field name="name">run by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_am_run_by_automation_edit_team" model="ir.rule">
+        <field name="name">run by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+
+    <record id="rule_am_run_by_automation_edit_all" model="ir.rule">
+        <field name="name">run by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_am_run_by_automation_view_all" model="ir.rule">
+        <field name="name">run by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_run_by_automation_delete_own" model="ir.rule">
+        <field name="name">run by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_run_by_automation_delete_all" model="ir.rule">
+        <field name="name">run by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- mailing through automation -->
+
+    <record id="rule_am_mailing_by_automation_create_only" model="ir.rule">
+        <field name="name">mailing by automation: create, view own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_create_only'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_edit_own" model="ir.rule">
+        <field name="name">mailing by automation: edit own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_edit_team" model="ir.rule">
+        <field name="name">mailing by automation: edit my team</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id), ('automation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('automation_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_edit_all" model="ir.rule">
+        <field name="name">mailing by automation: edit all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_edit_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_view_all" model="ir.rule">
+        <field name="name">mailing by automation: view all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_view_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_delete_own" model="ir.rule">
+        <field name="name">mailing by automation: delete own</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_own'))]"/>
+        <field name="domain_force">['|', ('automation_id.create_uid', '=', user.id), ('automation_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_am_mailing_by_automation_delete_all" model="ir.rule">
+        <field name="name">mailing by automation: delete all</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="groups" eval="[(4, ref('group_am_automation_delete_all'))]"/>
+        <field name="domain_force">[('automation_id', '!=', False)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Companies -->
+
+    <record id="rule_am_campaign_company" model="ir.rule">
+        <field name="name">campaign: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_campaign"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_mailing_company" model="ir.rule">
+        <field name="name">mailing: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_mailing"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_automation_company" model="ir.rule">
+        <field name="name">automation: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_automation"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_card_company" model="ir.rule">
+        <field name="name">card: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_card"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_list_company" model="ir.rule">
+        <field name="name">list: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_list"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_contact_company" model="ir.rule">
+        <field name="name">contact: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_contact"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_link_company" model="ir.rule">
+        <field name="name">link: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_link"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_trace_company" model="ir.rule">
+        <field name="name">trace: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_trace"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_subscription_company" model="ir.rule">
+        <field name="name">subscription: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_subscription"/>
+        <field name="domain_force">[('list_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_link_click_company" model="ir.rule">
+        <field name="name">link_click: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_link_click"/>
+        <field name="domain_force">[('link_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_card_share_company" model="ir.rule">
+        <field name="name">card_share: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_card_share"/>
+        <field name="domain_force">[('card_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_step_company" model="ir.rule">
+        <field name="name">step: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_step"/>
+        <field name="domain_force">[('automation_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_step_connection_company" model="ir.rule">
+        <field name="name">step_connection: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_step_connection"/>
+        <field name="domain_force">[('automation_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_participant_company" model="ir.rule">
+        <field name="name">participant: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_participant"/>
+        <field name="domain_force">[('automation_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_am_run_company" model="ir.rule">
+        <field name="name">run: multi-company</field>
+        <field name="model_id" ref="model_advanced_marketing_run"/>
+        <field name="domain_force">[('automation_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+</odoo>

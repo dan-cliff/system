@@ -3,7 +3,7 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from .social_access import LEVEL_KEYS, LEVEL_LABELS
+from .social_access import APP_WIDE_LEVEL_GROUPS, LEVEL_KEYS, LEVEL_LABELS
 
 _logger = logging.getLogger(__name__)
 
@@ -106,10 +106,17 @@ class SocialChannel(models.Model):
         user = user or self.env.user
         return self.env.su or user.has_group('social_manager.group_social_manager')
 
+    @api.model
+    def _user_has_app_level(self, level, user=None):
+        """True when the user holds `level` on every Page / Channel through an app-wide permission."""
+        group = APP_WIDE_LEVEL_GROUPS.get(level)
+        return bool(group) and (user or self.env.user).has_group(group)
+
     def _user_has_level(self, level, user=None):
-        """True when the user holds `level` on every channel in self (directly or via its Platform)."""
+        """True when the user holds `level` on every channel in self: app-wide, on its Platform or
+        on the channel itself."""
         user = user or self.env.user
-        if self._is_social_admin(user):
+        if self._is_social_admin(user) or self._user_has_app_level(level, user):
             return True
         user_groups = user.sudo().all_group_ids
         for channel in self.sudo():
@@ -124,7 +131,7 @@ class SocialChannel(models.Model):
             if not channel._user_has_level(level):
                 raise AccessError(
                     'You need the "%s" permission on %s to %s.'
-                    % (LEVEL_LABELS[level], channel._social_access_label(), what or 'do this')
+                    % (LEVEL_LABELS[level], channel.sudo()._social_access_label(), what or 'do this')
                 )
 
     def _get_provider(self):
@@ -138,7 +145,7 @@ class SocialChannel(models.Model):
         if channel.access_token:
             return channel.access_token
         if not channel.account_id:
-            raise UserError('%s is not connected to an account - connect it from Platforms.' % channel.name)
+            raise UserError('%s is not connected to an account - connect it from Configuration > Platforms.' % channel.name)
         return channel.account_id._get_access_token()
 
     # ------------------------------------------------------------------

@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission below is its
+         own privilege with one "Allowed" group, whose record rules give it its
+         meaning. All of them imply the technical Contractor Management user group,
+         which holds the ACLs and a deny rule per operation, so users can only do
+         what a permission opens. "Own" = created by them or naming them as
+         Responsible (workers and documents follow their company's Responsible). -->
+    <data noupdate="1">
+        <record id="module_category_contractor_management" model="ir.module.category">
+            <field name="name">Contractor Management</field>
+            <field name="description">Onboard contractor companies and their workers and keep their documents in date.</field>
+            <field name="sequence">60</field>
+        </record>
+    </data>
+
+    <record id="group_contractor_user" model="res.groups">
+        <field name="name">Contractor Management: User</field>
+        <field name="comment">Technical: given by every Contractor Management permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_create_only" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Create Only</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">110</field>
+        <field name="description">Create contractor companies, and view the ones they created (no editing after saving).</field>
+    </record>
+    <record id="group_contractor_company_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_create_only"/>
+        <field name="comment">Create contractor companies, and view the ones they created (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_edit_own" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">120</field>
+        <field name="description">Create contractor companies, and view and edit their own.</field>
+    </record>
+    <record id="group_contractor_company_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_edit_own"/>
+        <field name="comment">Create contractor companies, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_edit_team" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">130</field>
+        <field name="description">Create contractor companies, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_contractor_company_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_edit_team"/>
+        <field name="comment">Create contractor companies, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_edit_all" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Create and Edit All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">140</field>
+        <field name="description">Create, view and edit all contractor companies.</field>
+    </record>
+    <record id="group_contractor_company_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_edit_all"/>
+        <field name="comment">Create, view and edit all contractor companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_view_all" model="res.groups.privilege">
+        <field name="name">Contractor Companies: View All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">150</field>
+        <field name="description">View all contractor companies.</field>
+    </record>
+    <record id="group_contractor_company_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_view_all"/>
+        <field name="comment">View all contractor companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_delete_own" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Delete Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">160</field>
+        <field name="description">Delete their own contractor companies.</field>
+    </record>
+    <record id="group_contractor_company_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_delete_own"/>
+        <field name="comment">Delete their own contractor companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_delete_all" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Delete All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">170</field>
+        <field name="description">Delete any contractor companies.</field>
+    </record>
+    <record id="group_contractor_company_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_delete_all"/>
+        <field name="comment">Delete any contractor companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_create_only" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Create Only</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">210</field>
+        <field name="description">Create contractor workers, and view the ones they created (no editing after saving).</field>
+    </record>
+    <record id="group_contractor_worker_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_create_only"/>
+        <field name="comment">Create contractor workers, and view the ones they created (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_edit_own" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">220</field>
+        <field name="description">Create contractor workers, and view and edit their own.</field>
+    </record>
+    <record id="group_contractor_worker_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_edit_own"/>
+        <field name="comment">Create contractor workers, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_edit_team" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">230</field>
+        <field name="description">Create contractor workers, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_contractor_worker_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_edit_team"/>
+        <field name="comment">Create contractor workers, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_edit_all" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Create and Edit All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">240</field>
+        <field name="description">Create, view and edit all contractor workers.</field>
+    </record>
+    <record id="group_contractor_worker_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_edit_all"/>
+        <field name="comment">Create, view and edit all contractor workers.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_view_all" model="res.groups.privilege">
+        <field name="name">Contractor Workers: View All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">250</field>
+        <field name="description">View all contractor workers.</field>
+    </record>
+    <record id="group_contractor_worker_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_view_all"/>
+        <field name="comment">View all contractor workers.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_delete_own" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Delete Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">260</field>
+        <field name="description">Delete their own contractor workers.</field>
+    </record>
+    <record id="group_contractor_worker_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_delete_own"/>
+        <field name="comment">Delete their own contractor workers.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_worker_delete_all" model="res.groups.privilege">
+        <field name="name">Contractor Workers: Delete All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">270</field>
+        <field name="description">Delete any contractor workers.</field>
+    </record>
+    <record id="group_contractor_worker_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_worker_delete_all"/>
+        <field name="comment">Delete any contractor workers.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_create_only" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Create Only</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">310</field>
+        <field name="description">Create contractor documents, and view the ones they created (no editing after saving).</field>
+    </record>
+    <record id="group_contractor_document_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_create_only"/>
+        <field name="comment">Create contractor documents, and view the ones they created (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_edit_own" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">320</field>
+        <field name="description">Create contractor documents, and view and edit their own.</field>
+    </record>
+    <record id="group_contractor_document_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_edit_own"/>
+        <field name="comment">Create contractor documents, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_edit_team" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">330</field>
+        <field name="description">Create contractor documents, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_contractor_document_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_edit_team"/>
+        <field name="comment">Create contractor documents, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_edit_all" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Create and Edit All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">340</field>
+        <field name="description">Create, view and edit all contractor documents.</field>
+    </record>
+    <record id="group_contractor_document_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_edit_all"/>
+        <field name="comment">Create, view and edit all contractor documents.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_view_all" model="res.groups.privilege">
+        <field name="name">Contractor Documents: View All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">350</field>
+        <field name="description">View all contractor documents.</field>
+    </record>
+    <record id="group_contractor_document_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_view_all"/>
+        <field name="comment">View all contractor documents.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_delete_own" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Delete Own</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">360</field>
+        <field name="description">Delete their own contractor documents.</field>
+    </record>
+    <record id="group_contractor_document_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_delete_own"/>
+        <field name="comment">Delete their own contractor documents.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_delete_all" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Delete All</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">370</field>
+        <field name="description">Delete any contractor documents.</field>
+    </record>
+    <record id="group_contractor_document_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_delete_all"/>
+        <field name="comment">Delete any contractor documents.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_company_approve" model="res.groups.privilege">
+        <field name="name">Contractor Companies: Approve</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">150</field>
+        <field name="description">Approve, suspend and reset contractor companies.</field>
+    </record>
+    <record id="group_contractor_company_approve" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_company_approve"/>
+        <field name="comment">Approve, suspend and reset contractor companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_document_review" model="res.groups.privilege">
+        <field name="name">Contractor Documents: Review</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">350</field>
+        <field name="description">Approve or reject the documents contractor companies submit.</field>
+    </record>
+    <record id="group_contractor_document_review" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_contractor_document_review"/>
+        <field name="comment">Approve or reject the documents contractor companies submit.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_user'))]"/>
+    </record>
+    <record id="privilege_contractor_management" model="res.groups.privilege">
+        <field name="name">Contractor Management</field>
+        <field name="category_id" ref="module_category_contractor_management"/>
+        <field name="sequence">10</field>
+        <field name="description">Configuration of the Contractor Management app.</field>
+    </record>
+    <record id="group_contractor_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_contractor_management"/>
+        <field name="comment">Every Contractor Management permission, including deleting any record and approving companies and documents, plus Configuration.</field>
+        <field name="implied_ids" eval="[(4, ref('group_contractor_company_create_only')), (4, ref('group_contractor_company_edit_own')), (4, ref('group_contractor_company_edit_team')), (4, ref('group_contractor_company_edit_all')), (4, ref('group_contractor_company_view_all')), (4, ref('group_contractor_company_delete_own')), (4, ref('group_contractor_company_delete_all')), (4, ref('group_contractor_worker_create_only')), (4, ref('group_contractor_worker_edit_own')), (4, ref('group_contractor_worker_edit_team')), (4, ref('group_contractor_worker_edit_all')), (4, ref('group_contractor_worker_view_all')), (4, ref('group_contractor_worker_delete_own')), (4, ref('group_contractor_worker_delete_all')), (4, ref('group_contractor_document_create_only')), (4, ref('group_contractor_document_edit_own')), (4, ref('group_contractor_document_edit_team')), (4, ref('group_contractor_document_edit_all')), (4, ref('group_contractor_document_view_all')), (4, ref('group_contractor_document_delete_own')), (4, ref('group_contractor_document_delete_all')), (4, ref('group_contractor_company_approve')), (4, ref('group_contractor_document_review'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Without a permission, nothing -->
+    <record id="rule_contractor_company_deny" model="ir.rule">
+        <field name="name">Contractor Companies: only through a permission</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_contractor_worker_deny" model="ir.rule">
+        <field name="name">Contractor Workers: only through a permission</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_contractor_document_deny" model="ir.rule">
+        <field name="name">Contractor Documents: only through a permission</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_contractor_company_create_only" model="ir.rule">
+        <field name="name">Contractor Companies: Create Only</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_edit_own" model="ir.rule">
+        <field name="name">Contractor Companies: Create and Edit Own</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_edit_team" model="ir.rule">
+        <field name="name">Contractor Companies: Create and Edit My Team</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_edit_team'))]"/>
+        <field name="domain_force">['|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_edit_all" model="ir.rule">
+        <field name="name">Contractor Companies: Create and Edit All</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_view_all" model="ir.rule">
+        <field name="name">Contractor Companies: View All</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_delete_own" model="ir.rule">
+        <field name="name">Contractor Companies: Delete Own</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_contractor_company_delete_all" model="ir.rule">
+        <field name="name">Contractor Companies: Delete All</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="groups" eval="[(4, ref('group_contractor_company_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_create_only" model="ir.rule">
+        <field name="name">Contractor Workers: Create Only</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_edit_own" model="ir.rule">
+        <field name="name">Contractor Workers: Create and Edit Own</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_edit_team" model="ir.rule">
+        <field name="name">Contractor Workers: Create and Edit My Team</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_edit_team'))]"/>
+        <field name="domain_force">['|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_edit_all" model="ir.rule">
+        <field name="name">Contractor Workers: Create and Edit All</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_view_all" model="ir.rule">
+        <field name="name">Contractor Workers: View All</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_delete_own" model="ir.rule">
+        <field name="name">Contractor Workers: Delete Own</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_contractor_worker_delete_all" model="ir.rule">
+        <field name="name">Contractor Workers: Delete All</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="groups" eval="[(4, ref('group_contractor_worker_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_create_only" model="ir.rule">
+        <field name="name">Contractor Documents: Create Only</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_edit_own" model="ir.rule">
+        <field name="name">Contractor Documents: Create and Edit Own</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_edit_team" model="ir.rule">
+        <field name="name">Contractor Documents: Create and Edit My Team</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_edit_team'))]"/>
+        <field name="domain_force">['|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_edit_all" model="ir.rule">
+        <field name="name">Contractor Documents: Create and Edit All</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_view_all" model="ir.rule">
+        <field name="name">Contractor Documents: View All</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_delete_own" model="ir.rule">
+        <field name="name">Contractor Documents: Delete Own</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_contractor_document_delete_all" model="ir.rule">
+        <field name="name">Contractor Documents: Delete All</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="groups" eval="[(4, ref('group_contractor_document_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <!-- Multi-company -->
+    <record id="rule_contractor_document_company" model="ir.rule">
+        <field name="name">Contractor Documents: multi-company</field>
+        <field name="model_id" ref="model_contractor_document"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_contractor_company_company" model="ir.rule">
+        <field name="name">Contractor Companies: multi-company</field>
+        <field name="model_id" ref="model_contractor_company"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_contractor_worker_company" model="ir.rule">
+        <field name="name">Contractor Workers: multi-company</field>
+        <field name="model_id" ref="model_contractor_worker"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

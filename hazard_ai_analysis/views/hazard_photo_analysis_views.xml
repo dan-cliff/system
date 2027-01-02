@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hazard_photo_analysis_view_form" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.form</field>
+        <field name="model">hazard.photo.analysis</field>
+        <field name="arch" type="xml">
+            <form string="Photo Analysis">
+                <header>
+                    <button name="action_upload_photos" type="object" string="Upload Photos" icon="fa-camera"
+                            class="btn-primary" invisible="state != 'draft' or photo_count"/>
+                    <button name="action_upload_photos" type="object" string="Upload Photos" icon="fa-camera"
+                            invisible="state == 'done' or not photo_count"/>
+                    <button name="action_create_hazards" type="object" string="Create Hazard Reports"
+                            class="btn-primary" invisible="state != 'analysed' or not finding_count"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state != 'analysed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_hazards" type="object" class="oe_stat_button"
+                                icon="fa-exclamation-triangle" invisible="not hazard_count">
+                            <field name="hazard_count" widget="statinfo" string="Hazard Reports"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="ai_available" invisible="1"/>
+                    <field name="photo_count" invisible="1"/>
+                    <field name="finding_count" invisible="1"/>
+                    <field name="image_128" widget="image" class="oe_avatar" readonly="1" invisible="not image_128"/>
+                    <div class="oe_title">
+                        <div class="text-muted" invisible="reference == '/'">
+                            <field name="reference" readonly="1"/>
+                        </div>
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Workshop walk-through"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="location_description" placeholder="e.g. Workshop and loading dock"/>
+                            <field name="date_taken" options="{'numeric': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="ai_provider" invisible="not ai_provider"/>
+                            <field name="date_analysed" options="{'numeric': True}" invisible="not date_analysed"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status" invisible="ai_available">
+                        AI is not set up, so the photos can't be analysed yet. Add a Claude AI (preferred) or
+                        Google Gemini API key in Settings › General Settings › Integrations, or in the Odoo AI
+                        app settings.
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"
+                         invisible="state == 'done' or not photo_count">
+                        <widget name="hazard_ai_analyse" invisible="not ai_available"/>
+                    </div>
+                    <div class="alert alert-light border" role="status" invisible="not summary">
+                        <strong>AI summary: </strong><field name="summary" class="d-inline"/>
+                    </div>
+                    <notebook>
+                        <page string="Photos" name="photos">
+                            <field name="photo_ids" mode="kanban" context="{'default_analysis_id': id}"
+                                   readonly="state == 'done'"/>
+                        </page>
+                        <page string="Hazards Found" name="findings" invisible="not finding_count">
+                            <p class="text-muted" invisible="state != 'analysed'">
+                                Check what the AI found: edit or untick any you don't agree with, then
+                                Create Hazard Reports.
+                            </p>
+                            <field name="finding_ids" readonly="state == 'done'"
+                                   context="{'default_analysis_id': id}">
+                                <list decoration-muted="not include">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="include" widget="boolean_toggle"/>
+                                    <field name="name"/>
+                                    <field name="category_id" optional="show"/>
+                                    <field name="location_hint" optional="show"/>
+                                    <field name="risk_color" column_invisible="1"/>
+                                    <field name="risk_level_id" widget="badge" options="{'color_field': 'risk_color'}"/>
+                                    <field name="recommendation_count" optional="show"/>
+                                    <field name="hazard_id" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes for the AI" name="notes">
+                            <field name="context_notes"
+                                   placeholder="Anything that helps the AI judge the photos: what the area is used for, who works there, what to look out for…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="hazard_photo_analysis_view_list" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.list</field>
+        <field name="model">hazard.photo.analysis</field>
+        <field name="arch" type="xml">
+            <list string="Photo Analyses">
+                <field name="id" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="name"/>
+                <field name="location_description" optional="show"/>
+                <field name="date_taken" options="{'numeric': True}"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="photo_count" string="Photos" optional="show"/>
+                <field name="finding_count" optional="show"/>
+                <field name="hazard_count" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-warning="state == 'analysed'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hazard_photo_analysis_view_kanban" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.kanban</field>
+        <field name="model">hazard.photo.analysis</field>
+        <field name="arch" type="xml">
+            <kanban quick_create="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex gap-2">
+                            <field name="image_128" widget="image" class="flex-shrink-0"
+                                   options="{'size': [64, 64], 'img_class': 'rounded object-fit-cover'}"/>
+                            <div class="flex-grow-1 overflow-hidden">
+                                <field name="name" class="fw-bold text-truncate d-block"/>
+                                <field name="location_description" class="small text-muted text-truncate d-block"/>
+                                <field name="date_taken" class="small text-muted" options="{'numeric': True}"/>
+                            </div>
+                        </div>
+                        <footer class="mt-2">
+                            <field name="state" widget="badge"/>
+                            <div class="ms-auto">
+                                <field name="user_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="hazard_photo_analysis_view_search" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.search</field>
+        <field name="model">hazard.photo.analysis</field>
+        <field name="arch" type="xml">
+            <search string="Photo Analyses">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('reference', 'ilike', self)]"/>
+                <field name="location_description"/>
+                <field name="user_id"/>
+                <filter name="my_analyses" string="My Analyses" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="analysed" string="To Review" domain="[('state', '=', 'analysed')]"/>
+                <filter name="done" string="Hazards Raised" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date_taken" string="Taken" date="date_taken"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_date" string="Taken" context="{'group_by': 'date_taken:month'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hazard_photo_analysis" model="ir.actions.act_window">
+        <field name="name">Photo Analysis</field>
+        <field name="res_model">hazard.photo.analysis</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="hazard_photo_analysis_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Find hazards in your photos</p>
+            <p>Take photos of an area, upload them here and let AI find the safety hazards. It raises
+               hazard reports with recommended corrective actions for you to check.</p>
+        </field>
+    </record>
+
+    <!-- Findings -->
+    <record id="hazard_photo_analysis_finding_view_form" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.finding.form</field>
+        <field name="model">hazard.photo.analysis.finding</field>
+        <field name="arch" type="xml">
+            <form string="Hazard Found">
+                <sheet>
+                    <field name="analysis_id" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="include" widget="boolean_toggle" readonly="hazard_id"/>
+                            <field name="category_id" options="{'no_create': True}"/>
+                            <field name="location_hint"/>
+                            <field name="hazard_id" invisible="not hazard_id"/>
+                        </group>
+                        <group string="Risk">
+                            <field name="likelihood_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="consequence_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="risk_score" invisible="not risk_score"/>
+                            <field name="risk_color" invisible="1"/>
+                            <field name="risk_level_id" widget="badge" options="{'color_field': 'risk_color'}"
+                                   invisible="not risk_level_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description"/>
+                        <field name="immediate_action"/>
+                    </group>
+                    <notebook>
+                        <page string="Recommended Actions" name="recommendations">
+                            <field name="recommendation_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show" readonly="1"/>
+                                    <field name="priority" widget="priority"/>
+                                    <field name="name"/>
+                                    <field name="description" optional="show"/>
+                                    <field name="control_type_id" options="{'no_create': True}"/>
+                                    <field name="due_days"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="photo_ids" mode="kanban" options="{'no_create': True}"
+                                   domain="[('analysis_id', '=', analysis_id)]"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Photos -->
+    <record id="hazard_photo_analysis_photo_view_kanban" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.photo.kanban</field>
+        <field name="model">hazard.photo.analysis.photo</field>
+        <field name="arch" type="xml">
+            <kanban default_order="sequence, id">
+                <field name="sequence"/>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <field name="image_1920" widget="image" class="w-100"
+                               options="{'size': [false, 160], 'img_class': 'w-100 object-fit-cover', 'zoom': true, 'preview_image': 'image_512'}"/>
+                        <div class="p-2 d-flex align-items-center gap-1">
+                            <span class="badge text-bg-secondary">#<field name="number"/></span>
+                            <field name="name" class="text-truncate"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="hazard_photo_analysis_photo_view_form" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.photo.form</field>
+        <field name="model">hazard.photo.analysis.photo</field>
+        <field name="arch" type="xml">
+            <form string="Photo">
+                <sheet>
+                    <field name="analysis_id" invisible="1"/>
+                    <div class="text-center mb-3">
+                        <field name="image_1920" widget="image" options="{'preview_image': 'image_1024', 'zoom': true}"/>
+                    </div>
+                    <group>
+                        <field name="name" placeholder="e.g. Bench saw area"/>
+                        <field name="sequence" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="hazard_photo_analysis_upload_view_form" model="ir.ui.view">
+        <field name="name">hazard.photo.analysis.upload.form</field>
+        <field name="model">hazard.photo.analysis.upload</field>
+        <field name="arch" type="xml">
+            <form string="Upload Photos">
+                <field name="analysis_id" invisible="1"/>
+                <p class="text-muted">
+                    Choose the photos to analyse (on a phone you can take them now). Up to 20 photos are
+                    analysed at a time. Each is captioned with its file name; a caption saying what the photo
+                    shows helps the AI.
+                </p>
+                <group>
+                    <field name="attachment_ids" widget="many2many_binary" string="Photos"
+                           options="{'accepted_file_extensions': 'image/*'}"/>
+                </group>
+                <footer>
+                    <button name="action_upload" type="object" string="Upload" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

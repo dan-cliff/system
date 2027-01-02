@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="travel_trip_view_form" model="ir.ui.view">
+        <field name="name">travel.trip.form.airports</field>
+        <field name="model">travel.trip</field>
+        <field name="inherit_id" ref="advanced_travel.travel_trip_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='where']/field[@name='country_id']" position="after">
+                <field name="airport_id" placeholder="e.g. MEL"
+                       domain="[('country_id', '=', country_id), ('iata_code', '!=', False)]"
+                       options="{'no_create': True, 'no_open': True}" readonly="state not in ('draft', 'refused')"/>
+            </xpath>
+            <field name="booking_ids" position="attributes">
+                <attribute name="context">{'default_destination': destination, 'default_country_id': country_id, 'default_airport_id': airport_id, 'default_date_from': date_from, 'default_date_to': date_to}</attribute>
+            </field>
+        </field>
+    </record>
+
+    <!-- Flights: airports under their country, instead of the places as text.
+         Flights saved with typed places (e.g. from the portal) still show those. -->
+    <record id="travel_booking_view_form" model="ir.ui.view">
+        <field name="name">travel.booking.form.airports</field>
+        <field name="model">travel.booking</field>
+        <field name="inherit_id" ref="advanced_travel.travel_booking_view_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="attributes">
+                <attribute name="invisible">booking_type != 'flight' or (use_airports and (origin_airport_id or not id))</attribute>
+                <attribute name="readonly">use_airports</attribute>
+                <attribute name="required">booking_type == 'flight' and not use_airports</attribute>
+            </field>
+            <field name="origin_country_id" position="attributes">
+                <attribute name="required">use_airports</attribute>
+                <attribute name="placeholder"/>
+            </field>
+            <field name="origin_country_id" position="after">
+                <field name="id" invisible="1"/>
+                <field name="use_airports" invisible="1"/>
+                <field name="origin_airport_id" invisible="not use_airports" required="use_airports" placeholder="e.g. MEL"
+                       domain="[('country_id', '=', origin_country_id), ('iata_code', '!=', False)]"
+                       options="{'no_create': True, 'no_open': True}"/>
+            </field>
+            <field name="destination" position="attributes">
+                <attribute name="invisible">use_airports and (airport_id or not id)</attribute>
+                <attribute name="readonly">use_airports</attribute>
+                <attribute name="required">not use_airports</attribute>
+            </field>
+            <field name="country_id" position="after">
+                <field name="airport_id" invisible="not use_airports" required="use_airports" placeholder="e.g. SYD"
+                       domain="[('country_id', '=', country_id), ('iata_code', '!=', False)]"
+                       options="{'no_create': True, 'no_open': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="travel_trip_view_list" model="ir.ui.view">
+        <field name="name">travel.trip.list.airports</field>
+        <field name="model">travel.trip</field>
+        <field name="inherit_id" ref="advanced_travel.travel_trip_view_list"/>
+        <field name="arch" type="xml">
+            <field name="destination" position="after">
+                <field name="airport_id" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="travel_trip_view_search" model="ir.ui.view">
+        <field name="name">travel.trip.search.airports</field>
+        <field name="model">travel.trip</field>
+        <field name="inherit_id" ref="advanced_travel.travel_trip_view_search"/>
+        <field name="arch" type="xml">
+            <field name="destination" position="after">
+                <field name="airport_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>

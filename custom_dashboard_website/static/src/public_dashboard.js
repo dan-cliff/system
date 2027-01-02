@@ -2,7 +2,11 @@ import { Component, onMounted, onWillStart, onWillUnmount, useState } from "@odo
 import { loadBundle } from "@web/core/assets";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
+import { defaultSlicers, withSelection } from "@custom_dashboard/slicer_pane";
 import { DashboardWidgetCard } from "@custom_dashboard/widget_card";
+
+// Wait for a few quick picks in a slicer before reloading the widgets.
+const SLICER_DELAY = 300;
 
 /**
  * Read-only dashboard shown on a public website page. The layout mirrors
@@ -14,8 +18,10 @@ export class PublicDashboard extends Component {
     static props = { dashboardId: Number };
 
     setup() {
-        this.state = useState({ dashboard: null, error: false });
+        this.state = useState({ dashboard: null, error: false, slicers: null });
         this.refreshTimer = null;
+        this.slicerTimer = null;
+        this.lastRequest = 0;
         onWillStart(async () => {
             await loadBundle("web.chartjs_lib");
             await this.load();
@@ -26,16 +32,34 @@ export class PublicDashboard extends Component {
                 this.refreshTimer = setInterval(() => this.load(), minutes * 60 * 1000);
             }
         });
-        onWillUnmount(() => clearInterval(this.refreshTimer));
+        onWillUnmount(() => {
+            clearInterval(this.refreshTimer);
+            clearTimeout(this.slicerTimer);
+        });
     }
 
     async load() {
+        const request = ++this.lastRequest;
         try {
-            this.state.dashboard = await rpc("/dashboards/data", { dashboard_id: this.props.dashboardId });
+            const dashboard = await rpc("/dashboards/data", {
+                dashboard_id: this.props.dashboardId,
+                slicers: this.state.slicers,
+            });
+            if (request !== this.lastRequest) {
+                return; // a newer pick is already loading
+            }
+            this.state.dashboard = dashboard;
+            this.state.slicers ??= defaultSlicers(dashboard.widgets);
             this.state.error = false;
         } catch {
-            this.state.error = true;
+            this.state.error = request === this.lastRequest;
         }
+    }
+
+    onSlicerChange(fieldId, selection) {
+        this.state.slicers = withSelection(this.state.slicers, fieldId, selection);
+        clearTimeout(this.slicerTimer);
+        this.slicerTimer = setTimeout(() => this.load(), SLICER_DELAY);
     }
 
     get rows() {

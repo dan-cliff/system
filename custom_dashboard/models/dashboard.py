@@ -101,6 +101,28 @@ class CustomDashboard(models.Model):
             ] if can_edit else [],
         }
 
+    def _slicer_fields(self):
+        """The fields offered by the slicers on the dashboard."""
+        return self.widget_ids.filtered(lambda widget: widget.data_mode == 'slicer').slicer_field_ids
+
+    def _slicer_filters(self, slicers, data_env):
+        """``[(slicer field, cleaned selection)]`` for what is picked.
+
+        ``slicers`` comes from the browser: ``{slicer field id: selection}``,
+        or None for the starting picks. Fields of other dashboards, and those
+        the user may not read, are left out.
+        """
+        self.ensure_one()
+        if slicers is not None:
+            slicers = {str(key): value for key, value in slicers.items()} if isinstance(slicers, dict) else {}
+        filters = []
+        for line in self._slicer_fields():
+            selection = line._clean_selection(
+                line._default_selection() if slicers is None else slicers.get(str(line.id)))
+            if selection and line._readable(data_env):
+                filters.append((line, selection))
+        return filters
+
     def save_layout(self, items):
         """Store widget positions from the editor.
 

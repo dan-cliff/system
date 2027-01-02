@@ -28,6 +28,15 @@ RETRY_STATUSES = (429, 500, 502, 503, 504, 529)
 GEMINI_MODEL = 'gemini-2.5-flash'
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent'
 
+MODEL_PARAM = 'claude_ai_settings.model'
+
+
+def claude_model(env):
+    """The Claude model every AI request uses: the one chosen in Settings ›
+    General Settings › Integrations (``claude_ai_settings.model``), else this
+    app's default. Read directly so the app works without claude_ai_settings."""
+    return (env['ir.config_parameter'].sudo().get_param(MODEL_PARAM) or '').strip() or CLAUDE_MODEL
+
 # Recent messages of the record given to the AI as context.
 HISTORY_LIMIT = 8
 HISTORY_MESSAGE_CHARS = 4000
@@ -85,7 +94,7 @@ class AiMessageDrafter(models.AbstractModel):
         """Claude over its HTTP API (no SDK on the server). The server-side
         fallback re-runs the request on another model if this one declines."""
         body = {
-            'model': CLAUDE_MODEL,
+            'model': claude_model(self.env),
             'max_tokens': 16000,
             'fallbacks': 'default',
             'output_config': {'effort': 'low'},

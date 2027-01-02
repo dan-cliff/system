@@ -56,14 +56,10 @@ class ResConfigSettings(models.TransientModel):
         help='Corner of the page where the floating KC Bot button is anchored.',
     )
 
-    # ── AI model override (optional) ───────────────────────────────────────────
-
-    help_centre_ai_model = fields.Char(
-        'AI Model Override',
-        config_parameter='help_centre.ai_model',
-        help='Leave blank to use the default model for each provider. '
-             'Set to e.g. "claude-opus-4-5" to override when using Anthropic.',
-    )
+    # No longer used or shown: every Claude request uses the Claude Model chosen
+    # in General Settings (claude_ai_settings.model). Kept so the settings view
+    # stored in a database keeps loading until this module is upgraded.
+    help_centre_ai_model = fields.Char('AI Model Override (unused)', config_parameter='help_centre.ai_model')
 
     # ── Helpdesk integration ───────────────────────────────────────────────────
     # Provided by the help_centre_helpdesk bridge module, which installs

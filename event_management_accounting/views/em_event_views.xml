@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_event_view_form" model="ir.ui.view">
+        <field name="name">em.event.form.accounting</field>
+        <field name="model">em.event</field>
+        <field name="inherit_id" ref="event_management.em_event_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_em_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o" groups="account.group_account_readonly,account.group_account_invoice">
+                    <field name="em_invoice_count" widget="statinfo" string="Invoices"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <record id="em_registration_view_form" model="ir.ui.view">
+        <field name="name">em.registration.form.accounting</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_send_email" position="before">
+                <button name="action_em_create_invoice" type="object" string="Create Invoice"
+                        invisible="em_invoice_status != 'to_invoice' and (state != 'submitted' or not amount_total or em_invoice_count)"
+                        groups="account.group_account_invoice"/>
+            </button>
+            <div name="button_box" position="inside">
+                <button name="action_view_em_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                        invisible="not em_invoice_count" groups="account.group_account_readonly,account.group_account_invoice">
+                    <field name="em_invoice_count" widget="statinfo" string="Invoices"/>
+                </button>
+            </div>
+            <group name="contact" position="inside">
+                <field name="em_invoice_status" invisible="em_invoice_status == 'no'"/>
+            </group>
+        </field>
+    </record>
+
+    <record id="em_registration_view_list" model="ir.ui.view">
+        <field name="name">em.registration.list.accounting</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_list"/>
+        <field name="arch" type="xml">
+            <button name="action_send_email" position="before">
+                <button name="action_em_create_invoice" type="object" string="Create Invoices"
+                        groups="account.group_account_invoice"/>
+            </button>
+            <field name="amount_total" position="after">
+                <field name="em_invoice_status" optional="show" widget="badge" decoration-success="em_invoice_status == 'paid'"
+                       decoration-warning="em_invoice_status == 'to_invoice'" decoration-info="em_invoice_status == 'invoiced'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="em_registration_view_search" model="ir.ui.view">
+        <field name="name">em.registration.search.accounting</field>
+        <field name="model">em.registration</field>
+        <field name="inherit_id" ref="event_management.em_registration_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="active_only" position="after">
+                <separator/>
+                <filter name="to_invoice" string="To Invoice" domain="[('em_invoice_status', '=', 'to_invoice')]"/>
+                <filter name="unpaid" string="Invoiced, Not Paid" domain="[('em_invoice_status', '=', 'invoiced')]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_move_form" model="ir.ui.view">
+        <field name="name">account.move.form.event_management</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_em_registration" type="object" class="oe_stat_button" icon="fa-ticket"
+                        invisible="not em_registration_id" groups="event_management.group_em_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Event</span><span class="o_stat_text">Registration</span></div>
+                </button>
+                <field name="em_registration_id" invisible="1"/>
+            </div>
+        </field>
+    </record>
+</odoo>
