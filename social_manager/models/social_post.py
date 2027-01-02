@@ -35,6 +35,7 @@ class SocialPost(models.Model):
 
     name = fields.Char(string='Title', required=True, tracking=True,
                        help='Used as the video title on YouTube and as a reference everywhere else.')
+    active = fields.Boolean(default=True, tracking=True)
     message = fields.Text(string='Post Content', tracking=True)
     link_url = fields.Char(string='Link to Share',
                            help='A web page to share in the post. The address of the post itself is '
@@ -75,7 +76,8 @@ class SocialPost(models.Model):
         ('failed', 'Failed'),
         ('rejected', 'Rejected'),
         ('dismissed', 'Dismissed'),
-    ], default='draft', required=True, tracking=True, copy=False, index=True)
+    ], default=lambda self: 'proposed' if self.env.context.get('social_new_proposal') else 'draft',
+        required=True, tracking=True, copy=False, index=True)
     scheduled_date = fields.Datetime(string='Scheduled For', tracking=True, copy=False)
     published_date = fields.Datetime(string='Published On', readonly=True, copy=False)
     approved_by_id = fields.Many2one('res.users', string='Approved By', readonly=True, copy=False)
@@ -356,8 +358,8 @@ class SocialPost(models.Model):
                     vals['company_ids'] = [(6, 0, companies.ids)]
         if not self.env.su:
             for vals in vals_list:
-                if vals.get('state', 'draft') != 'draft':
-                    raise AccessError('New posts start as drafts.')
+                if vals.get('state', 'draft') not in ('draft', 'proposed'):
+                    raise AccessError('New posts start as proposals or drafts.')
         posts = super().create(vals_list)
         if not self.env.su:
             posts._check_edit_rights('create')
@@ -595,13 +597,13 @@ class SocialPost(models.Model):
         proposals._check_workflow_edit()
         target, others = self.sudo(), others.sudo()
         channels = others._all_linked('channel_ids')
+        note = Markup().join(post._merge_note() for post in others)
+        others._merge_move_related(target)
         target.write({
             'company_ids': [(4, company.id) for company in others._all_linked('company_ids') | channels.company_id],
             'channel_ids': [(4, channel.id) for channel in channels],
         })
-        target.message_post(body=Markup('%s merged these proposals into this one:%s') % (
-            self.env.user.name, Markup().join(post._merge_note() for post in others)))
-        others._merge_move_related(target)
+        target.message_post(body=Markup('%s merged these proposals into this one:%s') % (self.env.user.name, note))
         others.unlink()
 
     def _merge_note(self):

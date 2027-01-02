@@ -24,6 +24,7 @@
                 <field name="ai_performance_rank" optional="hide"/>
                 <field name="income_total" sum="Total" optional="hide"/>
                 <field name="currency_id" column_invisible="1"/>
+                <field name="active" column_invisible="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state in ('proposed', 'pending')"
                        decoration-warning="state == 'scheduled'"
@@ -167,7 +168,9 @@
                             <field name="income_total" widget="statinfo" string="Income"/>
                         </button>
                     </div>
-                    <div class="alert alert-info" role="alert" invisible="state != 'proposed'">
+                    <field name="active" invisible="1"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="alert alert-info" role="alert" invisible="state != 'proposed' or not is_ai_proposal">
                         <strong>Proposed by AI.</strong> Review the draft and action items below, then choose
                         Progress This Post to turn it into a draft, or Dismiss.
                     </div>
@@ -309,6 +312,8 @@
                         domain="[('state', 'not in', ('proposed', 'dismissed'))]"/>
                 <separator/>
                 <filter name="published_date" string="Published" date="published_date"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
                 <group>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_user" string="Author" context="{'group_by': 'user_id'}"/>
@@ -337,7 +342,7 @@
         <field name="model">social.post</field>
         <field name="priority">20</field>
         <field name="arch" type="xml">
-            <list create="0">
+            <list>
                 <header>
                     <button name="action_ai_recommend" type="object" string="Ask AI for Proposals Now"
                             icon="fa-magic" display="always" class="btn-primary"/>
@@ -353,6 +358,7 @@
                 <field name="channel_ids" widget="many2many_tags"/>
                 <field name="ai_rationale" optional="show"/>
                 <field name="ai_proposed_date" options="{'numeric': True}" optional="show"/>
+                <field name="active" column_invisible="1"/>
                 <field name="state" widget="badge" decoration-info="state == 'proposed'"/>
                 <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
             </list>
@@ -364,15 +370,16 @@
         <field name="res_model">social.post</field>
         <field name="view_mode">list,form</field>
         <field name="path">social-proposed-posts</field>
-        <field name="domain">[('is_ai_proposal', '=', True), ('state', 'in', ('proposed', 'dismissed'))]</field>
-        <field name="context">{'search_default_proposed': 1}</field>
+        <field name="domain">[('state', 'in', ('proposed', 'dismissed'))]</field>
+        <field name="context">{'search_default_proposed': 1, 'social_new_proposal': True}</field>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'list', 'view_id': ref('view_social_post_proposed_list')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_social_post_form')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No proposed posts</p>
             <p>With AI Recommendations on (Settings > Social Manager), the AI proposes posts every week
-                for upcoming Special Events and Releases, building on your best performing posts.</p>
+                for upcoming Special Events and Releases, building on your best performing posts.
+                You can also add your own proposals with New.</p>
         </field>
     </record>
 
