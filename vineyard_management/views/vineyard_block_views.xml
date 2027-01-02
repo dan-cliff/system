@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_block_row_view_form" model="ir.ui.view">
+        <field name="name">vineyard.block.row.form</field>
+        <field name="model">vineyard.block.row</field>
+        <field name="arch" type="xml">
+            <form string="Row">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. 1"/>
+                        </group>
+                        <group>
+                            <field name="length"/>
+                            <field name="vine_positions"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_block_view_form" model="ir.ui.view">
+        <field name="name">vineyard.block.form</field>
+        <field name="model">vineyard.block</field>
+        <field name="arch" type="xml">
+            <form string="Block">
+                <header>
+                    <button name="action_retire" type="object" string="Retire" invisible="state == 'retired'"
+                            confirm="Retire this block? Its history is kept."/>
+                    <button name="action_reactivate" type="object" string="Reactivate" invisible="state != 'retired'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,planted,producing"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_plantings" type="object" class="oe_stat_button" icon="fa-leaf" invisible="not id">
+                            <field name="vine_count" widget="statinfo" string="Vines"/>
+                        </button>
+                        <button name="action_open_inspections" type="object" class="oe_stat_button" icon="fa-search" invisible="not id">
+                            <field name="inspection_count" widget="statinfo" string="Inspections"/>
+                        </button>
+                        <button name="action_open_observations" type="object" class="oe_stat_button" icon="fa-eye" invisible="not id">
+                            <field name="observation_count" widget="statinfo" string="Observations"/>
+                        </button>
+                        <button name="action_open_samples" type="object" class="oe_stat_button" icon="fa-flask" invisible="not id">
+                            <field name="sample_count" widget="statinfo" string="Samples"/>
+                        </button>
+                        <button name="action_open_harvests" type="object" class="oe_stat_button" icon="fa-shopping-basket" invisible="not id">
+                            <field name="harvest_count" widget="statinfo" string="Harvests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. North Slope Shiraz"/></h1>
+                    </div>
+                    <group>
+                        <group name="block_main">
+                            <field name="vineyard_id" options="{'no_create': True}"/>
+                            <field name="code" placeholder="e.g. B1"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="block_vines" string="Vines">
+                            <field name="variety_id" options="{'no_create': True}"/>
+                            <field name="clone_id" options="{'no_create': True}"/>
+                            <field name="rootstock_id" options="{'no_create': True}"/>
+                            <field name="year_planted" widget="year_date" invisible="not year_planted"/>
+                        </group>
+                        <group name="block_layout" string="Layout">
+                            <field name="area"/>
+                            <field name="row_spacing"/>
+                            <field name="vine_spacing"/>
+                            <field name="vine_capacity"/>
+                            <field name="row_orientation" placeholder="e.g. North to south"/>
+                        </group>
+                        <group name="block_site" string="Site">
+                            <field name="soil_type_id" options="{'no_create': True}"/>
+                            <field name="trellis_id" options="{'no_create': True}"/>
+                            <field name="irrigation_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Rows" name="rows">
+                            <field name="row_ids" context="{'default_block_id': id}">
+                                <list string="Rows">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="length" sum="Total"/>
+                                    <field name="vine_positions" sum="Total"/>
+                                    <field name="notes" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_block_view_list" model="ir.ui.view">
+        <field name="name">vineyard.block.list</field>
+        <field name="model">vineyard.block</field>
+        <field name="arch" type="xml">
+            <list string="Blocks" decoration-muted="state == 'retired'">
+                <field name="id" optional="show"/>
+                <field name="vineyard_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="variety_id" optional="show"/>
+                <field name="clone_id" optional="hide"/>
+                <field name="rootstock_id" optional="hide"/>
+                <field name="area" sum="Total" optional="show"/>
+                <field name="vine_count" sum="Total" optional="show"/>
+                <field name="year_planted" widget="year_date" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state == 'in_progress'" decoration-success="state in ('done', 'planted', 'producing')"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_block_view_kanban" model="ir.ui.view">
+        <field name="name">vineyard.block.kanban</field>
+        <field name="model">vineyard.block</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" records_draggable="false">
+                <templates>
+                    <t t-name="card">
+                        <field name="display_name" class="fw-bold"/>
+                        <field name="variety_id"/>
+                        <div class="small text-muted">
+                            <field name="area"/> ha, <field name="vine_count"/> vines
+                        </div>
+                        <footer>
+                            <field name="vineyard_id" class="small"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="vineyard_block_view_search" model="ir.ui.view">
+        <field name="name">vineyard.block.search</field>
+        <field name="model">vineyard.block</field>
+        <field name="arch" type="xml">
+            <search string="Blocks">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="vineyard_id"/>
+                <field name="variety_id"/>
+                <field name="responsible_person_id"/>
+                <filter name="mine" string="My Blocks" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter name="current" string="In Use" domain="[('state', '!=', 'retired')]"/>
+                <filter name="producing" string="Producing" domain="[('state', '=', 'producing')]"/>
+                <separator/>
+                <filter name="year_planted" string="Year Planted" date="year_planted"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vineyard" string="Vineyard" context="{'group_by': 'vineyard_id'}"/>
+                    <filter name="group_variety" string="Variety" context="{'group_by': 'variety_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_year" string="Year Planted" context="{'group_by': 'year_planted:year'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_block" model="ir.actions.act_window">
+        <field name="name">Blocks</field>
+        <field name="res_model">vineyard.block</field>
+        <field name="view_mode">list,kanban,form,pivot,activity</field>
+        <field name="search_view_id" ref="vineyard_block_view_search"/>
+        <field name="context">{'search_default_current': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan your first block</p>
+            <p>A block is an area of a vineyard planted with one variety and managed as one. Enter its area and spacings to see how many vines it holds.</p>
+        </field>
+    </record>
+
+</odoo>

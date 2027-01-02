@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_wine_packaging_view_form" model="ir.ui.view">
+        <field name="name">vineyard.wine.packaging.form</field>
+        <field name="model">vineyard.wine.packaging</field>
+        <field name="arch" type="xml">
+            <form string="Packaging">
+                <sheet>
+                    <group>
+                        <field name="product_id"/>
+                        <field name="quantity"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_wine_allocation_view_form" model="ir.ui.view">
+        <field name="name">vineyard.wine.allocation.form</field>
+        <field name="model">vineyard.wine.allocation</field>
+        <field name="arch" type="xml">
+            <form string="Allocation">
+                <sheet>
+                    <group>
+                        <field name="channel_id" options="{'no_create': True}"/>
+                        <field name="bottles"/>
+                        <field name="sold"/>
+                        <field name="remaining"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_wine_view_form" model="ir.ui.view">
+        <field name="name">vineyard.wine.form</field>
+        <field name="model">vineyard.wine</field>
+        <field name="arch" type="xml">
+            <form string="Wine">
+                <header>
+                    <button name="action_create_product" type="object" string="Create Product" invisible="not id or bottle_product_id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_batches" type="object" class="oe_stat_button" icon="fa-flask" invisible="not id">
+                            <field name="batch_count" widget="statinfo" string="Batches"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Home Vineyard Shiraz"/></h1>
+                    </div>
+                    <group>
+                        <group name="wine_main">
+                            <field name="vintage" widget="year_date"/>
+                            <field name="style_id" options="{'no_create': True}"/>
+                            <field name="recipe_id" options="{'no_create': True}"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="wine_label" string="Label">
+                            <field name="alcohol"/>
+                            <field name="bottle_size"/>
+                            <field name="standard_drinks"/>
+                        </group>
+                        <group name="wine_stock" string="Stock">
+                            <field name="bulk_on_hand"/>
+                            <field name="bottles_on_hand"/>
+                        </group>
+                        <group name="wine_sales" string="Sales">
+                            <field name="bottle_product_id" options="{'no_create': True}"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="list_price" invisible="not bottle_product_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tasting Notes" name="tasting_notes">
+                            <field name="tasting_notes"/>
+                        </page>
+                        <page string="Packaging" name="packaging">
+                            <p class="text-muted">What goes on each bottle. It is taken out of stock when the wine is bottled.</p>
+                            <field name="packaging_ids">
+                                <list string="Packaging">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Allocations" name="allocations">
+                            <p class="text-muted">Bottles set aside for each sales channel, and how many it has sold.</p>
+                            <field name="allocation_ids">
+                                <list string="Allocations" decoration-danger="bottles and remaining &lt; 0">
+                                    <field name="id" optional="show"/>
+                                    <field name="channel_id"/>
+                                    <field name="bottles" sum="Total"/>
+                                    <field name="sold" sum="Total"/>
+                                    <field name="remaining"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_wine_view_list" model="ir.ui.view">
+        <field name="name">vineyard.wine.list</field>
+        <field name="model">vineyard.wine</field>
+        <field name="arch" type="xml">
+            <list string="Wines">
+                <field name="id" optional="show"/>
+                <field name="vintage" widget="year_date"/>
+                <field name="name"/>
+                <field name="style_id" optional="show"/>
+                <field name="alcohol" optional="show"/>
+                <field name="bulk_on_hand" optional="show"/>
+                <field name="bottles_on_hand" optional="show"/>
+                <field name="allocated" optional="hide"/>
+                <field name="list_price" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_wine_view_search" model="ir.ui.view">
+        <field name="name">vineyard.wine.search</field>
+        <field name="model">vineyard.wine</field>
+        <field name="arch" type="xml">
+            <search string="Wines">
+                <field name="name"/>
+                <field name="style_id"/>
+                <field name="recipe_id"/>
+                <field name="responsible_person_id"/>
+                <filter name="mine" string="My Wines" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter name="vintage" string="Vintage" date="vintage"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vintage" string="Vintage" context="{'group_by': 'vintage:year'}"/>
+                    <filter name="group_style" string="Style" context="{'group_by': 'style_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_wine" model="ir.actions.act_window">
+        <field name="name">Wines</field>
+        <field name="res_model">vineyard.wine</field>
+        <field name="view_mode">list,form,activity</field>
+        <field name="search_view_id" ref="vineyard_wine_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first wine</p>
+            <p>A wine is what you make and sell, for one vintage. Its batches are made from grapes, other wines or a recipe, then bottled.</p>
+        </field>
+    </record>
+
+</odoo>

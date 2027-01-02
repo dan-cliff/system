@@ -1,0 +1,1501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission below is its
+         own privilege with one "Allowed" group, whose record rules give it its
+         meaning. All of them imply the technical Vineyard user group, which holds
+         the ACLs and a deny rule per model, so users can only do what a permission
+         opens. "Own" is what they created or are named on (Manager, Inspector,
+         Responsible, ...). Rows, findings, photos and picks follow their parent. -->
+    <data noupdate="1">
+        <record id="module_category_vineyard" model="ir.module.category">
+            <field name="name">Vineyard</field>
+            <field name="description">Vineyards from planting to harvest, winemaking and bottling.</field>
+            <field name="sequence">66</field>
+        </record>
+    </data>
+
+    <record id="group_vineyard_user" model="res.groups">
+        <field name="name">Vineyard: User</field>
+        <field name="comment">Technical: given by every Vineyard permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_create_only" model="res.groups.privilege">
+        <field name="name">Vineyards: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">100</field>
+        <field name="description">Create vineyards, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_vineyard_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_create_only"/>
+        <field name="comment">Create vineyards, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_edit_own" model="res.groups.privilege">
+        <field name="name">Vineyards: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">110</field>
+        <field name="description">Create vineyards, and view and edit their own.</field>
+    </record>
+    <record id="group_vineyard_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_edit_own"/>
+        <field name="comment">Create vineyards, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_edit_team" model="res.groups.privilege">
+        <field name="name">Vineyards: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">120</field>
+        <field name="description">Create vineyards, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_vineyard_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_edit_team"/>
+        <field name="comment">Create vineyards, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_edit_all" model="res.groups.privilege">
+        <field name="name">Vineyards: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">130</field>
+        <field name="description">Create, view and edit all vineyards.</field>
+    </record>
+    <record id="group_vineyard_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_edit_all"/>
+        <field name="comment">Create, view and edit all vineyards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_view_all" model="res.groups.privilege">
+        <field name="name">Vineyards: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">140</field>
+        <field name="description">View all vineyards.</field>
+    </record>
+    <record id="group_vineyard_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_view_all"/>
+        <field name="comment">View all vineyards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_delete_own" model="res.groups.privilege">
+        <field name="name">Vineyards: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">150</field>
+        <field name="description">Delete their own vineyards.</field>
+    </record>
+    <record id="group_vineyard_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_delete_own"/>
+        <field name="comment">Delete their own vineyards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard_delete_all" model="res.groups.privilege">
+        <field name="name">Vineyards: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">160</field>
+        <field name="description">Delete any vineyards.</field>
+    </record>
+    <record id="group_vineyard_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_vineyard_delete_all"/>
+        <field name="comment">Delete any vineyards.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_create_only" model="res.groups.privilege">
+        <field name="name">Blocks: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">200</field>
+        <field name="description">Create blocks, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_block_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_create_only"/>
+        <field name="comment">Create blocks, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_edit_own" model="res.groups.privilege">
+        <field name="name">Blocks: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">210</field>
+        <field name="description">Create blocks, and view and edit their own.</field>
+    </record>
+    <record id="group_block_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_edit_own"/>
+        <field name="comment">Create blocks, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_edit_team" model="res.groups.privilege">
+        <field name="name">Blocks: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">220</field>
+        <field name="description">Create blocks, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_block_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_edit_team"/>
+        <field name="comment">Create blocks, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_edit_all" model="res.groups.privilege">
+        <field name="name">Blocks: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">230</field>
+        <field name="description">Create, view and edit all blocks.</field>
+    </record>
+    <record id="group_block_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_edit_all"/>
+        <field name="comment">Create, view and edit all blocks.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_view_all" model="res.groups.privilege">
+        <field name="name">Blocks: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">240</field>
+        <field name="description">View all blocks.</field>
+    </record>
+    <record id="group_block_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_view_all"/>
+        <field name="comment">View all blocks.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_delete_own" model="res.groups.privilege">
+        <field name="name">Blocks: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">250</field>
+        <field name="description">Delete their own blocks.</field>
+    </record>
+    <record id="group_block_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_delete_own"/>
+        <field name="comment">Delete their own blocks.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_block_delete_all" model="res.groups.privilege">
+        <field name="name">Blocks: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">260</field>
+        <field name="description">Delete any blocks.</field>
+    </record>
+    <record id="group_block_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_block_delete_all"/>
+        <field name="comment">Delete any blocks.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_create_only" model="res.groups.privilege">
+        <field name="name">Plantings: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">300</field>
+        <field name="description">Create plantings, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_planting_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_create_only"/>
+        <field name="comment">Create plantings, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_edit_own" model="res.groups.privilege">
+        <field name="name">Plantings: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">310</field>
+        <field name="description">Create plantings, and view and edit their own.</field>
+    </record>
+    <record id="group_planting_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_edit_own"/>
+        <field name="comment">Create plantings, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_edit_team" model="res.groups.privilege">
+        <field name="name">Plantings: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">320</field>
+        <field name="description">Create plantings, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_planting_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_edit_team"/>
+        <field name="comment">Create plantings, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_edit_all" model="res.groups.privilege">
+        <field name="name">Plantings: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">330</field>
+        <field name="description">Create, view and edit all plantings.</field>
+    </record>
+    <record id="group_planting_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_edit_all"/>
+        <field name="comment">Create, view and edit all plantings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_view_all" model="res.groups.privilege">
+        <field name="name">Plantings: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">340</field>
+        <field name="description">View all plantings.</field>
+    </record>
+    <record id="group_planting_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_view_all"/>
+        <field name="comment">View all plantings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_delete_own" model="res.groups.privilege">
+        <field name="name">Plantings: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">350</field>
+        <field name="description">Delete their own plantings.</field>
+    </record>
+    <record id="group_planting_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_delete_own"/>
+        <field name="comment">Delete their own plantings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_planting_delete_all" model="res.groups.privilege">
+        <field name="name">Plantings: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">360</field>
+        <field name="description">Delete any plantings.</field>
+    </record>
+    <record id="group_planting_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_planting_delete_all"/>
+        <field name="comment">Delete any plantings.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_create_only" model="res.groups.privilege">
+        <field name="name">Inspections: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">400</field>
+        <field name="description">Create inspections, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_inspection_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_create_only"/>
+        <field name="comment">Create inspections, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_edit_own" model="res.groups.privilege">
+        <field name="name">Inspections: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">410</field>
+        <field name="description">Create inspections, and view and edit their own.</field>
+    </record>
+    <record id="group_inspection_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_edit_own"/>
+        <field name="comment">Create inspections, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_edit_team" model="res.groups.privilege">
+        <field name="name">Inspections: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">420</field>
+        <field name="description">Create inspections, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_inspection_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_edit_team"/>
+        <field name="comment">Create inspections, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_edit_all" model="res.groups.privilege">
+        <field name="name">Inspections: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">430</field>
+        <field name="description">Create, view and edit all inspections.</field>
+    </record>
+    <record id="group_inspection_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_edit_all"/>
+        <field name="comment">Create, view and edit all inspections.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_view_all" model="res.groups.privilege">
+        <field name="name">Inspections: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">440</field>
+        <field name="description">View all inspections.</field>
+    </record>
+    <record id="group_inspection_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_view_all"/>
+        <field name="comment">View all inspections.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_delete_own" model="res.groups.privilege">
+        <field name="name">Inspections: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">450</field>
+        <field name="description">Delete their own inspections.</field>
+    </record>
+    <record id="group_inspection_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_delete_own"/>
+        <field name="comment">Delete their own inspections.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_inspection_delete_all" model="res.groups.privilege">
+        <field name="name">Inspections: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">460</field>
+        <field name="description">Delete any inspections.</field>
+    </record>
+    <record id="group_inspection_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_inspection_delete_all"/>
+        <field name="comment">Delete any inspections.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_create_only" model="res.groups.privilege">
+        <field name="name">Observations: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">500</field>
+        <field name="description">Create observations, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_observation_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_create_only"/>
+        <field name="comment">Create observations, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_edit_own" model="res.groups.privilege">
+        <field name="name">Observations: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">510</field>
+        <field name="description">Create observations, and view and edit their own.</field>
+    </record>
+    <record id="group_observation_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_edit_own"/>
+        <field name="comment">Create observations, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_edit_team" model="res.groups.privilege">
+        <field name="name">Observations: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">520</field>
+        <field name="description">Create observations, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_observation_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_edit_team"/>
+        <field name="comment">Create observations, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_edit_all" model="res.groups.privilege">
+        <field name="name">Observations: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">530</field>
+        <field name="description">Create, view and edit all observations.</field>
+    </record>
+    <record id="group_observation_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_edit_all"/>
+        <field name="comment">Create, view and edit all observations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_view_all" model="res.groups.privilege">
+        <field name="name">Observations: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">540</field>
+        <field name="description">View all observations.</field>
+    </record>
+    <record id="group_observation_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_view_all"/>
+        <field name="comment">View all observations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_delete_own" model="res.groups.privilege">
+        <field name="name">Observations: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">550</field>
+        <field name="description">Delete their own observations.</field>
+    </record>
+    <record id="group_observation_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_delete_own"/>
+        <field name="comment">Delete their own observations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_observation_delete_all" model="res.groups.privilege">
+        <field name="name">Observations: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">560</field>
+        <field name="description">Delete any observations.</field>
+    </record>
+    <record id="group_observation_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_observation_delete_all"/>
+        <field name="comment">Delete any observations.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_create_only" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">600</field>
+        <field name="description">Create ripeness samples, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_sample_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_create_only"/>
+        <field name="comment">Create ripeness samples, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_edit_own" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">610</field>
+        <field name="description">Create ripeness samples, and view and edit their own.</field>
+    </record>
+    <record id="group_sample_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_edit_own"/>
+        <field name="comment">Create ripeness samples, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_edit_team" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">620</field>
+        <field name="description">Create ripeness samples, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_sample_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_edit_team"/>
+        <field name="comment">Create ripeness samples, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_edit_all" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">630</field>
+        <field name="description">Create, view and edit all ripeness samples.</field>
+    </record>
+    <record id="group_sample_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_edit_all"/>
+        <field name="comment">Create, view and edit all ripeness samples.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_view_all" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">640</field>
+        <field name="description">View all ripeness samples.</field>
+    </record>
+    <record id="group_sample_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_view_all"/>
+        <field name="comment">View all ripeness samples.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_delete_own" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">650</field>
+        <field name="description">Delete their own ripeness samples.</field>
+    </record>
+    <record id="group_sample_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_delete_own"/>
+        <field name="comment">Delete their own ripeness samples.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_sample_delete_all" model="res.groups.privilege">
+        <field name="name">Ripeness Samples: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">660</field>
+        <field name="description">Delete any ripeness samples.</field>
+    </record>
+    <record id="group_sample_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_sample_delete_all"/>
+        <field name="comment">Delete any ripeness samples.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_create_only" model="res.groups.privilege">
+        <field name="name">Harvests: Create Only</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">700</field>
+        <field name="description">Create harvests, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_harvest_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_create_only"/>
+        <field name="comment">Create harvests, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_edit_own" model="res.groups.privilege">
+        <field name="name">Harvests: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">710</field>
+        <field name="description">Create harvests, and view and edit their own.</field>
+    </record>
+    <record id="group_harvest_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_edit_own"/>
+        <field name="comment">Create harvests, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_edit_team" model="res.groups.privilege">
+        <field name="name">Harvests: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">720</field>
+        <field name="description">Create harvests, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_harvest_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_edit_team"/>
+        <field name="comment">Create harvests, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_edit_all" model="res.groups.privilege">
+        <field name="name">Harvests: Create and Edit All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">730</field>
+        <field name="description">Create, view and edit all harvests.</field>
+    </record>
+    <record id="group_harvest_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_edit_all"/>
+        <field name="comment">Create, view and edit all harvests.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_view_all" model="res.groups.privilege">
+        <field name="name">Harvests: View All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">740</field>
+        <field name="description">View all harvests.</field>
+    </record>
+    <record id="group_harvest_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_view_all"/>
+        <field name="comment">View all harvests.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_delete_own" model="res.groups.privilege">
+        <field name="name">Harvests: Delete Own</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">750</field>
+        <field name="description">Delete their own harvests.</field>
+    </record>
+    <record id="group_harvest_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_delete_own"/>
+        <field name="comment">Delete their own harvests.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_delete_all" model="res.groups.privilege">
+        <field name="name">Harvests: Delete All</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">760</field>
+        <field name="description">Delete any harvests.</field>
+    </record>
+    <record id="group_harvest_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_delete_all"/>
+        <field name="comment">Delete any harvests.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_harvest_complete" model="res.groups.privilege">
+        <field name="name">Harvests: Complete</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">800</field>
+        <field name="description">Complete harvests, cancel them and reopen them.</field>
+    </record>
+    <record id="group_harvest_complete" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_harvest_complete"/>
+        <field name="comment">Complete harvests, cancel them and reopen them.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_vineyard" model="res.groups.privilege">
+        <field name="name">Vineyard</field>
+        <field name="category_id" ref="module_category_vineyard"/>
+        <field name="sequence">10</field>
+        <field name="description">Configuration of the Vineyard app.</field>
+    </record>
+    <record id="group_vineyard_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_vineyard"/>
+        <field name="comment">Every Vineyard permission, including deleting any record and completing harvests, plus Configuration.</field>
+        <field name="implied_ids" eval="[(4, ref('group_vineyard_create_only')),
+            (4, ref('group_vineyard_edit_own')),
+            (4, ref('group_vineyard_edit_team')),
+            (4, ref('group_vineyard_edit_all')),
+            (4, ref('group_vineyard_view_all')),
+            (4, ref('group_vineyard_delete_own')),
+            (4, ref('group_vineyard_delete_all')),
+            (4, ref('group_block_create_only')),
+            (4, ref('group_block_edit_own')),
+            (4, ref('group_block_edit_team')),
+            (4, ref('group_block_edit_all')),
+            (4, ref('group_block_view_all')),
+            (4, ref('group_block_delete_own')),
+            (4, ref('group_block_delete_all')),
+            (4, ref('group_planting_create_only')),
+            (4, ref('group_planting_edit_own')),
+            (4, ref('group_planting_edit_team')),
+            (4, ref('group_planting_edit_all')),
+            (4, ref('group_planting_view_all')),
+            (4, ref('group_planting_delete_own')),
+            (4, ref('group_planting_delete_all')),
+            (4, ref('group_inspection_create_only')),
+            (4, ref('group_inspection_edit_own')),
+            (4, ref('group_inspection_edit_team')),
+            (4, ref('group_inspection_edit_all')),
+            (4, ref('group_inspection_view_all')),
+            (4, ref('group_inspection_delete_own')),
+            (4, ref('group_inspection_delete_all')),
+            (4, ref('group_observation_create_only')),
+            (4, ref('group_observation_edit_own')),
+            (4, ref('group_observation_edit_team')),
+            (4, ref('group_observation_edit_all')),
+            (4, ref('group_observation_view_all')),
+            (4, ref('group_observation_delete_own')),
+            (4, ref('group_observation_delete_all')),
+            (4, ref('group_sample_create_only')),
+            (4, ref('group_sample_edit_own')),
+            (4, ref('group_sample_edit_team')),
+            (4, ref('group_sample_edit_all')),
+            (4, ref('group_sample_view_all')),
+            (4, ref('group_sample_delete_own')),
+            (4, ref('group_sample_delete_all')),
+            (4, ref('group_harvest_create_only')),
+            (4, ref('group_harvest_edit_own')),
+            (4, ref('group_harvest_edit_team')),
+            (4, ref('group_harvest_edit_all')),
+            (4, ref('group_harvest_view_all')),
+            (4, ref('group_harvest_delete_own')),
+            (4, ref('group_harvest_delete_all')),
+            (4, ref('group_harvest_complete'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Without a permission, nothing. -->
+    <record id="rule_vineyard_vineyard_deny" model="ir.rule">
+        <field name="name">Vineyards: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_block_deny" model="ir.rule">
+        <field name="name">Blocks: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_block_row_deny" model="ir.rule">
+        <field name="name">Rows: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_planting_deny" model="ir.rule">
+        <field name="name">Plantings: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_inspection_deny" model="ir.rule">
+        <field name="name">Inspections: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_inspection_finding_deny" model="ir.rule">
+        <field name="name">Inspection Findings: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_photo_deny" model="ir.rule">
+        <field name="name">Photos: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_observation_deny" model="ir.rule">
+        <field name="name">Observations: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_sample_deny" model="ir.rule">
+        <field name="name">Ripeness Samples: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_harvest_deny" model="ir.rule">
+        <field name="name">Harvests: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_harvest_pick_deny" model="ir.rule">
+        <field name="name">Harvest Picks: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <!-- Vineyards: Create Only -->
+    <record id="rule_vineyard_create_only" model="ir.rule">
+        <field name="name">Vineyards: Create Only</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Vineyards: Create and Edit Own -->
+    <record id="rule_vineyard_edit_own" model="ir.rule">
+        <field name="name">Vineyards: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Vineyards: Create and Edit My Team -->
+    <record id="rule_vineyard_edit_team" model="ir.rule">
+        <field name="name">Vineyards: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Vineyards: Create and Edit All -->
+    <record id="rule_vineyard_edit_all" model="ir.rule">
+        <field name="name">Vineyards: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Vineyards: View All -->
+    <record id="rule_vineyard_view_all" model="ir.rule">
+        <field name="name">Vineyards: View All</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Vineyards: Delete Own -->
+    <record id="rule_vineyard_delete_own" model="ir.rule">
+        <field name="name">Vineyards: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Vineyards: Delete All -->
+    <record id="rule_vineyard_delete_all" model="ir.rule">
+        <field name="name">Vineyards: Delete All</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="groups" eval="[(4, ref('group_vineyard_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Blocks: Create Only -->
+    <record id="rule_block_create_only" model="ir.rule">
+        <field name="name">Blocks: Create Only</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_create_only" model="ir.rule">
+        <field name="name">Rows: Blocks: Create Only</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_create_only'))]"/>
+        <field name="domain_force">['|', ('block_id.create_uid', '=', user.id), ('block_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Blocks: Create and Edit Own -->
+    <record id="rule_block_edit_own" model="ir.rule">
+        <field name="name">Blocks: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_edit_own" model="ir.rule">
+        <field name="name">Rows: Blocks: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_own'))]"/>
+        <field name="domain_force">['|', ('block_id.create_uid', '=', user.id), ('block_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Blocks: Create and Edit My Team -->
+    <record id="rule_block_edit_team" model="ir.rule">
+        <field name="name">Blocks: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_edit_team" model="ir.rule">
+        <field name="name">Rows: Blocks: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('block_id.create_uid', '=', user.id), ('block_id.responsible_person_id', '=', user.id), ('block_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('block_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Blocks: Create and Edit All -->
+    <record id="rule_block_edit_all" model="ir.rule">
+        <field name="name">Blocks: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_edit_all" model="ir.rule">
+        <field name="name">Rows: Blocks: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Blocks: View All -->
+    <record id="rule_block_view_all" model="ir.rule">
+        <field name="name">Blocks: View All</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_view_all" model="ir.rule">
+        <field name="name">Rows: Blocks: View All</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Blocks: Delete Own -->
+    <record id="rule_block_delete_own" model="ir.rule">
+        <field name="name">Blocks: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_delete_own" model="ir.rule">
+        <field name="name">Rows: Blocks: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_delete_own'))]"/>
+        <field name="domain_force">['|', ('block_id.create_uid', '=', user.id), ('block_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Blocks: Delete All -->
+    <record id="rule_block_delete_all" model="ir.rule">
+        <field name="name">Blocks: Delete All</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="groups" eval="[(4, ref('group_block_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_block_row_via_block_delete_all" model="ir.rule">
+        <field name="name">Rows: Blocks: Delete All</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="groups" eval="[(4, ref('group_block_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Plantings: Create Only -->
+    <record id="rule_planting_create_only" model="ir.rule">
+        <field name="name">Plantings: Create Only</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Plantings: Create and Edit Own -->
+    <record id="rule_planting_edit_own" model="ir.rule">
+        <field name="name">Plantings: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Plantings: Create and Edit My Team -->
+    <record id="rule_planting_edit_team" model="ir.rule">
+        <field name="name">Plantings: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Plantings: Create and Edit All -->
+    <record id="rule_planting_edit_all" model="ir.rule">
+        <field name="name">Plantings: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Plantings: View All -->
+    <record id="rule_planting_view_all" model="ir.rule">
+        <field name="name">Plantings: View All</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Plantings: Delete Own -->
+    <record id="rule_planting_delete_own" model="ir.rule">
+        <field name="name">Plantings: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Plantings: Delete All -->
+    <record id="rule_planting_delete_all" model="ir.rule">
+        <field name="name">Plantings: Delete All</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="groups" eval="[(4, ref('group_planting_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Inspections: Create Only -->
+    <record id="rule_inspection_create_only" model="ir.rule">
+        <field name="name">Inspections: Create Only</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_create_only" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Create Only</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_create_only'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_create_only" model="ir.rule">
+        <field name="name">Photos: Inspections: Create Only</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_create_only'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Inspections: Create and Edit Own -->
+    <record id="rule_inspection_edit_own" model="ir.rule">
+        <field name="name">Inspections: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_edit_own" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_own'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_edit_own" model="ir.rule">
+        <field name="name">Photos: Inspections: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_own'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Inspections: Create and Edit My Team -->
+    <record id="rule_inspection_edit_team" model="ir.rule">
+        <field name="name">Inspections: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_edit_team" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id), ('inspection_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('inspection_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_edit_team" model="ir.rule">
+        <field name="name">Photos: Inspections: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id), ('inspection_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('inspection_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Inspections: Create and Edit All -->
+    <record id="rule_inspection_edit_all" model="ir.rule">
+        <field name="name">Inspections: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_edit_all" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_edit_all" model="ir.rule">
+        <field name="name">Photos: Inspections: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_edit_all'))]"/>
+        <field name="domain_force">[('inspection_id', '!=', False)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Inspections: View All -->
+    <record id="rule_inspection_view_all" model="ir.rule">
+        <field name="name">Inspections: View All</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_view_all" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: View All</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_view_all" model="ir.rule">
+        <field name="name">Photos: Inspections: View All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_view_all'))]"/>
+        <field name="domain_force">[('inspection_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Inspections: Delete Own -->
+    <record id="rule_inspection_delete_own" model="ir.rule">
+        <field name="name">Inspections: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_delete_own" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_own'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_delete_own" model="ir.rule">
+        <field name="name">Photos: Inspections: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_own'))]"/>
+        <field name="domain_force">['|', ('inspection_id.create_uid', '=', user.id), ('inspection_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Inspections: Delete All -->
+    <record id="rule_inspection_delete_all" model="ir.rule">
+        <field name="name">Inspections: Delete All</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_inspection_finding_via_inspection_delete_all" model="ir.rule">
+        <field name="name">Inspection Findings: Inspections: Delete All</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_inspection_delete_all" model="ir.rule">
+        <field name="name">Photos: Inspections: Delete All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_inspection_delete_all'))]"/>
+        <field name="domain_force">[('inspection_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Observations: Create Only -->
+    <record id="rule_observation_create_only" model="ir.rule">
+        <field name="name">Observations: Create Only</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_create_only" model="ir.rule">
+        <field name="name">Photos: Observations: Create Only</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_create_only'))]"/>
+        <field name="domain_force">['|', ('observation_id.create_uid', '=', user.id), ('observation_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Observations: Create and Edit Own -->
+    <record id="rule_observation_edit_own" model="ir.rule">
+        <field name="name">Observations: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_edit_own" model="ir.rule">
+        <field name="name">Photos: Observations: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_own'))]"/>
+        <field name="domain_force">['|', ('observation_id.create_uid', '=', user.id), ('observation_id.user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Observations: Create and Edit My Team -->
+    <record id="rule_observation_edit_team" model="ir.rule">
+        <field name="name">Observations: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_edit_team" model="ir.rule">
+        <field name="name">Photos: Observations: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('observation_id.create_uid', '=', user.id), ('observation_id.user_id', '=', user.id), ('observation_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('observation_id.user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Observations: Create and Edit All -->
+    <record id="rule_observation_edit_all" model="ir.rule">
+        <field name="name">Observations: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_edit_all" model="ir.rule">
+        <field name="name">Photos: Observations: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_edit_all'))]"/>
+        <field name="domain_force">[('observation_id', '!=', False)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Observations: View All -->
+    <record id="rule_observation_view_all" model="ir.rule">
+        <field name="name">Observations: View All</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_view_all" model="ir.rule">
+        <field name="name">Photos: Observations: View All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_view_all'))]"/>
+        <field name="domain_force">[('observation_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Observations: Delete Own -->
+    <record id="rule_observation_delete_own" model="ir.rule">
+        <field name="name">Observations: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_delete_own" model="ir.rule">
+        <field name="name">Photos: Observations: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_delete_own'))]"/>
+        <field name="domain_force">['|', ('observation_id.create_uid', '=', user.id), ('observation_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Observations: Delete All -->
+    <record id="rule_observation_delete_all" model="ir.rule">
+        <field name="name">Observations: Delete All</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="groups" eval="[(4, ref('group_observation_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_photo_via_observation_delete_all" model="ir.rule">
+        <field name="name">Photos: Observations: Delete All</field>
+        <field name="model_id" ref="model_vineyard_photo"/>
+        <field name="groups" eval="[(4, ref('group_observation_delete_all'))]"/>
+        <field name="domain_force">[('observation_id', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Create Only -->
+    <record id="rule_sample_create_only" model="ir.rule">
+        <field name="name">Ripeness Samples: Create Only</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Create and Edit Own -->
+    <record id="rule_sample_edit_own" model="ir.rule">
+        <field name="name">Ripeness Samples: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Create and Edit My Team -->
+    <record id="rule_sample_edit_team" model="ir.rule">
+        <field name="name">Ripeness Samples: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('user_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('user_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Create and Edit All -->
+    <record id="rule_sample_edit_all" model="ir.rule">
+        <field name="name">Ripeness Samples: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: View All -->
+    <record id="rule_sample_view_all" model="ir.rule">
+        <field name="name">Ripeness Samples: View All</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Delete Own -->
+    <record id="rule_sample_delete_own" model="ir.rule">
+        <field name="name">Ripeness Samples: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Ripeness Samples: Delete All -->
+    <record id="rule_sample_delete_all" model="ir.rule">
+        <field name="name">Ripeness Samples: Delete All</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="groups" eval="[(4, ref('group_sample_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Harvests: Create Only -->
+    <record id="rule_harvest_create_only" model="ir.rule">
+        <field name="name">Harvests: Create Only</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_create_only" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Create Only</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_create_only'))]"/>
+        <field name="domain_force">['|', ('harvest_id.create_uid', '=', user.id), ('harvest_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Harvests: Create and Edit Own -->
+    <record id="rule_harvest_edit_own" model="ir.rule">
+        <field name="name">Harvests: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_edit_own" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_own'))]"/>
+        <field name="domain_force">['|', ('harvest_id.create_uid', '=', user.id), ('harvest_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Harvests: Create and Edit My Team -->
+    <record id="rule_harvest_edit_team" model="ir.rule">
+        <field name="name">Harvests: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_edit_team" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('harvest_id.create_uid', '=', user.id), ('harvest_id.responsible_person_id', '=', user.id), ('harvest_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('harvest_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Harvests: Create and Edit All -->
+    <record id="rule_harvest_edit_all" model="ir.rule">
+        <field name="name">Harvests: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_edit_all" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Harvests: View All -->
+    <record id="rule_harvest_view_all" model="ir.rule">
+        <field name="name">Harvests: View All</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_view_all" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: View All</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Harvests: Delete Own -->
+    <record id="rule_harvest_delete_own" model="ir.rule">
+        <field name="name">Harvests: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_delete_own" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_delete_own'))]"/>
+        <field name="domain_force">['|', ('harvest_id.create_uid', '=', user.id), ('harvest_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Harvests: Delete All -->
+    <record id="rule_harvest_delete_all" model="ir.rule">
+        <field name="name">Harvests: Delete All</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="groups" eval="[(4, ref('group_harvest_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_harvest_pick_via_harvest_delete_all" model="ir.rule">
+        <field name="name">Harvest Picks: Harvests: Delete All</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="groups" eval="[(4, ref('group_harvest_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <!-- Multi-company -->
+    <record id="rule_vineyard_vineyard_company" model="ir.rule">
+        <field name="name">Vineyards: multi-company</field>
+        <field name="model_id" ref="model_vineyard_vineyard"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_block_company" model="ir.rule">
+        <field name="name">Blocks: multi-company</field>
+        <field name="model_id" ref="model_vineyard_block"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_planting_company" model="ir.rule">
+        <field name="name">Plantings: multi-company</field>
+        <field name="model_id" ref="model_vineyard_planting"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_inspection_company" model="ir.rule">
+        <field name="name">Inspections: multi-company</field>
+        <field name="model_id" ref="model_vineyard_inspection"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_observation_company" model="ir.rule">
+        <field name="name">Observations: multi-company</field>
+        <field name="model_id" ref="model_vineyard_observation"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_sample_company" model="ir.rule">
+        <field name="name">Ripeness Samples: multi-company</field>
+        <field name="model_id" ref="model_vineyard_sample"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_harvest_company" model="ir.rule">
+        <field name="name">Harvests: multi-company</field>
+        <field name="model_id" ref="model_vineyard_harvest"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_block_row_company" model="ir.rule">
+        <field name="name">Rows: multi-company</field>
+        <field name="model_id" ref="model_vineyard_block_row"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_inspection_finding_company" model="ir.rule">
+        <field name="name">Inspection Findings: multi-company</field>
+        <field name="model_id" ref="model_vineyard_inspection_finding"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_harvest_pick_company" model="ir.rule">
+        <field name="name">Harvest Picks: multi-company</field>
+        <field name="model_id" ref="model_vineyard_harvest_pick"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_vineyard_view_form" model="ir.ui.view">
+        <field name="name">vineyard.vineyard.form</field>
+        <field name="model">vineyard.vineyard</field>
+        <field name="arch" type="xml">
+            <form string="Vineyard">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_blocks" type="object" class="oe_stat_button" icon="fa-th-large" invisible="not id">
+                            <field name="block_count" widget="statinfo" string="Blocks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Home Vineyard"/></h1>
+                    </div>
+                    <group>
+                        <group name="vineyard_main">
+                            <field name="code" placeholder="e.g. HV"/>
+                            <field name="region_id" options="{'no_create': True}"/>
+                            <field name="responsible_person_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <field name="address"/>
+                        </group>
+                        <group name="vineyard_land" string="Land">
+                            <field name="total_area"/>
+                            <field name="block_area"/>
+                            <field name="vine_count"/>
+                            <field name="elevation"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Blocks" name="blocks">
+                            <field name="block_ids" context="{'default_vineyard_id': id}">
+                                <list string="Blocks">
+                                    <field name="id" optional="show"/>
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="variety_id"/>
+                                    <field name="area" sum="Total"/>
+                                    <field name="vine_count" sum="Total"/>
+                                    <field name="year_planted" widget="year_date" optional="show"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state == 'in_progress'" decoration-success="state in ('done', 'planted', 'producing')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Water, access, slope, history..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_vineyard_view_list" model="ir.ui.view">
+        <field name="name">vineyard.vineyard.list</field>
+        <field name="model">vineyard.vineyard</field>
+        <field name="arch" type="xml">
+            <list string="Vineyards">
+                <field name="id" optional="show"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="region_id" optional="show"/>
+                <field name="responsible_person_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="total_area" sum="Total" optional="show"/>
+                <field name="block_count" string="Blocks" optional="show"/>
+                <field name="vine_count" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_vineyard_view_search" model="ir.ui.view">
+        <field name="name">vineyard.vineyard.search</field>
+        <field name="model">vineyard.vineyard</field>
+        <field name="arch" type="xml">
+            <search string="Vineyards">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="region_id"/>
+                <field name="responsible_person_id"/>
+                <filter name="mine" string="My Vineyards" domain="[('responsible_person_id', '=', uid)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_region" string="Wine Region" context="{'group_by': 'region_id'}"/>
+                    <filter name="group_user" string="Responsible Person" context="{'group_by': 'responsible_person_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_vineyard" model="ir.actions.act_window">
+        <field name="name">Vineyards</field>
+        <field name="res_model">vineyard.vineyard</field>
+        <field name="view_mode">list,form,activity</field>
+        <field name="search_view_id" ref="vineyard_vineyard_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first vineyard</p>
+            <p>A vineyard is a site where vines grow. Divide it into blocks, each planted and managed as one.</p>
+        </field>
+    </record>
+
+</odoo>

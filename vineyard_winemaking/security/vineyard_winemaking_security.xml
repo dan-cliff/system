@@ -1,0 +1,975 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The same access model as Vineyard (CLAUDE.md > Permissions), for wines,
+         recipes and wine batches. "Own" is what they created or are the Winemaker
+         of. Children follow their parent. -->
+    <record id="privilege_wine_create_only" model="res.groups.privilege">
+        <field name="name">Wines: Create Only</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1000</field>
+        <field name="description">Create wines, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_wine_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_create_only"/>
+        <field name="comment">Create wines, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_edit_own" model="res.groups.privilege">
+        <field name="name">Wines: Create and Edit Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1010</field>
+        <field name="description">Create wines, and view and edit their own.</field>
+    </record>
+    <record id="group_wine_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_edit_own"/>
+        <field name="comment">Create wines, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_edit_team" model="res.groups.privilege">
+        <field name="name">Wines: Create and Edit My Team</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1020</field>
+        <field name="description">Create wines, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_wine_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_edit_team"/>
+        <field name="comment">Create wines, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_edit_all" model="res.groups.privilege">
+        <field name="name">Wines: Create and Edit All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1030</field>
+        <field name="description">Create, view and edit all wines.</field>
+    </record>
+    <record id="group_wine_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_edit_all"/>
+        <field name="comment">Create, view and edit all wines.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_view_all" model="res.groups.privilege">
+        <field name="name">Wines: View All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1040</field>
+        <field name="description">View all wines.</field>
+    </record>
+    <record id="group_wine_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_view_all"/>
+        <field name="comment">View all wines.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_delete_own" model="res.groups.privilege">
+        <field name="name">Wines: Delete Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1050</field>
+        <field name="description">Delete their own wines.</field>
+    </record>
+    <record id="group_wine_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_delete_own"/>
+        <field name="comment">Delete their own wines.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_delete_all" model="res.groups.privilege">
+        <field name="name">Wines: Delete All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1060</field>
+        <field name="description">Delete any wines.</field>
+    </record>
+    <record id="group_wine_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_delete_all"/>
+        <field name="comment">Delete any wines.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_create_only" model="res.groups.privilege">
+        <field name="name">Recipes: Create Only</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1100</field>
+        <field name="description">Create recipes, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_recipe_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_create_only"/>
+        <field name="comment">Create recipes, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_edit_own" model="res.groups.privilege">
+        <field name="name">Recipes: Create and Edit Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1110</field>
+        <field name="description">Create recipes, and view and edit their own.</field>
+    </record>
+    <record id="group_recipe_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_edit_own"/>
+        <field name="comment">Create recipes, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_edit_team" model="res.groups.privilege">
+        <field name="name">Recipes: Create and Edit My Team</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1120</field>
+        <field name="description">Create recipes, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_recipe_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_edit_team"/>
+        <field name="comment">Create recipes, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_edit_all" model="res.groups.privilege">
+        <field name="name">Recipes: Create and Edit All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1130</field>
+        <field name="description">Create, view and edit all recipes.</field>
+    </record>
+    <record id="group_recipe_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_edit_all"/>
+        <field name="comment">Create, view and edit all recipes.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_view_all" model="res.groups.privilege">
+        <field name="name">Recipes: View All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1140</field>
+        <field name="description">View all recipes.</field>
+    </record>
+    <record id="group_recipe_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_view_all"/>
+        <field name="comment">View all recipes.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_delete_own" model="res.groups.privilege">
+        <field name="name">Recipes: Delete Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1150</field>
+        <field name="description">Delete their own recipes.</field>
+    </record>
+    <record id="group_recipe_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_delete_own"/>
+        <field name="comment">Delete their own recipes.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_recipe_delete_all" model="res.groups.privilege">
+        <field name="name">Recipes: Delete All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1160</field>
+        <field name="description">Delete any recipes.</field>
+    </record>
+    <record id="group_recipe_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_recipe_delete_all"/>
+        <field name="comment">Delete any recipes.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_create_only" model="res.groups.privilege">
+        <field name="name">Wine Batches: Create Only</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1200</field>
+        <field name="description">Create wine batches, and view the ones they created or look after (no editing after saving).</field>
+    </record>
+    <record id="group_wine_batch_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_create_only"/>
+        <field name="comment">Create wine batches, and view the ones they created or look after (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_edit_own" model="res.groups.privilege">
+        <field name="name">Wine Batches: Create and Edit Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1210</field>
+        <field name="description">Create wine batches, and view and edit their own.</field>
+    </record>
+    <record id="group_wine_batch_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_edit_own"/>
+        <field name="comment">Create wine batches, and view and edit their own.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_edit_team" model="res.groups.privilege">
+        <field name="name">Wine Batches: Create and Edit My Team</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1220</field>
+        <field name="description">Create wine batches, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_wine_batch_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_edit_team"/>
+        <field name="comment">Create wine batches, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_edit_all" model="res.groups.privilege">
+        <field name="name">Wine Batches: Create and Edit All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1230</field>
+        <field name="description">Create, view and edit all wine batches.</field>
+    </record>
+    <record id="group_wine_batch_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_edit_all"/>
+        <field name="comment">Create, view and edit all wine batches.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_view_all" model="res.groups.privilege">
+        <field name="name">Wine Batches: View All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1240</field>
+        <field name="description">View all wine batches.</field>
+    </record>
+    <record id="group_wine_batch_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_view_all"/>
+        <field name="comment">View all wine batches.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_delete_own" model="res.groups.privilege">
+        <field name="name">Wine Batches: Delete Own</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1250</field>
+        <field name="description">Delete their own wine batches.</field>
+    </record>
+    <record id="group_wine_batch_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_delete_own"/>
+        <field name="comment">Delete their own wine batches.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_delete_all" model="res.groups.privilege">
+        <field name="name">Wine Batches: Delete All</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1260</field>
+        <field name="description">Delete any wine batches.</field>
+    </record>
+    <record id="group_wine_batch_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_delete_all"/>
+        <field name="comment">Delete any wine batches.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <record id="privilege_wine_batch_make" model="res.groups.privilege">
+        <field name="name">Wine Batches: Make and Bottle</field>
+        <field name="category_id" ref="vineyard_management.module_category_vineyard"/>
+        <field name="sequence">1300</field>
+        <field name="description">Start, finish, bottle and cancel wine batches, which creates their manufacturing orders and moves their stock.</field>
+    </record>
+    <record id="group_wine_batch_make" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_wine_batch_make"/>
+        <field name="comment">Start, finish, bottle and cancel wine batches, which creates their manufacturing orders and moves their stock.</field>
+        <field name="implied_ids" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+    </record>
+    <!-- The Vineyard Administrator has these too. -->
+    <record id="vineyard_management.group_vineyard_admin" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_wine_create_only')),
+            (4, ref('group_wine_edit_own')),
+            (4, ref('group_wine_edit_team')),
+            (4, ref('group_wine_edit_all')),
+            (4, ref('group_wine_view_all')),
+            (4, ref('group_wine_delete_own')),
+            (4, ref('group_wine_delete_all')),
+            (4, ref('group_recipe_create_only')),
+            (4, ref('group_recipe_edit_own')),
+            (4, ref('group_recipe_edit_team')),
+            (4, ref('group_recipe_edit_all')),
+            (4, ref('group_recipe_view_all')),
+            (4, ref('group_recipe_delete_own')),
+            (4, ref('group_recipe_delete_all')),
+            (4, ref('group_wine_batch_create_only')),
+            (4, ref('group_wine_batch_edit_own')),
+            (4, ref('group_wine_batch_edit_team')),
+            (4, ref('group_wine_batch_edit_all')),
+            (4, ref('group_wine_batch_view_all')),
+            (4, ref('group_wine_batch_delete_own')),
+            (4, ref('group_wine_batch_delete_all')),
+            (4, ref('group_wine_batch_make'))]"/>
+    </record>
+
+    <!-- Without a permission, nothing. -->
+    <record id="rule_vineyard_wine_deny" model="ir.rule">
+        <field name="name">Wines: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_packaging_deny" model="ir.rule">
+        <field name="name">Wine Packaging: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_allocation_deny" model="ir.rule">
+        <field name="name">Wine Allocations: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_deny" model="ir.rule">
+        <field name="name">Recipes: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_line_deny" model="ir.rule">
+        <field name="name">Recipe Ingredients: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_step_deny" model="ir.rule">
+        <field name="name">Recipe Steps: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_batch_deny" model="ir.rule">
+        <field name="name">Wine Batches: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_deny" model="ir.rule">
+        <field name="name">Wine Batch Sources: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_reading_deny" model="ir.rule">
+        <field name="name">Wine Readings: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_vineyard_wine_movement_deny" model="ir.rule">
+        <field name="name">Wine Vessel Movements: only through a permission</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('vineyard_management.group_vineyard_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <!-- Wines: Create Only -->
+    <record id="rule_wine_create_only" model="ir.rule">
+        <field name="name">Wines: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_create_only" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_create_only" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_create_only'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wines: Create and Edit Own -->
+    <record id="rule_wine_edit_own" model="ir.rule">
+        <field name="name">Wines: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_edit_own" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_edit_own" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_own'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wines: Create and Edit My Team -->
+    <record id="rule_wine_edit_team" model="ir.rule">
+        <field name="name">Wines: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_edit_team" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_edit_team" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id), ('wine_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('wine_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wines: Create and Edit All -->
+    <record id="rule_wine_edit_all" model="ir.rule">
+        <field name="name">Wines: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_edit_all" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_edit_all" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wines: View All -->
+    <record id="rule_wine_view_all" model="ir.rule">
+        <field name="name">Wines: View All</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_view_all" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_view_all" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wines: Delete Own -->
+    <record id="rule_wine_delete_own" model="ir.rule">
+        <field name="name">Wines: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_delete_own" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_delete_own" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_own'))]"/>
+        <field name="domain_force">['|', ('wine_id.create_uid', '=', user.id), ('wine_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Wines: Delete All -->
+    <record id="rule_wine_delete_all" model="ir.rule">
+        <field name="name">Wines: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_packaging_via_wine_delete_all" model="ir.rule">
+        <field name="name">Wine Packaging: Wines: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_allocation_via_wine_delete_all" model="ir.rule">
+        <field name="name">Wine Allocations: Wines: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="groups" eval="[(4, ref('group_wine_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Recipes: Create Only -->
+    <record id="rule_recipe_create_only" model="ir.rule">
+        <field name="name">Recipes: Create Only</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_create_only" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Create Only</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_create_only" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Create Only</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_create_only'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Recipes: Create and Edit Own -->
+    <record id="rule_recipe_edit_own" model="ir.rule">
+        <field name="name">Recipes: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_edit_own" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_edit_own" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_own'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Recipes: Create and Edit My Team -->
+    <record id="rule_recipe_edit_team" model="ir.rule">
+        <field name="name">Recipes: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_edit_team" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_edit_team" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id), ('recipe_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('recipe_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Recipes: Create and Edit All -->
+    <record id="rule_recipe_edit_all" model="ir.rule">
+        <field name="name">Recipes: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_edit_all" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_edit_all" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Recipes: View All -->
+    <record id="rule_recipe_view_all" model="ir.rule">
+        <field name="name">Recipes: View All</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_view_all" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: View All</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_view_all" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: View All</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Recipes: Delete Own -->
+    <record id="rule_recipe_delete_own" model="ir.rule">
+        <field name="name">Recipes: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_delete_own" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_delete_own" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_own'))]"/>
+        <field name="domain_force">['|', ('recipe_id.create_uid', '=', user.id), ('recipe_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Recipes: Delete All -->
+    <record id="rule_recipe_delete_all" model="ir.rule">
+        <field name="name">Recipes: Delete All</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_line_via_recipe_delete_all" model="ir.rule">
+        <field name="name">Recipe Ingredients: Recipes: Delete All</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_recipe_step_via_recipe_delete_all" model="ir.rule">
+        <field name="name">Recipe Steps: Recipes: Delete All</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="groups" eval="[(4, ref('group_recipe_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Wine Batches: Create Only -->
+    <record id="rule_wine_batch_create_only" model="ir.rule">
+        <field name="name">Wine Batches: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_create_only" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_create_only" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_create_only" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Create Only</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_create_only'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wine Batches: Create and Edit Own -->
+    <record id="rule_wine_batch_edit_own" model="ir.rule">
+        <field name="name">Wine Batches: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_edit_own" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_edit_own" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_edit_own" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Create and Edit Own</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wine Batches: Create and Edit My Team -->
+    <record id="rule_wine_batch_edit_team" model="ir.rule">
+        <field name="name">Wine Batches: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_edit_team" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_edit_team" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_edit_team" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Create and Edit My Team</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_team'))]"/>
+        <field name="domain_force">['|', '|', '|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id), ('batch_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids), ('batch_id.responsible_person_id.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wine Batches: Create and Edit All -->
+    <record id="rule_wine_batch_edit_all" model="ir.rule">
+        <field name="name">Wine Batches: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_edit_all" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_edit_all" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_edit_all" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Create and Edit All</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wine Batches: View All -->
+    <record id="rule_wine_batch_view_all" model="ir.rule">
+        <field name="name">Wine Batches: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_view_all" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_view_all" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_view_all" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: View All</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Wine Batches: Delete Own -->
+    <record id="rule_wine_batch_delete_own" model="ir.rule">
+        <field name="name">Wine Batches: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_delete_own" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_delete_own" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_delete_own" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Delete Own</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_own'))]"/>
+        <field name="domain_force">['|', ('batch_id.create_uid', '=', user.id), ('batch_id.responsible_person_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <!-- Wine Batches: Delete All -->
+    <record id="rule_wine_batch_delete_all" model="ir.rule">
+        <field name="name">Wine Batches: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_via_wine_batch_delete_all" model="ir.rule">
+        <field name="name">Wine Batch Sources: Wine Batches: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_reading_via_wine_batch_delete_all" model="ir.rule">
+        <field name="name">Wine Readings: Wine Batches: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_vineyard_wine_movement_via_wine_batch_delete_all" model="ir.rule">
+        <field name="name">Wine Vessel Movements: Wine Batches: Delete All</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="groups" eval="[(4, ref('group_wine_batch_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <!-- Multi-company -->
+    <record id="rule_vineyard_wine_company" model="ir.rule">
+        <field name="name">Wines: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_company" model="ir.rule">
+        <field name="name">Recipes: multi-company</field>
+        <field name="model_id" ref="model_vineyard_recipe"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_batch_company" model="ir.rule">
+        <field name="name">Wine Batches: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_batch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_vessel_company" model="ir.rule">
+        <field name="name">Vessels: multi-company</field>
+        <field name="model_id" ref="model_vineyard_vessel"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_packaging_company" model="ir.rule">
+        <field name="name">Wine Packaging: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_packaging"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_allocation_company" model="ir.rule">
+        <field name="name">Wine Allocations: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_allocation"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_line_company" model="ir.rule">
+        <field name="name">Recipe Ingredients: multi-company</field>
+        <field name="model_id" ref="model_vineyard_recipe_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_recipe_step_company" model="ir.rule">
+        <field name="name">Recipe Steps: multi-company</field>
+        <field name="model_id" ref="model_vineyard_recipe_step"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_batch_source_company" model="ir.rule">
+        <field name="name">Wine Batch Sources: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_batch_source"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_reading_company" model="ir.rule">
+        <field name="name">Wine Readings: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_reading"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_vineyard_wine_movement_company" model="ir.rule">
+        <field name="name">Wine Vessel Movements: multi-company</field>
+        <field name="model_id" ref="model_vineyard_wine_movement"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

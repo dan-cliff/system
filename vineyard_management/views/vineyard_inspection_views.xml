@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vineyard_photo_view_kanban" model="ir.ui.view">
+        <field name="name">vineyard.photo.kanban</field>
+        <field name="model">vineyard.photo</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <field name="image_1920" widget="image" class="w-100"
+                               options="{'size': [false, 160], 'img_class': 'w-100 object-fit-cover', 'zoom': true, 'preview_image': 'image_512'}"/>
+                        <div class="p-2 d-flex align-items-center gap-1">
+                            <field name="name" class="text-truncate"/>
+                            <field name="date_taken" class="ms-auto small text-muted" options="{'numeric': True}"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="vineyard_photo_view_form" model="ir.ui.view">
+        <field name="name">vineyard.photo.form</field>
+        <field name="model">vineyard.photo</field>
+        <field name="arch" type="xml">
+            <form string="Photo">
+                <sheet>
+                    <field name="image_1920" widget="image" options="{'preview_image': 'image_1024', 'zoom': true}"/>
+                    <group>
+                        <field name="name" placeholder="e.g. Oil spots under the leaves"/>
+                        <field name="date_taken" options="{'numeric': True}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_inspection_finding_view_form" model="ir.ui.view">
+        <field name="name">vineyard.inspection.finding.form</field>
+        <field name="model">vineyard.inspection.finding</field>
+        <field name="arch" type="xml">
+            <form string="Finding">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="issue_id" options="{'no_create': True}"/>
+                            <field name="severity_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="affected"/>
+                            <field name="rows" placeholder="e.g. Rows 4 to 6, southern end"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="What you saw and what should be done"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_inspection_finding_view_list" model="ir.ui.view">
+        <field name="name">vineyard.inspection.finding.list</field>
+        <field name="model">vineyard.inspection.finding</field>
+        <field name="arch" type="xml">
+            <list string="Findings">
+                <field name="id" optional="show"/>
+                <field name="issue_id"/>
+                <field name="issue_type_id" optional="show"/>
+                <field name="severity_color" column_invisible="1"/>
+                <field name="severity_id" widget="badge" options="{'color_field': 'severity_color'}"/>
+                <field name="affected"/>
+                <field name="rows" optional="show"/>
+                <field name="notes" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_inspection_view_form" model="ir.ui.view">
+        <field name="name">vineyard.inspection.form</field>
+        <field name="model">vineyard.inspection</field>
+        <field name="arch" type="xml">
+            <form string="Inspection">
+                <header>
+                    <button name="action_done" type="object" string="Complete" class="btn-primary" invisible="state != 'planned'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'planned'"/>
+                    <button name="action_reset" type="object" string="Reopen" invisible="state == 'planned'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="inspection_main">
+                            <field name="block_id" options="{'no_create': True}" readonly="state != 'planned'"/>
+                            <field name="variety_id"/>
+                            <field name="date" options="{'numeric': True}" readonly="state != 'planned'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group name="inspection_vines" string="Vines">
+                            <field name="growth_stage_id" options="{'no_create': True}"/>
+                            <field name="condition_id" options="{'no_create': True}"/>
+                            <field name="rows" placeholder="e.g. 3, 9 and 14"/>
+                            <field name="estimated_yield"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Findings" name="findings">
+                            <field name="finding_ids" context="{'default_inspection_id': id}" readonly="state != 'planned'"/>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="photo_ids" mode="kanban" context="{'default_inspection_id': id}"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="vineyard_inspection_view_list" model="ir.ui.view">
+        <field name="name">vineyard.inspection.list</field>
+        <field name="model">vineyard.inspection</field>
+        <field name="arch" type="xml">
+            <list string="Inspections" decoration-muted="state == 'cancelled'">
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="date" options="{'numeric': True}"/>
+                <field name="block_id"/>
+                <field name="growth_stage_id" optional="show"/>
+                <field name="condition_id" optional="show"/>
+                <field name="finding_count" string="Findings" optional="show"/>
+                <field name="estimated_yield" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" optional="show" groups="base.group_multi_company"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state == 'in_progress'" decoration-success="state in ('done', 'planted', 'producing')"/>
+            </list>
+        </field>
+    </record>
+    <record id="vineyard_inspection_view_calendar" model="ir.ui.view">
+        <field name="name">vineyard.inspection.calendar</field>
+        <field name="model">vineyard.inspection</field>
+        <field name="arch" type="xml">
+            <calendar string="Inspections" date_start="date" color="user_id" mode="month">
+                <field name="block_id"/>
+                <field name="user_id"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="vineyard_inspection_view_search" model="ir.ui.view">
+        <field name="name">vineyard.inspection.search</field>
+        <field name="model">vineyard.inspection</field>
+        <field name="arch" type="xml">
+            <search string="Inspections">
+                <field name="name"/>
+                <field name="block_id"/>
+                <field name="vineyard_id"/>
+                <field name="user_id"/>
+                <field name="finding_ids" string="Issue" filter_domain="[('finding_ids.issue_id', 'ilike', self)]"/>
+                <filter name="mine" string="My Inspections" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="planned" string="Planned" domain="[('state', '=', 'planned')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="with_findings" string="With Findings" domain="[('finding_count', '>', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_vineyard" string="Vineyard" context="{'group_by': 'vineyard_id'}"/>
+                    <filter name="group_block" string="Block" context="{'group_by': 'block_id'}"/>
+                    <filter name="group_stage" string="Growth Stage" context="{'group_by': 'growth_stage_id'}"/>
+                    <filter name="group_user" string="Inspector" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_vineyard_inspection" model="ir.actions.act_window">
+        <field name="name">Inspections</field>
+        <field name="res_model">vineyard.inspection</field>
+        <field name="view_mode">list,calendar,form,pivot,activity</field>
+        <field name="search_view_id" ref="vineyard_inspection_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan your first inspection</p>
+            <p>Walk a block and record its growth stage, vine condition, and any pests, diseases or damage, with photos.</p>
+        </field>
+    </record>
+
+</odoo>
