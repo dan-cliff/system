@@ -32,7 +32,8 @@ class SocialEvent(models.Model):
             '|', ('date_end', '>=', today), '&', ('date_end', '=', False), ('date_start', '>=', today),
         ]
 
-    def _ai_summary(self):
+    def _ai_summary(self, channels):
+        """What the AI is told of the event when proposing posts for these Pages / Channels."""
         self.ensure_one()
         return {
             'id': self.id,
@@ -41,7 +42,7 @@ class SocialEvent(models.Model):
             'date': self.date_start.strftime('%d/%m/%Y'),
             'until': self.date_end.strftime('%d/%m/%Y') if self.date_end else '',
             'details': self.description or '',
-            'preferred_channel_ids': self.channel_ids.ids,
+            'preferred_channel_ids': (self.channel_ids & channels).ids,
             'existing_post_titles': self.post_ids.mapped('name'),
         }
 

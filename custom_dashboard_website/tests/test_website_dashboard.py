@@ -38,11 +38,11 @@ class TestWebsiteDashboard(HttpCase):
             'model_id': cls.env['ir.model']._get('ir.config_parameter').id,
         })
 
-    def _data(self):
+    def _data(self, **params):
         response = self.url_open(
             '/dashboards/data',
             data=json.dumps({'jsonrpc': '2.0', 'method': 'call', 'id': 1,
-                             'params': {'dashboard_id': self.dashboard.id}}),
+                             'params': {'dashboard_id': self.dashboard.id, **params}}),
             headers={'Content-Type': 'application/json'},
         )
         self.assertEqual(response.status_code, 200)
@@ -93,3 +93,20 @@ class TestWebsiteDashboard(HttpCase):
         viewer = new_test_user(self.env, login='cdw_viewer', groups='base.group_user,custom_dashboard.group_dashboard_user')
         self.dashboard.user_ids = [(4, viewer.id)]
         self.assertFalse(self.dashboard.with_user(viewer).can_publish)
+
+    def test_visitors_can_use_slicers(self):
+        slicer = self.env['custom.dashboard.widget'].create({
+            'dashboard_id': self.dashboard.id,
+            'type_id': self.env.ref('custom_dashboard.widget_type_slicer').id,
+            'name': 'Filters',
+            'slicer_field_ids': [(0, 0, {
+                'model_id': self.env['ir.model']._get('res.partner').id,
+                'field_id': self.env['ir.model.fields']._get('res.partner', 'name').id,
+            })],
+        })
+        self.dashboard.is_published = True
+        line = slicer.slicer_field_ids
+        result = self._data(slicers={str(line.id): {'values': ['CDW Beta']}})['result']
+        self.assertEqual(result['data'][str(self.kpi.id)]['value'], 6.0)
+        labels = [o['label'] for o in result['data'][str(slicer.id)]['fields'][str(line.id)]['options']]
+        self.assertIn('CDW Alpha', labels)

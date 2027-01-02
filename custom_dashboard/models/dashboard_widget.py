@@ -2,6 +2,7 @@ import datetime
 import logging
 
 from dateutil.relativedelta import relativedelta
+from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -84,6 +85,16 @@ USER_SCOPES = [
 USER_FILTER_MODELS = ('res.users', 'hr.employee')
 # Links a user filter can follow: single users and several (e.g. Assignees)
 USER_FILTER_FIELD_TYPES = ('many2one', 'many2many')
+# Technical: how a widget combines its own filter with the slicers.
+SLICER_MODES = [
+    ('follow', 'Add to the widget filter'),
+    ('override', 'Replace the widget filter'),
+    ('ignore', 'Ignore slicers'),
+]
+# Data modes that read no records of a model of their own.
+NO_MODEL_MODES = ('content', 'slicer')
+# Context key: leave out the widget's own Filter, as a slicer replaces it.
+SKIP_FILTER_KEY = 'custom_dashboard_skip_filter'
 
 
 class CustomDashboardWidget(models.Model):
@@ -134,6 +145,23 @@ class CustomDashboardWidget(models.Model):
              'It can be a field holding several users (e.g. Assignees): the record then counts '
              'when any of them is in the scope. Leave empty when the model is Users or Employees.',
     )
+    # Slicers
+    slicer_field_ids = fields.One2many(
+        'custom.dashboard.slicer.field', 'slicer_id', string='Slicer Fields', copy=True,
+    )
+    slicer_mode = fields.Selection(
+        SLICER_MODES, string='Slicers', default='follow', required=True,
+        help='What happens when someone picks a value in a slicer on this dashboard:\n'
+             '- Add to the widget filter: records must match both the slicer and this widget\'s filters\n'
+             '- Replace the widget filter: while a slicer that concerns this widget is set, its picks are '
+             'used instead of this widget\'s Filter and User Filter\n'
+             '- Ignore slicers: the widget never changes\n'
+             'A slicer field only concerns widgets of its own model, except for shared fields '
+             '(Company, Division, Business Unit, Location, Department and Responsible Person), which '
+             'concern every widget whose model has that field.',
+    )
+    dashboard_has_slicer = fields.Boolean(compute='_compute_slicer_info')
+    slicer_info = fields.Html(string='Slicer Fields Here', compute='_compute_slicer_info', sanitize=False)
     groupby_field_id = fields.Many2one(
         'ir.model.fields', string='Group By', ondelete='set null',
         domain="[('model_id', '=', model_id), ('store', '=', True), ('ttype', 'in', %s)]" % (list(GROUPABLE_TYPES),),
@@ -286,6 +314,30 @@ class CustomDashboardWidget(models.Model):
                 widget.map_address_path = False
                 widget.user_filter_path = False
 
+    @api.depends('dashboard_id.widget_ids.slicer_field_ids', 'dashboard_id.widget_ids.type_id', 'model_id')
+    def _compute_slicer_info(self):
+        """Which of the dashboard's slicer fields concern this widget."""
+        for widget in self:
+            lines = widget.dashboard_id._slicer_fields()
+            widget.dashboard_has_slicer = bool(lines)
+            Model = self.env[widget.model_name] if widget.model_name in self.env else None
+            if not lines or Model is None:
+                widget.slicer_info = False
+                continue
+            rows = []
+            for line in lines.filtered(lambda line: line._orm_field() is not None):
+                target = line._target_field(Model)
+                if not target:
+                    note = _('no effect, it filters %s', line.model_id.name)
+                elif line.model_name == widget.model_name:
+                    note = _('filters this widget')
+                else:
+                    note = _('filters this widget through the shared field "%s"',
+                             Model.fields_get([target], ['string']).get(target, {}).get('string', target))
+                rows.append(Markup('<li class="%s"><b>%s</b>: %s</li>') % (
+                    '' if target else 'text-muted', line._label(), note))
+            widget.slicer_info = Markup('<ul class="mb-0 ps-3">%s</ul>') % Markup('').join(rows)
+
     @api.constrains('model_id', 'groupby_field_id', 'series_field_id', 'measure_field_id', 'measure2_field_id',
                     'elapsed_field_id')
     def _check_fields_model(self):
@@ -316,6 +368,13 @@ class CustomDashboardWidget(models.Model):
             'subtitle': self.subtitle or '',
             'type': self.type_code,
             'data_mode': self.data_mode,
+            'slicer_mode': self.slicer_mode,
+            # The slicer fields that change this widget, so the browser only
+            # reloads the widgets concerned.
+            'slicer_field_ids': self._followed_slicer_fields().ids,
+            'slicer_fields': [
+                line._get_config() for line in self._own_slicer_fields()
+            ],
             'x': self.pos_x,
             'y': self.pos_y,
             'w': self.width,
@@ -358,18 +417,24 @@ class CustomDashboardWidget(models.Model):
     def get_config(self):
         return [widget._get_config() for widget in self]
 
-    def get_widget_data(self):
+    def get_widget_data(self, slicers=None):
         """Return ``{widget_id: data}`` for each widget, computed as the
-        current user so their access rights and record rules apply."""
-        return self._get_widget_data(self.env)
+        current user so their access rights and record rules apply.
 
-    def _get_widget_data(self, data_env):
+        ``slicers`` is what is picked in the dashboard's slicers, as
+        ``{slicer field id: selection}``; None uses the starting picks."""
+        return self._get_widget_data(self.env, slicers)
+
+    def _get_widget_data(self, data_env, slicers=None):
         """Return ``{widget_id: data}`` with the data read through
         ``data_env``, whose user's access rights and record rules apply."""
+        filters = {
+            dashboard: dashboard._slicer_filters(slicers, data_env) for dashboard in self.dashboard_id
+        }
         result = {}
         for widget in self:
             try:
-                result[widget.id] = widget._compute_data(data_env)
+                result[widget.id] = widget._compute_data(data_env, filters[widget.dashboard_id])
             except (AccessError, UserError, ValidationError) as error:
                 result[widget.id] = {'error': str(error.args[0] if error.args else error)}
             except Exception:
@@ -398,17 +463,35 @@ class CustomDashboardWidget(models.Model):
         agg = dict(self._fields['aggregate']._description_selection(self.env)).get(aggregate, '')
         return '%s (%s)' % (field.field_description, agg) if agg else field.field_description
 
-    def _compute_data(self, data_env=None):
+    def _compute_data(self, data_env=None, slicer_filters=()):
+        """The widget's data. ``slicer_filters`` are the active picks of the
+        dashboard's slicers (``custom.dashboard._slicer_filters``)."""
         self.ensure_one()
         data_env = data_env if data_env is not None else self.env
         if self.data_mode == 'content':
             return {}
+        if self.data_mode == 'slicer':
+            return self._compute_slicer(data_env, slicer_filters)
         if not self.model_id:
             return {'error': _('Choose a model for this widget.')}
         if self.model_name not in data_env:
             return {'error': _('Model "%s" is not available.', self.model_name)}
         Model = data_env[self.model_name]
-        domain = self._get_domain(data_env) + self._user_filter_domain(Model)
+        applied = self._applied_slicers(Model, slicer_filters)
+        if applied and self.slicer_mode == 'override':
+            # Through _get_domain all the same: other modules add conditions
+            # there that are not the widget's own filter.
+            domain = self.with_context(**{SKIP_FILTER_KEY: True})._get_domain(data_env)
+        else:
+            domain = self._get_domain(data_env) + self._user_filter_domain(Model)
+        for line, fname, selection in applied:
+            domain = domain + line._selection_domain(data_env, fname, selection)
+        data = self._compute_mode(Model, domain)
+        if applied and not data.get('error'):
+            data['filtered_by'] = [line._label(data_env) for line, _fname, _selection in applied]
+        return data
+
+    def _compute_mode(self, Model, domain):
         if self.data_mode == 'single':
             return self._compute_single(Model, domain)
         if self.data_mode == 'map':
@@ -417,8 +500,48 @@ class CustomDashboardWidget(models.Model):
             return self._compute_points(Model, domain)
         return self._compute_grouped(Model, domain)
 
+    # ------------------------------------------------------------------
+    # Slicers
+    # ------------------------------------------------------------------
+    def _own_slicer_fields(self):
+        """The fields a slicer widget offers; none for other widgets."""
+        self.ensure_one()
+        if self.data_mode != 'slicer':
+            return self.env['custom.dashboard.slicer.field']
+        return self.slicer_field_ids.filtered(lambda line: line._orm_field() is not None)
+
+    def _followed_slicer_fields(self):
+        """The dashboard's slicer fields that filter this widget."""
+        self.ensure_one()
+        lines = self.env['custom.dashboard.slicer.field']
+        if self.data_mode in NO_MODEL_MODES or self.slicer_mode == 'ignore' or self.model_name not in self.env:
+            return lines
+        Model = self.env[self.model_name]
+        return self.dashboard_id._slicer_fields().filtered(lambda line: line._target_field(Model))
+
+    def _applied_slicers(self, Model, slicer_filters):
+        """``[(slicer field, field of Model, selection)]`` that filter this widget."""
+        if self.slicer_mode == 'ignore':
+            return []
+        targets = [(line, line._target_field(Model), selection) for line, selection in slicer_filters]
+        return [item for item in targets if item[1]]
+
+    def _compute_slicer(self, data_env, slicer_filters):
+        lines = self._own_slicer_fields()
+        if not lines:
+            return {'error': _('Choose the fields to filter on.')}
+        result = {}
+        for line in lines:
+            if not line._readable(data_env):
+                result[line.id] = {'hidden': True}
+            elif line._kind() == 'values':
+                result[line.id] = line._get_options(data_env, slicer_filters)
+            else:
+                result[line.id] = {}
+        return {'fields': result}
+
     def _get_domain(self, data_env=None):
-        if not self.domain:
+        if not self.domain or self.env.context.get(SKIP_FILTER_KEY):
             return []
         data_env = data_env if data_env is not None else self.env
         today = fields.Date.context_today(self.with_env(data_env))

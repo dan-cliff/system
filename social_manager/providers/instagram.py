@@ -1,8 +1,16 @@
+import json
+import logging
 import time
 
 from odoo.exceptions import UserError
 
 from .facebook import FacebookProvider
+
+_logger = logging.getLogger(__name__)
+
+# Instagram's limits on product tags, per image / video and per post.
+MAX_TAGS_PER_MEDIA = 5
+MAX_TAGS_PER_POST = 20
 
 
 class InstagramProvider(FacebookProvider):
@@ -20,6 +28,18 @@ class InstagramProvider(FacebookProvider):
         'this database\'s public URL, so it must be reachable from the internet.'
     )
     supports_delete = False
+    supports_product_tags = True
+    product_tag_scopes = ('catalog_management', 'instagram_shopping_tag_products')
+
+    def _scopes(self):
+        # Only asked for when product tags are on: Meta refuses the whole sign-in when the app
+        # doesn't have one of the permissions it asks for.
+        scopes = super()._scopes()
+        if self.platform.tag_products:
+            current = scopes.split(self.scope_separator)
+            scopes = self.scope_separator.join(
+                current + [scope for scope in self.product_tag_scopes if scope not in current])
+        return scopes
 
     def discover_channels(self):
         channels = []
@@ -47,18 +67,86 @@ class InstagramProvider(FacebookProvider):
     def publish(self, post, channel):
         token = channel._get_access_token()
         ig_id = channel.external_id
-        caption = self._post_text(post)
         media = post.attachment_ids.filtered(
             lambda a: (a.mimetype or '').startswith(('image/', 'video/')))[:10]
         if not media:
             raise UserError('Instagram posts need an image or a video.')
 
-        def container(attachment, carousel=False):
+        product_tags = self._find_product_tags(post, channel, min(MAX_TAGS_PER_MEDIA * len(media), MAX_TAGS_PER_POST))
+        try:
+            creation_id = self._create_media(post, channel, media, product_tags)
+        except UserError as exc:
+            if not product_tags:
+                raise
+            # Nothing is published yet: go without the tags rather than not at all.
+            _logger.warning('Instagram refused the product tags of post %s, listing the products in the '
+                            'caption instead: %s', post.id, exc)
+            creation_id = self._create_media(post, channel, media, {})
+        media_id = self._request('POST', '%s/media_publish' % ig_id, token=token,
+                                 data={'creation_id': creation_id})['id']
+        permalink = self._request('GET', media_id, token=token, params={'fields': 'permalink'}).get('permalink')
+        return {'external_id': media_id, 'url': permalink}
+
+    def _find_product_tags(self, post, channel, limit):
+        """{product: catalog product ID} for the Featured Products that are approved in the account's
+        Instagram Shop, matched by Internal Reference or Barcode (the catalog's Content ID) or else
+        by name. Empty when tagging is off or not possible; those products go in the caption."""
+        products = post._all_linked('product_ids')
+        found = {}
+        if not (products and self.platform.tag_products and channel.account_id):
+            return found
+        ig_id = channel.external_id
+        try:
+            # The catalog needs the user's token, not the Page's.
+            token = channel.account_id._get_access_token()
+            account = self._request('GET', ig_id, token=token, params={'fields': 'shopping_product_tag_eligibility'})
+            if not account.get('shopping_product_tag_eligibility'):
+                return found
+            catalogs = self._request('GET', '%s/available_catalogs' % ig_id, token=token).get('data', [])
+            for product in products:
+                if len(found) >= limit:
+                    break
+                tag = self._find_catalog_product(product, ig_id, catalogs, token)
+                if tag and tag not in found.values():
+                    found[product] = tag
+        except UserError as exc:
+            _logger.warning('Could not look up the featured products of post %s on Instagram: %s', post.id, exc)
+        return found
+
+    def _find_catalog_product(self, product, ig_id, catalogs, token):
+        variants = product.product_variant_ids
+        references = [ref for ref in variants.mapped('default_code') + variants.mapped('barcode') if ref]
+        for term in references[:10] + [product.name]:
+            for catalog in catalogs:
+                items = self._request('GET', '%s/catalog_product_search' % ig_id, token=token, params={
+                    'catalog_id': catalog['catalog_id'], 'q': term}).get('data', [])
+                for item in items:
+                    # A tag for a product that isn't approved would not show on the post.
+                    if item.get('review_status') == 'approved' and (
+                            item.get('retailer_id') in references
+                            or (item.get('product_name') or '').strip().lower() == product.name.strip().lower()):
+                        return str(item['product_id'])
+        return None
+
+    def _create_media(self, post, channel, media, product_tags):
+        """Upload the media, ready to publish, and return its container's ID."""
+        token = channel._get_access_token()
+        ig_id = channel.external_id
+        caption = self._post_text(post, channel, tagged=post.env['product.template'].union(*product_tags))
+        tag_ids = list(product_tags.values())
+
+        def container(index, attachment, carousel=False):
             data = {}
+            tags = [{'product_id': tag} for tag in tag_ids[index::len(media)]]
             if (attachment.mimetype or '').startswith('video/'):
                 data.update({'media_type': 'REELS', 'video_url': self._public_url(attachment)})
             else:
                 data['image_url'] = self._public_url(attachment)
+                # Images need a position for each tag: spread them over the lower part.
+                for position, tag in enumerate(tags, 1):
+                    tag.update({'x': round(position / (len(tags) + 1), 2), 'y': 0.75})
+            if tags:
+                data['product_tags'] = json.dumps(tags)
             if carousel:
                 data['is_carousel_item'] = 'true'
             else:
@@ -66,18 +154,15 @@ class InstagramProvider(FacebookProvider):
             return self._request('POST', '%s/media' % ig_id, token=token, data=data)['id']
 
         if len(media) == 1:
-            creation_id = container(media)
+            creation_id = container(0, media)
         else:
-            children = [container(item, carousel=True) for item in media]
+            children = [container(index, item, carousel=True) for index, item in enumerate(media)]
             for child in children:
                 self._wait_ready(child, token)
             creation_id = self._request('POST', '%s/media' % ig_id, token=token, data={
                 'media_type': 'CAROUSEL', 'children': ','.join(children), 'caption': caption})['id']
         self._wait_ready(creation_id, token)
-        media_id = self._request('POST', '%s/media_publish' % ig_id, token=token,
-                                 data={'creation_id': creation_id})['id']
-        permalink = self._request('GET', media_id, token=token, params={'fields': 'permalink'}).get('permalink')
-        return {'external_id': media_id, 'url': permalink}
+        return creation_id
 
     def _wait_ready(self, container_id, token, attempts=30):
         """Videos are processed asynchronously; wait until the container can be published."""

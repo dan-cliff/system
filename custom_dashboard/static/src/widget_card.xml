@@ -8,6 +8,8 @@
                     <div class="o_cd_card_title text-truncate" t-esc="props.widget.name"/>
                     <div t-if="props.widget.subtitle" class="o_cd_card_subtitle text-muted text-truncate" t-esc="props.widget.subtitle"/>
                 </div>
+                <i t-if="filteredBy" class="fa fa-filter text-muted small mt-1 o_cd_filtered" role="img"
+                   t-att-title="filteredBy" t-att-aria-label="filteredBy"/>
                 <div t-if="props.editing" class="o_cd_card_tools d-flex gap-1">
                     <button class="btn btn-sm btn-link p-1" title="Configure" t-on-click="() => props.onEdit(props.widget)">
                         <i class="fa fa-cog"/>
@@ -143,6 +145,10 @@
                             </tfoot>
                         </table>
                     </div>
+                </t>
+                <t t-elif="props.widget.data_mode === 'slicer'">
+                    <SlicerPane fields="props.widget.slicer_fields" data="props.data"
+                                slicers="props.slicers" onChange="props.onSlicerChange"/>
                 </t>
                 <t t-elif="props.widget.type === 'text'">
                     <div class="o_cd_text" t-out="textContent"/>

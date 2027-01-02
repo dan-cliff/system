@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_event_view_form" model="ir.ui.view">
+        <field name="name">em.event.form.timesheet</field>
+        <field name="model">em.event</field>
+        <field name="inherit_id" ref="event_management.em_event_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_em_timesheet_lines" type="object" class="oe_stat_button" icon="fa-clock-o"
+                        invisible="not work_type_ids">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="em_hours_worked" widget="float_time"/></span>
+                        <span class="o_stat_text">Hours Worked</span>
+                    </div>
+                </button>
+            </div>
+            <xpath expr="//notebook/page[@name='website']" position="before">
+                <page string="Timesheets" name="timesheets">
+                    <p class="text-muted">People pick one of these Work Types in their timesheet to book time on this event.</p>
+                    <group>
+                        <label for="work_type_ids"/>
+                        <div class="d-flex gap-2">
+                            <field name="work_type_ids" widget="many2many_tags" class="flex-grow-1" options="{'no_create': True}"/>
+                            <button name="action_em_create_work_type" type="object" string="Create Work Type"
+                                    class="btn-secondary btn-sm" invisible="not id"/>
+                        </div>
+                        <field name="em_hours_worked" widget="float_time"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

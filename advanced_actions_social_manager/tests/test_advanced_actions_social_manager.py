@@ -28,6 +28,22 @@ class TestAdvancedActionsSocialManager(TransactionCase):
             follow_up.with_user(self.other).read(['name'])
         follow_up.with_user(self.editor).write({'name': 'Take more photos'})
 
+    def test_merging_proposals_moves_their_actions(self):
+        keep, other = self.env['social.post'].create([
+            {'name': 'Keep', 'state': 'proposed'}, {'name': 'Other', 'state': 'proposed'}])
+        action = self.env['advanced.action'].create({'name': 'Take photos', 'social_post_id': other.id})
+        keep._merge_proposals(other)
+        self.assertFalse(other.exists())
+        self.assertEqual(action.social_post_id, keep)
+
+    def test_action_company_of_a_multi_company_post(self):
+        second = self.env['res.company'].create({'name': 'Second'})
+        post = self.env['social.post'].create({
+            'name': 'Shared', 'company_ids': [(6, 0, (self.env.company | second).ids)]})
+        action = self.env['advanced.action'].with_company(second).create(
+            {'name': 'Take photos', 'social_post_id': post.id})
+        self.assertEqual(action.company_id, second)
+
     def test_progressing_a_proposal_creates_its_actions_once(self):
         post = self.env['social.post'].sudo().create({
             'name': 'Easter', 'state': 'proposed', 'is_ai_proposal': True, 'ai_suggested_date': '2027-03-20',

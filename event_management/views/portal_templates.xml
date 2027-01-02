@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_my_home" name="Portal: Event Registrations" inherit_id="portal.portal_my_home" customize_show="True" priority="45">
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/event_management/static/description/icon.png'"/>
+                <t t-set="title">Your Event Registrations</t>
+                <t t-set="text">See your tickets, stalls and accommodation</t>
+                <t t-set="url" t-value="'/my/registrations'"/>
+                <t t-set="placeholder_count" t-value="'em_registration_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_breadcrumbs" name="Portal: Event breadcrumbs" inherit_id="portal.portal_breadcrumbs">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'em_registration'" t-attf-class="breadcrumb-item #{'active' if not registration else ''}">
+                <a t-if="registration" href="/my/registrations">Event Registrations</a>
+                <t t-else="">Event Registrations</t>
+            </li>
+            <li t-if="page_name == 'em_registration' and registration" class="breadcrumb-item active" t-out="registration.name"/>
+        </xpath>
+    </template>
+
+    <template id="registration_state_badge" name="Registration status">
+        <span t-if="registration.state == 'confirmed'" class="badge text-bg-success">Confirmed</span>
+        <span t-elif="registration.state == 'pending'" class="badge text-bg-warning">Awaiting payment</span>
+        <span t-elif="registration.state == 'submitted'" class="badge text-bg-info">Awaiting confirmation</span>
+        <span t-elif="registration.state == 'declined'" class="badge text-bg-danger">Declined</span>
+        <span t-elif="registration.state == 'cancelled'" class="badge text-bg-secondary">Cancelled</span>
+        <span t-else="" class="badge text-bg-secondary">New</span>
+    </template>
+
+    <template id="portal_my_registrations" name="My Event Registrations">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <p t-if="not registrations" class="text-muted">You have no event registrations. <a href="/events">See our events</a>.</p>
+            <t t-if="registrations" t-call="portal.portal_table">
+                <thead><tr><th>Registration</th><th>Event</th><th>When</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="registrations" t-as="registration">
+                        <td><a t-attf-href="/my/registrations/{{ registration.id }}" t-out="registration.name"/></td>
+                        <td t-out="registration.event_id.name"/>
+                        <td t-out="registration.event_id._em_dates_label()"/>
+                        <td><t t-call="event_management.registration_state_badge"/></td>
+                        <td class="text-end" t-out="registration.amount_total" t-options="{'widget': 'monetary', 'display_currency': registration.currency_id}"/>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_my_registration" name="My Event Registration">
+        <t t-call="portal.portal_layout">
+            <div class="container pb-5" style="max-width: 860px;">
+                <div t-if="registered and registration.state == 'confirmed'" class="alert alert-success" role="status">
+                    You are registered. We have emailed your tickets to <t t-out="registration.email"/>.
+                </div>
+                <div t-if="registered and registration.state == 'submitted'" class="alert alert-info" role="status">
+                    Thank you, we have your request. We will email <t t-out="registration.email"/> when your stall is confirmed.
+                </div>
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <h1 class="h3 mb-1" t-out="event.name"/>
+                    <div><t t-call="event_management.registration_state_badge"/></div>
+                </div>
+                <p class="text-muted">
+                    <t t-out="registration.name"/><t t-if="registration.business_name"> · <t t-out="registration.business_name"/></t>
+                    <t t-if="registration.contact_name"> · <t t-out="registration.contact_name"/></t>
+                </p>
+                <div class="mb-3">
+                    <t t-call="event_management.event_when_where"/>
+                    <div t-if="event.venue_id" class="text-muted small ms-4" t-out="event.venue_id._em_address()"/>
+                    <div t-if="registration.stall_location" class="mt-1"><strong>Stall position:</strong> <t t-out="registration.stall_location"/></div>
+                </div>
+                <table class="table">
+                    <tr t-foreach="registration.line_ids" t-as="line">
+                        <td>
+                            <t t-out="line.quantity"/> × <t t-out="line.name"/>
+                            <div t-if="line.accommodation_id.date_from" class="text-muted small">
+                                <t t-out="line.accommodation_id.date_from.strftime('%d/%m/%Y')"/><t t-if="line.accommodation_id.date_to"> – <t t-out="line.accommodation_id.date_to.strftime('%d/%m/%Y')"/></t>
+                            </div>
+                        </td>
+                        <td class="text-end" t-out="line.price_total" t-options="{'widget': 'monetary', 'display_currency': registration.currency_id}"/>
+                    </tr>
+                    <tr t-if="registration.amount_total"><th>Total</th><th class="text-end" t-out="registration.amount_total" t-options="{'widget': 'monetary', 'display_currency': registration.currency_id}"/></tr>
+                </table>
+                <t t-if="registration.state == 'confirmed' and registration.attendee_ids">
+                    <h2 class="h4 mt-4">Your tickets</h2>
+                    <p class="text-muted">Show these codes when you arrive, on your phone or printed.</p>
+                    <div class="row g-3">
+                        <div t-foreach="registration.attendee_ids" t-as="attendee" class="col-sm-6">
+                            <div class="card text-center h-100">
+                                <div class="card-body">
+                                    <strong t-out="attendee.name"/>
+                                    <div class="text-muted" t-out="attendee.ticket_name"/>
+                                    <img t-attf-src="/report/barcode/?barcode_type=QR&amp;value={{ attendee.barcode }}&amp;width=200&amp;height=200" t-att-alt="attendee.barcode" width="200" height="200"/>
+                                    <div class="small"><code t-out="attendee.barcode"/></div>
+                                    <div t-if="attendee.checked_in_date" class="badge text-bg-success">Checked in</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+                <div class="mt-4"><t t-call="event_management.event_help"/></div>
+            </div>
+        </t>
+    </template>
+</odoo>

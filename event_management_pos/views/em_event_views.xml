@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_event_view_form" model="ir.ui.view">
+        <field name="name">em.event.form.pos</field>
+        <field name="model">em.event</field>
+        <field name="inherit_id" ref="event_management.em_event_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_em_pos_sessions" type="object" class="oe_stat_button" icon="fa-shopping-bag" groups="point_of_sale.group_pos_user">
+                    <field name="em_pos_session_count" widget="statinfo" string="POS Sessions"/>
+                </button>
+            </div>
+            <xpath expr="//notebook/page[@name='website']" position="before">
+                <page string="Point of Sale" name="pos" groups="point_of_sale.group_pos_user" invisible="not em_pos_session_count">
+                    <field name="em_pos_session_ids" readonly="1">
+                        <list string="Sessions">
+                            <field name="id" optional="show"/>
+                            <field name="name"/>
+                            <field name="config_id"/>
+                            <field name="user_id"/>
+                            <field name="start_at" options="{'numeric': True}"/>
+                            <field name="stop_at" options="{'numeric': True}"/>
+                            <field name="order_count"/>
+                            <field name="total_payments_amount"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                    <group class="oe_subtotal_footer">
+                        <field name="em_pos_total"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

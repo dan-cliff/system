@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="em_event_type_view_list" model="ir.ui.view">
+        <field name="name">em.event.type.list</field>
+        <field name="model">em.event.type</field>
+        <field name="arch" type="xml">
+            <list string="Event Types">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="show_attendees"/>
+                <field name="show_vendors"/>
+                <field name="show_accommodation"/>
+                <field name="vendor_online_purchase" optional="show"/>
+                <field name="color" widget="color_picker" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="em_event_type_view_form" model="ir.ui.view">
+        <field name="name">em.event.type.form</field>
+        <field name="model">em.event.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Sections">
+                            <field name="show_attendees"/>
+                            <field name="show_vendors"/>
+                            <field name="vendor_online_purchase" invisible="not show_vendors"/>
+                            <field name="show_accommodation"/>
+                        </group>
+                        <group string="Appearance">
+                            <field name="color" widget="color_picker"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">Events of this type only show the sections ticked here, on their form and on the website.</p>
+                    <field name="description" placeholder="Description..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="em_event_type_view_search" model="ir.ui.view">
+        <field name="name">em.event.type.search</field>
+        <field name="model">em.event.type</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_em_event_type" model="ir.actions.act_window">
+        <field name="name">Event Types</field>
+        <field name="res_model">em.event.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="em_venue_view_list" model="ir.ui.view">
+        <field name="name">em.venue.list</field>
+        <field name="model">em.venue</field>
+        <field name="arch" type="xml">
+            <list string="Venues">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="street"/>
+                <field name="city"/>
+                <field name="state_id" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="em_venue_view_form" model="ir.ui.view">
+        <field name="name">em.venue.form</field>
+        <field name="model">em.venue</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <label for="street" string="Address"/>
+                            <div class="o_address_format">
+                                <field name="street" placeholder="Street..." class="o_address_street"/>
+                                <field name="street2" placeholder="Street 2..." class="o_address_street"/>
+                                <field name="city" placeholder="City" class="o_address_city"/>
+                                <field name="state_id" class="o_address_state" placeholder="State" options="{'no_create': True}"/>
+                                <field name="zip" placeholder="Postcode" class="o_address_zip"/>
+                                <field name="country_id" placeholder="Country" class="o_address_country" options="{'no_create': True}"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="map_url" widget="url"/>
+                        </group>
+                    </group>
+                    <separator string="Access and Parking"/>
+                    <field name="note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="em_venue_view_search" model="ir.ui.view">
+        <field name="name">em.venue.search</field>
+        <field name="model">em.venue</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_em_venue" model="ir.actions.act_window">
+        <field name="name">Venues</field>
+        <field name="res_model">em.venue</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="em_vendor_category_view_list" model="ir.ui.view">
+        <field name="name">em.vendor.category.list</field>
+        <field name="model">em.vendor.category</field>
+        <field name="arch" type="xml">
+            <list string="Vendor Categories">
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="em_vendor_category_view_form" model="ir.ui.view">
+        <field name="name">em.vendor.category.form</field>
+        <field name="model">em.vendor.category</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="em_vendor_category_view_search" model="ir.ui.view">
+        <field name="name">em.vendor.category.search</field>
+        <field name="model">em.vendor.category</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_em_vendor_category" model="ir.actions.act_window">
+        <field name="name">Vendor Categories</field>
+        <field name="res_model">em.vendor.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

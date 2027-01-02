@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="custom_dashboard.SlicerPane">
+        <div class="o_cd_slicer">
+            <div t-foreach="visibleFields" t-as="field" t-key="field.id" class="o_cd_slicer_field"
+                 t-att-data-slicer-field-id="field.id">
+                <div class="o_cd_slicer_label d-flex align-items-center">
+                    <span class="text-truncate" t-att-title="field.label" t-esc="field.label"/>
+                    <button t-if="selection(field)" type="button" class="btn btn-link btn-sm p-0 ms-auto o_cd_slicer_clear"
+                            t-attf-aria-label="Clear {{field.label}}" title="Clear" t-on-click="() => this.clear(field)">
+                        <i class="fa fa-times"/>
+                    </button>
+                </div>
+
+                <t t-if="field.kind === 'values'">
+                    <Dropdown t-if="field.control === 'dropdown'" menuClass="'o_cd_slicer_menu'"
+                              onStateChanged="(isOpen) => this.onDropdownToggled(field, isOpen)">
+                        <button type="button" class="form-select form-select-sm text-start text-truncate o_cd_slicer_toggle"
+                                t-esc="summary(field)"/>
+                        <!-- "this." throughout: an open menu otherwise keeps the props it was opened with. -->
+                        <t t-set-slot="content">
+                            <t t-call="custom_dashboard.SlicerSearch"/>
+                            <DropdownItem t-foreach="this.options(field)" t-as="option" t-key="option.value"
+                                          attrs="{ 'aria-checked': this.isPicked(field, option) ? 'true' : 'false' }"
+                                          closingMode="field.single ? 'all' : 'none'"
+                                          onSelected="() => this.toggle(field, option)">
+                                <i t-attf-class="fa fa-fw me-1 {{this.isPicked(field, option) ? 'fa-check-square text-primary' : 'fa-square-o text-muted'}}"/>
+                                <t t-esc="option.label"/>
+                            </DropdownItem>
+                            <t t-call="custom_dashboard.SlicerNotes"/>
+                        </t>
+                    </Dropdown>
+                    <t t-elif="field.control === 'list'">
+                        <t t-call="custom_dashboard.SlicerSearch"/>
+                        <div class="o_cd_slicer_list">
+                            <label t-foreach="this.options(field)" t-as="option" t-key="option.value"
+                                   class="d-flex align-items-center gap-2">
+                                <input type="checkbox" class="form-check-input mt-0 flex-shrink-0"
+                                       t-att-checked="this.isPicked(field, option)" t-on-change="() => this.toggle(field, option)"/>
+                                <span class="text-truncate" t-esc="option.label"/>
+                            </label>
+                            <t t-call="custom_dashboard.SlicerNotes"/>
+                        </div>
+                    </t>
+                    <div t-else="" class="d-flex flex-wrap gap-1">
+                        <button t-foreach="this.options(field)" t-as="option" t-key="option.value" type="button"
+                                class="btn btn-sm o_cd_slicer_button"
+                                t-att-class="this.isPicked(field, option) ? 'btn-primary' : 'btn-secondary'"
+                                t-att-aria-pressed="this.isPicked(field, option) ? 'true' : 'false'"
+                                t-on-click="() => this.toggle(field, option)" t-esc="option.label"/>
+                        <t t-call="custom_dashboard.SlicerNotes"/>
+                    </div>
+                </t>
+
+                <t t-elif="field.kind === 'date'">
+                    <div class="o_cd_slicer_range">
+                        <select class="form-select form-select-sm o_cd_slicer_period" t-attf-aria-label="{{field.label}}: period"
+                                t-on-change="(ev) => this.onPeriodChange(field, ev)">
+                            <option value="" t-att-selected="periodValue(field) === ''">All dates</option>
+                            <option t-if="periodValue(field) === 'custom'" value="custom" selected="selected">Custom dates</option>
+                            <option t-foreach="field.periods" t-as="period" t-key="period.code" t-att-value="period.code"
+                                    t-att-selected="periodValue(field) === period.code" t-esc="period.label"/>
+                        </select>
+                        <DateTimeInput type="'date'" value="dateValue(field, 'from')" placeholder.translate="From"
+                                       class="'form-control form-control-sm'"
+                                       onApply="(date) => this.onDateChange(field, 'from', date)"/>
+                        <DateTimeInput type="'date'" value="dateValue(field, 'to')" placeholder.translate="To"
+                                       class="'form-control form-control-sm'"
+                                       onApply="(date) => this.onDateChange(field, 'to', date)"/>
+                    </div>
+                </t>
+
+                <div t-else="" class="o_cd_slicer_range">
+                    <input type="number" class="form-control form-control-sm" placeholder="From"
+                           t-att-step="field.integer ? 1 : 'any'" t-att-value="numberValue(field, 'from')"
+                           t-on-input="(ev) => this.onNumberInput(field, 'from', ev)"
+                           t-on-change="(ev) => this.onNumberChange(field, 'from', ev)"/>
+                    <input type="number" class="form-control form-control-sm" placeholder="To"
+                           t-att-step="field.integer ? 1 : 'any'" t-att-value="numberValue(field, 'to')"
+                           t-on-input="(ev) => this.onNumberInput(field, 'to', ev)"
+                           t-on-change="(ev) => this.onNumberChange(field, 'to', ev)"/>
+                </div>
+            </div>
+            <div t-if="!visibleFields.length" class="o_cd_center text-muted small">You cannot filter on these fields.</div>
+        </div>
+    </t>
+
+    <t t-name="custom_dashboard.SlicerSearch">
+        <input t-if="this.hasSearch(field)" type="search" class="form-control form-control-sm o_cd_slicer_search"
+               placeholder="Search..." t-model="state.search[field.id]"/>
+    </t>
+
+    <t t-name="custom_dashboard.SlicerNotes">
+        <div t-if="!this.options(field).length" class="text-muted small px-1">No values</div>
+        <div t-if="this.fieldData(field).truncated" class="text-muted small px-1">There are more values than can be listed.</div>
+    </t>
+</templates>

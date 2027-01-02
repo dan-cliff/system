@@ -13,10 +13,26 @@ _logger = logging.getLogger(__name__)
 
 TWILIO_EMAIL_SEND_URL = 'https://comms.twilio.com/v1/Emails'
 TWILIO_REQUEST_TIMEOUT = 15
+# Passed on so mail programs show their own Unsubscribe button. Twilio has no
+# reply-to setting and refuses a Reply-To header: replies go to the From Email.
+TWILIO_PASS_HEADERS = ('List-Unsubscribe', 'List-Unsubscribe-Post')
 
 
 class IrMailServer(models.Model):
     _inherit = 'ir.mail_server'
+
+    def _connect__(self, *args, **kwargs):  # noqa: PLW3201
+        # Mail is sent over HTTPS, so there is no SMTP session to open: queued
+        # emails (mail.mail) must go out without an SMTP server too. The "Test
+        # Connection" button on an SMTP server still really connects.
+        if (self.env['ir.config_parameter'].sudo().get_param('twilio_notifications.enabled')
+                and not self.env.context.get('twilio_allow_smtp')):
+            return None
+        return super()._connect__(*args, **kwargs)
+
+    def test_smtp_connection(self, autodetect_max_email_size=False):
+        return super(IrMailServer, self.with_context(twilio_allow_smtp=True)).test_smtp_connection(
+            autodetect_max_email_size=autodetect_max_email_size)
 
     def send_email(self, message, mail_server_id=None, smtp_server=None, smtp_port=None,
                     smtp_user=None, smtp_password=None, smtp_encryption=None,
@@ -89,6 +105,10 @@ class IrMailServer(models.Model):
             payload['content']['text'] = text_body
         if attachments:
             payload['content']['attachments'] = attachments
+        headers = {name: self._twilio_decode_header(message[name])
+                   for name in TWILIO_PASS_HEADERS if message[name]}
+        if headers:
+            payload['content']['headers'] = headers
 
         try:
             response = requests.post(

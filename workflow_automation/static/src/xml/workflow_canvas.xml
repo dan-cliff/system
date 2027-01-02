@@ -43,7 +43,7 @@
 
       <!-- Canvas area -->
       <div class="wf-canvas-outer"
-           ref="canvasOuter"
+           t-ref="canvasOuter"
            t-on-wheel.prevent="onWheel"
            t-on-mousedown="onCanvasMousedown">
 
@@ -79,14 +79,14 @@
                   <path t-att-d="cp.d"
                         class="wf-edge"
                         t-att-class="{'wf-edge-selected':     state.selectedConnectionId === conn.id,
-                                      'wf-edge-conditional':  conn.condition_type !== 'none'}"
+                                      'wf-edge-conditional':  isConditional(conn)}"
                         t-att-marker-end="state.selectedConnectionId === conn.id ? 'url(#wf-arrow-sel)' : 'url(#wf-arrow)'"
                         t-on-click="() => this.selectConnection(conn.id)"/>
                   <!-- Optional label -->
-                  <text t-if="conn.label or conn.condition_type !== 'none'"
+                  <text t-if="connectionLabel(conn)"
                         t-att-x="cp.labelX" t-att-y="cp.labelY"
                         class="wf-edge-label">
-                    <t t-esc="conn.label || (conn.condition_type !== 'none' ? '\u25C6 condition' : '')"/>
+                    <t t-esc="connectionLabel(conn)"/>
                   </text>
                 </t>
               </t>
@@ -129,7 +129,7 @@
                 <!-- Body -->
                 <div class="wf-node-body">
                   <span class="wf-node-type" t-esc="getStepConfig(step.step_type).label"/>
-                  <span t-if="step.condition_type !== 'none'" class="wf-node-badge" title="Has condition">
+                  <span t-if="stepHasCondition(step)" class="wf-node-badge" title="Has condition">
                     <i class="fa fa-filter"/>
                   </span>
                   <span t-if="!step.active" class="wf-node-badge wf-badge-inactive" title="Disabled">

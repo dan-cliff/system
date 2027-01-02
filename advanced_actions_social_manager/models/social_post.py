@@ -36,6 +36,10 @@ class SocialPost(models.Model):
         proposals._create_actions_from_items()
         return result
 
+    def _merge_move_related(self, target):
+        super()._merge_move_related(target)
+        self.with_context(active_test=False).action_ids.write({'social_post_id': target.id})
+
     def _create_actions_from_items(self):
         """An Action for each line of the AI's action items, once per post."""
         Action = self.env['advanced.action'].sudo()

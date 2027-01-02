@@ -73,13 +73,13 @@ class TikTokProvider(SocialProvider):
         videos = self._videos(post)
         if videos:
             data = self._request('POST', 'post/publish/video/init/', token=token, json={
-                'post_info': {'title': self._post_text(post)[:2200], 'privacy_level': privacy},
+                'post_info': {'title': self._post_text(post, channel, limit=2200), 'privacy_level': privacy},
                 'source_info': {'source': 'PULL_FROM_URL', 'video_url': self._public_url(videos[0])},
             }).get('data', {})
         else:
             images = self._images(post)[:35]
             data = self._request('POST', 'post/publish/content/init/', token=token, json={
-                'post_info': {'title': post.name[:90], 'description': self._post_text(post)[:4000],
+                'post_info': {'title': post.name[:90], 'description': self._post_text(post, channel, limit=4000),
                               'privacy_level': privacy},
                 'source_info': {'source': 'PULL_FROM_URL', 'photo_cover_index': 0,
                                 'photo_images': [self._public_url(image) for image in images]},

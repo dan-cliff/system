@@ -213,6 +213,9 @@ class AttendanceKioskController(http.Controller):
             scanned = str(data.get('badge') or '')[:128]
             employee = kiosk._kiosk_find_badge(scanned)
             if not employee:
+                result = kiosk._kiosk_handle_scan(scanned)
+                if result:
+                    return _json({'status': 'ok', 'result': result})
                 _logger.info('Kiosk %s: no employee has the Badge ID %r (%s)', kiosk.id, scanned, method)
                 # Show what was read, so a wrong or misread code is easy to spot.
                 return _error(_('Badge not recognised.'), status=404, scanned=scanned)

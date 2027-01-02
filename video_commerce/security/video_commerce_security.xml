@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Access model (see CLAUDE.md > Permissions): every permission is its own
+         privilege with one "Allowed" group, whose record rules give it its meaning.
+         They all imply the technical user group, which holds the ACLs and a deny
+         rule, so users can only do what a permission opens. Products and clicks
+         follow their video; adding and removing products is editing the video. -->
+    <record id="module_category_video_commerce" model="ir.module.category">
+        <field name="name">Shop the Video</field>
+        <field name="description">Products, tracked links and discount codes for YouTube videos.</field>
+        <field name="sequence">73</field>
+    </record>
+
+    <record id="group_video_commerce_user" model="res.groups">
+        <field name="name">Shop the Video: User</field>
+        <field name="privilege_id" eval="False"/>
+        <field name="comment">Technical: given by every Shop the Video permission. Opens the app; what users can do comes from their permissions.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_create_only" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Create Only</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">20</field>
+        <field name="description">Create shoppable videos, and view the ones they created (no editing after saving).</field>
+    </record>
+    <record id="group_video_commerce_create_only" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_create_only"/>
+        <field name="comment">Create shoppable videos, and view the ones they created (no editing after saving).</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_edit_own" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Create and Edit Own</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">30</field>
+        <field name="description">Create shoppable videos, and view and edit the ones they created.</field>
+    </record>
+    <record id="group_video_commerce_edit_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_edit_own"/>
+        <field name="comment">Create shoppable videos, and view and edit the ones they created.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_edit_team" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Create and Edit My Team</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">40</field>
+        <field name="description">Create shoppable videos, and view and edit their own and their team's.</field>
+    </record>
+    <record id="group_video_commerce_edit_team" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_edit_team"/>
+        <field name="comment">Create shoppable videos, and view and edit their own and their team's.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_edit_all" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Create and Edit All</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">50</field>
+        <field name="description">Create, view and edit every shoppable video.</field>
+    </record>
+    <record id="group_video_commerce_edit_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_edit_all"/>
+        <field name="comment">Create, view and edit every shoppable video.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_view_all" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: View All</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">60</field>
+        <field name="description">View every shoppable video and its results.</field>
+    </record>
+    <record id="group_video_commerce_view_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_view_all"/>
+        <field name="comment">View every shoppable video and its results.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_delete_own" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Delete Own</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">70</field>
+        <field name="description">Delete the shoppable videos they created.</field>
+    </record>
+    <record id="group_video_commerce_delete_own" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_delete_own"/>
+        <field name="comment">Delete the shoppable videos they created.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_delete_all" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Delete All</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">80</field>
+        <field name="description">Delete any shoppable video.</field>
+    </record>
+    <record id="group_video_commerce_delete_all" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_delete_all"/>
+        <field name="comment">Delete any shoppable video.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce_discount" model="res.groups.privilege">
+        <field name="name">Shoppable Videos: Create Discount Codes</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">90</field>
+        <field name="description">Create and stop the discount codes of the videos they can see.</field>
+    </record>
+    <record id="group_video_commerce_discount" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_video_commerce_discount"/>
+        <field name="comment">Create and stop the discount codes of the videos they can see.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_user'))]"/>
+    </record>
+
+    <record id="privilege_video_commerce" model="res.groups.privilege">
+        <field name="name">Shop the Video</field>
+        <field name="category_id" ref="module_category_video_commerce"/>
+        <field name="sequence">10</field>
+        <field name="description">Configuration of the Shop the Video app.</field>
+    </record>
+    <record id="group_video_commerce_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_video_commerce"/>
+        <field name="comment">Every Shop the Video permission, including deleting any video, plus Configuration.</field>
+        <field name="implied_ids" eval="[(4, ref('group_video_commerce_create_only')), (4, ref('group_video_commerce_edit_own')), (4, ref('group_video_commerce_edit_team')), (4, ref('group_video_commerce_edit_all')), (4, ref('group_video_commerce_view_all')), (4, ref('group_video_commerce_delete_own')), (4, ref('group_video_commerce_delete_all')), (4, ref('group_video_commerce_discount'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Shoppable Videos -->
+    <record id="rule_video_commerce_deny" model="ir.rule">
+        <field name="name">Shoppable Videos: only through a permission</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_video_commerce_create_only" model="ir.rule">
+        <field name="name">Shoppable Videos: Create Only</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_create_only'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_edit_own" model="ir.rule">
+        <field name="name">Shoppable Videos: Create and Edit Own</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_edit_team" model="ir.rule">
+        <field name="name">Shoppable Videos: Create and Edit My Team</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_team'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_edit_all" model="ir.rule">
+        <field name="name">Shoppable Videos: Create and Edit All</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_view_all" model="ir.rule">
+        <field name="name">Shoppable Videos: View All</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_delete_own" model="ir.rule">
+        <field name="name">Shoppable Videos: Delete Own</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_own'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_delete_all" model="ir.rule">
+        <field name="name">Shoppable Videos: Delete All</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_company" model="ir.rule">
+        <field name="name">Shoppable Videos: multi-company</field>
+        <field name="model_id" ref="model_video_commerce"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Products in Videos -->
+    <record id="rule_video_commerce_product_deny" model="ir.rule">
+        <field name="name">Products in Videos: only through a permission</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_video_commerce_product_create_only" model="ir.rule">
+        <field name="name">Products in Videos: Create Only</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_create_only'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_product_edit_own" model="ir.rule">
+        <field name="name">Products in Videos: Create and Edit Own</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_own'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+    </record>
+    <record id="rule_video_commerce_product_edit_team" model="ir.rule">
+        <field name="name">Products in Videos: Create and Edit My Team</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_team'))]"/>
+        <field name="domain_force">['|', ('video_id.create_uid', '=', user.id), ('video_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_video_commerce_product_edit_all" model="ir.rule">
+        <field name="name">Products in Videos: Create and Edit All</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_video_commerce_product_view_all" model="ir.rule">
+        <field name="name">Products in Videos: View All</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_product_delete_own" model="ir.rule">
+        <field name="name">Products in Videos: Delete Own</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_own'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_product_delete_all" model="ir.rule">
+        <field name="name">Products in Videos: Delete All</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_product_company" model="ir.rule">
+        <field name="name">Products in Videos: multi-company</field>
+        <field name="model_id" ref="model_video_commerce_product"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Video Clicks -->
+    <record id="rule_video_commerce_visit_deny" model="ir.rule">
+        <field name="name">Video Clicks: only through a permission</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_user'))]"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+    </record>
+    <record id="rule_video_commerce_visit_create_only" model="ir.rule">
+        <field name="name">Video Clicks: Create Only</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_create_only'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_visit_edit_own" model="ir.rule">
+        <field name="name">Video Clicks: Create and Edit Own</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_own'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+    </record>
+    <record id="rule_video_commerce_visit_edit_team" model="ir.rule">
+        <field name="name">Video Clicks: Create and Edit My Team</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_team'))]"/>
+        <field name="domain_force">['|', ('video_id.create_uid', '=', user.id), ('video_id.create_uid.employee_ids', 'child_of', user.employee_ids.ids)]</field>
+    </record>
+    <record id="rule_video_commerce_visit_edit_all" model="ir.rule">
+        <field name="name">Video Clicks: Create and Edit All</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_edit_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_video_commerce_visit_view_all" model="ir.rule">
+        <field name="name">Video Clicks: View All</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_view_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_visit_delete_own" model="ir.rule">
+        <field name="name">Video Clicks: Delete Own</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_own'))]"/>
+        <field name="domain_force">[('video_id.create_uid', '=', user.id)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_visit_delete_all" model="ir.rule">
+        <field name="name">Video Clicks: Delete All</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="groups" eval="[(4, ref('group_video_commerce_delete_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+    <record id="rule_video_commerce_visit_company" model="ir.rule">
+        <field name="name">Video Clicks: multi-company</field>
+        <field name="model_id" ref="model_video_commerce_visit"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
