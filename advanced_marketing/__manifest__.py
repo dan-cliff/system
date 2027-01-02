@@ -1,6 +1,6 @@
 {
     'name': 'Marketing Manager',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Marketing/Marketing Manager',
     'summary': 'Email and SMS marketing, automations, marketing cards and tracked links in one app',
     'description': """
@@ -24,8 +24,10 @@ Marketing Card and Marketing Automation. It does not use any of them.
 * Emails are sent with the provider chosen in Settings (Postmark, Twilio,
   MailChimp or an outgoing mail server) and texts with each company's SMS
   provider (Odoo or Twilio).
-* "Bring Over Marketing Data" copies what is in Odoo's marketing apps, and links
-  in messages sent with them keep working after they are uninstalled.
+* Installing it copies the data of Odoo's marketing apps and then UNINSTALLS them,
+  with their bridges to other apps. One that another app needs stays installed, and
+  all of them stay when the data could not be copied completely. Flows of Odoo's
+  Marketing Automation are not copied. Links in messages sent before keep working.
 """,
     'author': "Cliff's Country Crafts",
     'license': 'LGPL-3',
@@ -58,6 +60,7 @@ Marketing Card and Marketing Automation. It does not use any of them.
             'advanced_marketing/static/src/canvas/*',
         ],
     },
+    'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': True,
 }

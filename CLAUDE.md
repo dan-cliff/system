@@ -392,6 +392,9 @@ work for its models. Never depend on Odoo's own marketing modules
   `_sms_engine` in `advanced_marketing/models/mailing.py` (the "Sent With"
   name) and, if marketing needs settings of its own, a bridge module like
   `advanced_marketing_postmark` (the broadcast stream).
+- Installing the app copies the data of Odoo's marketing apps and uninstalls
+  them (`_replace_old_apps` in `wizard/legacy_import.py`), except modules that
+  another app needs (Link Tracker, for `video_commerce`).
 - After any such change, run the tests of `advanced_marketing` and its bridges
   (`advanced_marketing_postmark`) along with the integration's own.
 - Email design blocks are defined twice and must stay the same: rendering and
