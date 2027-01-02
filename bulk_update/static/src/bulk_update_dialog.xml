@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="bulk_update.Row">
+        <div class="o_bulk_update_row d-flex flex-wrap flex-md-nowrap align-items-start gap-2 py-2 border-bottom" t-att-data-field="props.row.info.name">
+            <div class="o_bulk_update_label fw-bold pt-1" t-att-title="props.row.info.help" t-esc="props.row.info.string"/>
+            <select class="form-select form-select-sm w-auto flex-shrink-0" t-model="props.row.mode" t-att-aria-label="props.row.info.string">
+                <option t-foreach="modes" t-as="mode" t-key="mode[0]" t-att-value="mode[0]" t-esc="mode[1]"/>
+            </select>
+            <div class="flex-grow-1 min-w-0">
+                <div t-att-class="{ 'd-none': props.row.mode === 'clear' }">
+                    <Record resModel="props.resModel" fields="fields" activeFields="activeFields" values="values" mode="'edit'" context="props.context" t-slot-scope="data">
+                        <t t-if="register(data.record)">
+                            <Field name="props.row.info.name" record="data.record" t-props="fieldProps"/>
+                        </t>
+                    </Record>
+                </div>
+            </div>
+            <button type="button" class="btn btn-link text-muted p-1" title="Don't change this field" aria-label="Don't change this field"
+                    t-on-click="() => props.remove(props.row)">
+                <i class="fa fa-times"/>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="bulk_update.Dialog">
+        <Dialog title="title" size="'lg'">
+            <div class="o_bulk_update">
+                <t t-if="state.fields.length">
+                    <p class="text-muted">Choose the fields to change. Everything else stays as it is.</p>
+                    <BulkUpdateRow t-foreach="state.rows" t-as="row" t-key="row.info.name"
+                                   row="row" resModel="props.resModel" context="props.context" remove.bind="remove"/>
+                    <div class="o_bulk_update_add mt-3" t-if="choices.length">
+                        <SelectMenu choices="choices" value="null" searchPlaceholder.translate="Search fields..." placeholder.translate="Choose a field to change..."
+                                    onSelect.bind="add" required="true"/>
+                    </div>
+                </t>
+                <p t-else="" class="mb-0">None of the selected records has a field you can change here.</p>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_bulk_update_apply" t-att-disabled="!state.rows.length or state.saving" t-on-click="update">Update</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

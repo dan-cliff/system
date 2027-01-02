@@ -40,6 +40,39 @@ for every module we create or edit.
   a `boolean_toggle` column; archive from the record or the list's Actions
   menu.
 
+## Bulk Update (every list)
+
+The **Bulk Update** app (`bulk_update`) puts a "Bulk Update" button on the list
+of every model with fields to update, as soon as records are selected. Never
+build a bulk update wizard, server action or `multi_edit` list for a model.
+
+- It offers the fields a user can edit on the model's form (the form the list
+  opens), and keeps to the form's `readonly`, `invisible` and `required`
+  conditions and domains for each record. So every model needs a form view
+  whose conditions are right: a field that must not change in some state has
+  to be `readonly` there, or Bulk Update (like the form) lets it be changed.
+- Left out by itself: the record's name, `active`, `barcode`, `default_code`,
+  `serial_number`, computed and read-only
+  fields, one2many, HTML, files, and a status shown as a `statusbar` that
+  isn't clickable (workflow steps are taken with their buttons), and fields
+  with a unique constraint of their own.
+- On a new model, think about which fields make sense for many records at once
+  and, when the usual ones don't fit, say so on the model. These are plain class
+  attributes, so don't depend on `bulk_update` for them:
+  - `_bulk_update_exclude = ('serial_number',)`: leave out fields that are
+    different on every record (codes, serial numbers, barcodes, references)
+    but have no unique constraint, or that shouldn't be changed in bulk;
+  - `_bulk_update_fields = ('category_id', 'tag_ids')`: offer exactly these;
+  - `_bulk_update = False`: no Bulk Update, only for models where it makes no
+    sense or that need a wizard of their own (`dev.ticket`, for its sprints, and
+    `help.article` already have one).
+- It writes with the user's own rights in one `write` per group of records, and
+  onchanges don't run: what must follow from a change belongs in `write`, a
+  constraint or a stored compute, never only in an `@api.onchange`. Make
+  `write` work for many records at once.
+- Check the button on the lists of a new or changed model, and after changing
+  `bulk_update` run its tests.
+
 ## Reports menu (Report Builder)
 
 Every app has a **Reports** menu where Report Builder (`report_builder`)
