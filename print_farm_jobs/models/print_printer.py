@@ -129,6 +129,7 @@ class PrintPrinterFilamentSlot(models.Model):
 
 class PrintPrinter(models.Model):
     _name = 'print.printer'
+    _bulk_update_exclude = ('access_code', 'agent_url')
     _description = '3D Printer'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'name'

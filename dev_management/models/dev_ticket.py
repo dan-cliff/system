@@ -15,6 +15,8 @@ from .dev_ai import json_object
 
 class DevTicket(models.Model):
     _name = 'dev.ticket'
+    # has its own wizard, which knows about sprints (dev_ticket_bulk_update.py)
+    _bulk_update = False
     _description = 'Development Ticket'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'dev.ai.mixin']
     _order = 'priority_sequence, sequence, id desc'
