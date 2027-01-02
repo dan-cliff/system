@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pages recipients see. Self-contained, so they look the same with or without Website. -->
+    <template id="public_page" name="Marketing Public Page">&lt;!DOCTYPE html&gt;
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title><t t-out="title"/></title>
+                <link rel="stylesheet" href="/advanced_marketing/static/src/public/public.css"/>
+            </head>
+            <body>
+                <main class="am-card">
+                    <img t-if="company.logo_web" class="am-logo" t-attf-src="/web/binary/company_logo?company={{company.id}}"
+                         t-att-alt="company.name"/>
+                    <t t-out="0"/>
+                    <p class="am-small"><t t-out="company.name"/></p>
+                </main>
+            </body>
+        </html>
+    </template>
+
+    <template id="preferences_page" name="Marketing Preferences">
+        <t t-call="advanced_marketing.public_page">
+            <t t-set="title">Your preferences</t>
+            <h1>Your preferences</h1>
+            <p>Messages to <strong t-out="address"/></p>
+            <p t-if="done == 'unsubscribed'" class="am-done" role="status">You have been unsubscribed.</p>
+            <p t-if="done == 'blocked'" class="am-done" role="status">You won't get any marketing messages from us any more.</p>
+            <p t-if="done == 'saved'" class="am-done" role="status">Your preferences are saved.</p>
+
+            <form t-if="blocked" method="post">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <p>You are unsubscribed from all our marketing messages.</p>
+                <button name="action" value="unblock">Start receiving messages again</button>
+            </form>
+            <form t-else="" method="post">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <fieldset t-if="lists">
+                    <legend>I want to receive</legend>
+                    <label t-foreach="lists" t-as="mailing_list" class="am-check">
+                        <input type="checkbox" name="list_ids" t-att-value="mailing_list.id"
+                               t-att-checked="mailing_list in joined or None"/>
+                        <span><strong t-out="mailing_list.name"/>
+                            <small t-if="mailing_list.description" t-out="mailing_list.description"/></span>
+                    </label>
+                </fieldset>
+                <t t-if="reasons">
+                    <label for="reason_id">If you are leaving, may we ask why? (optional)</label>
+                    <select name="reason_id" id="reason_id">
+                        <option value="">No answer</option>
+                        <option t-foreach="reasons" t-as="reason" t-att-value="reason.id" t-out="reason.name"/>
+                    </select>
+                </t>
+                <label for="feedback">Anything you want to tell us? (optional)</label>
+                <textarea name="feedback" id="feedback" rows="2" maxlength="1000"/>
+                <button t-if="lists" name="action" value="save">Save preferences</button>
+                <button t-elif="not done" name="action" value="unsubscribe">Unsubscribe</button>
+                <button name="action" value="block" class="am-plain">Unsubscribe from everything</button>
+            </form>
+        </t>
+    </template>
+
+    <template id="card_page" name="Marketing Card">
+        <t t-call="advanced_marketing.public_page">
+            <t t-set="title" t-value="card.request_title or card.name"/>
+            <t t-set="link" t-value="quote_plus(share.share_url)"/>
+            <h1 t-out="card.request_title or card.name"/>
+            <p t-if="card.request_description" class="am-lines" t-out="card.request_description"/>
+            <img class="am-picture" t-attf-src="/marketing/card/{{share.token}}/image.png" t-att-alt="card.name"/>
+            <div class="am-networks">
+                <a target="_blank" rel="noopener" t-attf-href="https://www.linkedin.com/sharing/share-offsite/?url={{link}}">LinkedIn</a>
+                <a target="_blank" rel="noopener" t-attf-href="https://www.facebook.com/sharer/sharer.php?u={{link}}">Facebook</a>
+                <a target="_blank" rel="noopener" t-attf-href="https://twitter.com/intent/tweet?url={{link}}&amp;text={{quote_plus(share_text or '')}}">X</a>
+                <a target="_blank" rel="noopener" t-attf-href="https://api.whatsapp.com/send?text={{quote_plus(share_text or '')}}%20{{link}}">WhatsApp</a>
+                <a t-attf-href="/marketing/card/{{share.token}}/image.png" download="card.png">Download</a>
+            </div>
+            <t t-if="share_text">
+                <label for="am_text">Suggested text</label>
+                <textarea id="am_text" rows="3" readonly="readonly" t-out="share_text"/>
+            </t>
+            <label for="am_link">Your link</label>
+            <input id="am_link" readonly="readonly" t-att-value="share.share_url"/>
+            <div t-if="share.share_date and (card.thank_you or card.reward_url)" class="am-done">
+                <p class="am-lines" t-out="card.thank_you"/>
+                <a t-if="card.reward_url" t-att-href="card.reward_url">Your reward</a>
+            </div>
+        </t>
+    </template>
+</odoo>

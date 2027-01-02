@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.advanced_marketing</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="93"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Marketing Manager" id="advanced_marketing" string="Marketing Manager" name="advanced_marketing"
+                     groups="advanced_marketing.group_am_admin">
+                    <block title="Sending" id="advanced_marketing_sending">
+                        <setting id="am_email" string="Email"
+                                 help="Marketing emails use the provider chosen under General Settings: Postmark, Twilio, MailChimp or your outgoing mail server.">
+                            <div class="fw-bold"><field name="am_email_engine"/></div>
+                            <div class="row mt-2">
+                                <label for="am_email_from" class="col-lg-4 o_light_label"/>
+                                <field name="am_email_from" class="col-lg-8" placeholder="Our Company &lt;news@example.com&gt;"/>
+                            </div>
+                        </setting>
+                        <setting id="am_sms" string="SMS" company_dependent="1"
+                                 help="Marketing texts use the SMS provider chosen for the company under General Settings: Odoo or Twilio.">
+                            <div class="fw-bold"><field name="am_sms_engine"/></div>
+                        </setting>
+                    </block>
+                    <block title="Data" id="advanced_marketing_data">
+                        <setting id="am_import" string="Bring Over Marketing Data"
+                                 help="Copy lists, contacts, mailings, results, links and cards from Odoo's own marketing apps before you uninstall them.">
+                            <button name="action_am_import" type="object" string="Bring Over" class="btn-link" icon="fa-arrow-right"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_am_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'advanced_marketing', 'bin_size': False}</field>
+    </record>
+</odoo>
