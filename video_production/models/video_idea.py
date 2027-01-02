@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 
 class VideoIdea(models.Model):
@@ -25,6 +26,26 @@ class VideoIdea(models.Model):
     active = fields.Boolean(default=True)
     sequence = fields.Integer(default=10)
     color = fields.Integer(string='Color Index', default=0)
+    company_ids = fields.Many2many(
+        'res.company',
+        'video_idea_company_rel',
+        'idea_id',
+        'company_id',
+        string='Companies',
+        default=lambda self: self.env.company,
+        tracking=True,
+        help='The companies this idea is for. Leave empty to share it with every company.',
+    )
+    # Technical, for the record rule: rules are checked as superuser, so a rule on
+    # company_ids would put companies the user can't see in the cache the user's own
+    # reads share, and opening the idea would fail.
+    all_company_ids = fields.Many2many(
+        'res.company',
+        string='All Companies',
+        compute='_compute_all_company_ids',
+        compute_sudo=True,
+        search='_search_all_company_ids',
+    )
 
     # ── Pipeline ──────────────────────────────────────────────────────────
     stage_id = fields.Many2one(
@@ -106,6 +127,24 @@ class VideoIdea(models.Model):
         for idea in self:
             idea.production_count = 1 if idea.production_id else 0
 
+    @api.depends('company_ids')
+    def _compute_all_company_ids(self):
+        for idea in self:
+            idea.all_company_ids = idea._all_companies()
+
+    def _search_all_company_ids(self, operator, value):
+        return [('company_ids', operator, value)]
+
+    def _all_companies(self):
+        """Every company of the idea, as superuser, including those that aren't switched on
+        (which the cached company_ids may leave out)."""
+        self.ensure_one()
+        if not isinstance(self.id, int):
+            return self.sudo().company_ids
+        rows = self.env.execute_query(SQL(
+            'SELECT company_id FROM video_idea_company_rel WHERE idea_id = %s', self.id))
+        return self.env['res.company'].sudo().browse([row[0] for row in rows]).sorted()
+
     # ── Defaults & Group Expand ───────────────────────────────────────────
     def _default_stage(self):
         return self.env['video.idea.stage'].search([], order='sequence, id', limit=1)
@@ -132,7 +171,13 @@ class VideoIdea(models.Model):
             raise UserError(
                 _('This idea is already linked to production "%s".') % self.production_id.name
             )
+        # The current company when the idea is for it (or for all), else one of the idea's own.
+        companies = self._all_companies()
+        company = self.env.company
+        if companies and company not in companies:
+            company = (companies & self.env.companies or companies)[:1]
         production = self.env['video.production'].create({
+            'company_id': company.id,
             'name': self.name,
             'idea_id': self.id,
             'video_type': self.video_type,

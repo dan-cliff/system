@@ -11,6 +11,7 @@
                 <field name="author_id"/>
                 <field name="niche"/>
                 <field name="tag_ids"/>
+                <field name="company_ids" groups="base.group_multi_company"/>
                 <filter string="My Ideas" name="my_ideas" domain="[('author_id','=',uid)]"/>
                 <filter string="Not Promoted" name="not_promoted" domain="[('production_id','=',False)]"/>
                 <filter string="Promoted" name="promoted" domain="[('production_id','!=',False)]"/>
@@ -21,6 +22,8 @@
                     <filter string="Author" name="group_author" context="{'group_by': 'author_id'}"/>
                     <filter string="Content Type" name="group_type" context="{'group_by': 'video_type'}"/>
                     <filter string="Niche" name="group_niche" context="{'group_by': 'niche'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_ids'}"
+                            groups="base.group_multi_company"/>
                 </group>
             </search>
         </field>
@@ -42,6 +45,7 @@
                             title="Use our AI subscription to create a catalogue of video ideas, along with Concept and Audience metrics."/>
                 </header>
                 <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
                 <field name="reference" optional="show"/>
                 <field name="name"/>
                 <field name="stage_id"/>
@@ -50,6 +54,7 @@
                 <field name="author_id" widget="many2one_avatar_user"/>
                 <field name="tag_ids" widget="many2many_tags" optional="show"
                        options="{'color_field': 'color'}"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
                 <field name="production_id" optional="show"/>
                 <field name="date_promoted" optional="show" options="{'numeric': True}"/>
                 <field name="kanban_state" widget="kanban_state_selection" optional="show"/>
@@ -92,6 +97,8 @@
                     </div>
                     <group>
                         <group string="Content Details">
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   groups="base.group_multi_company" placeholder="All companies"/>
                             <field name="video_type"/>
                             <field name="niche"/>
                             <field name="estimated_duration_min"/>
