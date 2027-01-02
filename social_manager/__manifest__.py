@@ -1,6 +1,6 @@
 {
     'name': 'Social Manager',
-    'version': '19.0.2.0.3',
+    'version': '19.0.2.0.4',
     'category': 'Marketing/Social Manager',
     'summary': 'Manage Facebook, X, LinkedIn, Instagram, TikTok and YouTube pages: posts, '
                'scheduling, comments, moderation, monetisation and AI insights',

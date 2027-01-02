@@ -476,7 +476,13 @@ class SocialPost(models.Model):
         """Ask the AI for proposed posts now (the weekly scheduled action does the same)."""
         self._check_can_propose()
         ai_check(self.env, PARAM_AI_RECOMMENDATIONS, 'AI Recommendations')
-        return ai_job_action(self.env['social.post'], 'ai_job_recommend', 'Proposing posts by AI')
+        companies = self._ai_proposal_companies()
+        if not companies:
+            raise UserError('No company has a connected Page / Channel to propose posts for. Connect an '
+                            'account from Configuration > Platforms first.')
+        # One request per company, so each company's proposals are saved as soon as they are ready.
+        return ai_job_action(self.env['social.post'], 'ai_job_recommend', 'Proposing posts by AI',
+                             batches=[[company.id] for company in companies])
 
     def action_ai_rank(self):
         """Rank recently published posts by performance."""
@@ -487,16 +493,15 @@ class SocialPost(models.Model):
         """Steps for the AI progress overlay, worded for what the AI is about to do."""
         ai = ai_provider_label(self.env)
         if method == 'ai_job_recommend':
-            events = self.env['social.event'].search(self.env['social.event']._upcoming_domain())
-            best = self._best_performing_posts()
-            what = 'posts for %s' % (', '.join(events.mapped('name')[:5]) or 'upcoming special days')
-            return [
-                'Gathering %s and the %s' % (
-                    plural(len(events), 'upcoming event or release', 'upcoming events and releases'),
-                    plural(len(best), 'best performing post')),
-                'Asking %s to propose %s, with draft copy and action items' % (ai, what),
-                'Adding the proposals to Social Manager',
-            ]
+            # One AI step per company, in the order of the action's batches.
+            steps = ['Gathering the Pages / Channels, upcoming events and best performing posts of each company']
+            for company in self._ai_proposal_companies():
+                channels = self._ai_proposal_channels(company)
+                events = self._ai_proposal_events(company)
+                steps.append('Asking %s to propose posts for %s (%s) about %s' % (
+                    ai, company.name, ', '.join(channels.mapped('name')[:5]),
+                    ', '.join(events.mapped('name')[:5]) or 'upcoming special days'))
+            return steps + ['Adding the proposals to Social Manager']
         if method == 'ai_job_rank':
             count = len(self._posts_to_rank())
             return [
@@ -511,9 +516,11 @@ class SocialPost(models.Model):
         return self.search([('state', '=', 'posted')], order='published_date desc', limit=50)
 
     @api.model
-    def _best_performing_posts(self, limit=10):
-        """Best posts by AI rank (when ranked) and engagement, for the AI to build on."""
-        posts = self.search([('state', '=', 'posted')], order='engagement_score desc', limit=100)
+    def _best_performing_posts(self, channels, limit=10):
+        """Best posts on these Pages / Channels by AI rank (when ranked) and engagement, for the AI
+        to build on."""
+        posts = self.search([('state', '=', 'posted'), ('channel_ids', 'in', channels.ids)],
+                            order='engagement_score desc', limit=100)
         ranked = posts.filtered('ai_performance_rank').sorted('ai_performance_rank')
         return (ranked | posts)[:limit]
 
@@ -570,42 +577,89 @@ class SocialPost(models.Model):
             self.env['ir.config_parameter'].sudo().set_param('social_manager.ai_what_works', data['what_works'])
         return {'type': 'success', 'message': 'Ranked %s by performance.' % plural(updated, 'post')}
 
-    def ai_job_recommend(self):
+    @api.model
+    def _ai_all_companies(self):
+        """self with all of the user's companies switched on, whatever the company switcher says."""
+        companies = self.env.company | self.env.user.company_ids
+        return self.with_context(allowed_company_ids=companies.ids)
+
+    @api.model
+    def _ai_proposal_channels(self, company=None):
+        """The connected Pages / Channels the AI can propose posts for."""
+        domain = [('connection_state', '=', 'connected')]
+        if company:
+            domain.append(('company_id', '=', company.id))
+        return self._ai_all_companies().env['social.channel'].search(domain)
+
+    @api.model
+    def _ai_proposal_companies(self):
+        """The user's companies with a connected Page / Channel (every company's for the weekly
+        scheduled action, which runs as superuser)."""
+        return self._ai_proposal_channels().company_id.sorted(lambda c: (c.sequence, c.name, c.id))
+
+    @api.model
+    def _ai_proposal_events(self, company):
+        """Upcoming events of the company, or that prefer one of its Pages / Channels."""
+        Event = self._ai_all_companies().env['social.event']
+        return Event.search([
+            '|', ('company_id', '=', company.id),
+            ('channel_ids', 'in', self._ai_proposal_channels(company).ids),
+        ] + Event._upcoming_domain())
+
+    def ai_job_recommend(self, company_id=None):
+        """Propose posts for one company, or for each company with Pages / Channels."""
         self._check_can_propose()
         ai_check(self.env, PARAM_AI_RECOMMENDATIONS, 'AI Recommendations')
-        count = self._ai_generate_proposals()
-        if not count:
-            return {'type': 'warning', 'message': 'The AI did not propose any posts this time.'}
-        return {'type': 'success', 'message': 'The AI proposed %s - see Posts > Proposed.' % plural(count, 'post')}
+        companies = self._ai_proposal_companies()
+        if company_id:
+            companies = companies.filtered(lambda c: c.id == company_id)
+        if not companies:
+            return {'type': 'warning', 'message': 'There is no connected Page / Channel to propose posts for.'}
+        counts = [(company, self._ai_generate_proposals(company)) for company in companies]
+        proposed = [(company, count) for company, count in counts if count]
+        if not proposed:
+            return {'type': 'warning', 'message': 'The AI did not propose any posts for %s this time.'
+                                                  % ', '.join(companies.mapped('name'))}
+        message = 'The AI proposed %s - see Posts > Proposed.' % ', '.join(
+            '%s for %s' % (plural(count, 'post'), company.name) for company, count in proposed)
+        hidden = [company.name for company, _count in proposed if company not in self.env.companies]
+        if hidden:
+            message += ' Switch on %s in the company switcher to see them.' % ', '.join(hidden)
+        return {'type': 'success', 'message': message}
 
     @api.model
     def _cron_ai_recommendations(self):
         if not ai_recommendations_enabled(self.env):
             return
-        try:
-            self._ai_generate_proposals()
-        except UserError as exc:
-            _logger.warning('Social Manager: AI recommendations failed: %s', exc)
+        for company in self._ai_proposal_companies():
+            try:
+                self._ai_generate_proposals(company)
+            except UserError as exc:  # keep going with the other companies
+                _logger.warning('Social Manager: AI recommendations for %s failed: %s', company.name, exc)
 
     @api.model
-    def _ai_generate_proposals(self):
-        """Send the current date, upcoming events/releases, channels and best posts to the AI and
-        create a Proposed post for each suggestion."""
+    def _ai_generate_proposals(self, company):
+        """Send the current date and the company's upcoming events/releases, channels and best posts
+        to the AI and create a Proposed post of that company for each suggestion. A proposal can go to
+        several of the company's channels, never to another company's."""
         import json
+        self = self._ai_all_companies().with_company(company)
         today = fields.Date.context_today(self)
-        Event = self.env['social.event']
-        events = Event.search(Event._upcoming_domain())
-        channels = self.env['social.channel'].search([('connection_state', '=', 'connected')])
-        best = self._best_performing_posts()
+        channels = self._ai_proposal_channels(company)
+        events = self._ai_proposal_events(company)
+        best = self._best_performing_posts(channels)
         what_works = self.env['ir.config_parameter'].sudo().get_param('social_manager.ai_what_works') or ''
-        recent_titles = self.search([('create_date', '>=', fields.Date.subtract(today, days=60))]).mapped('name')
+        recent_titles = self.search([
+            ('create_date', '>=', fields.Date.subtract(today, days=60)),
+            '|', ('company_id', '=', company.id), ('channel_ids', 'in', channels.ids),
+        ]).mapped('name')
         context = {
             'today': today.strftime('%d/%m/%Y (%A)'),
-            'company': self.env.company.name,
-            'country': self.env.company.country_id.name or '',
+            'company': company.name,
+            'country': company.country_id.name or '',
             'channels': [{'id': c.id, 'name': c.name, 'platform': c.platform_id.name,
                           'followers': c.follower_count} for c in channels],
-            'upcoming_events_and_releases': [e._ai_summary() for e in events],
+            'upcoming_events_and_releases': [e._ai_summary(channels) for e in events],
             'best_performing_posts': [p._ai_post_summary() for p in best],
             'what_works': what_works,
             'recent_post_titles_to_avoid_repeating': recent_titles[:50],
@@ -614,6 +668,9 @@ class SocialPost(models.Model):
             'You are the social media manager for %s. Using the information below, propose social '
             'media posts for the coming weeks: one for each upcoming company event or release that '
             'needs one, plus posts for relevant special days, holidays or awareness days in %s. '
+            'Write only for this company, never on behalf of another one. All the channels listed belong '
+            'to it, so when a post suits several of them propose it once with all of their ids rather '
+            'than once per channel. '
             'Build on the style, format and topics of the best performing posts. For each proposal '
             'write ready-to-post draft copy suited to the chosen channels, and the action items '
             'needed to make it happen (e.g. photos to take, approvals, links to prepare).\n\n'
@@ -622,7 +679,7 @@ class SocialPost(models.Model):
             '"channel_ids": [ids from channels], "event_id": <id from upcoming_events_and_releases or null>, '
             '"suggested_date": "dd/mm/yyyy", "rationale": "why, and which past post style it builds on", '
             '"action_items": ["...", "..."]}]}'
-        ) % (self.env.company.name, context['country'] or 'our country', json.dumps(context, default=str)))
+        ) % (company.name, context['country'] or 'our country', json.dumps(context, default=str)))
         proposals = data.get('proposals') if isinstance(data, dict) else data
         Post = self.sudo()
         created = 0
@@ -653,7 +710,7 @@ class SocialPost(models.Model):
                 'ai_suggested_date': suggested,
                 'ai_proposed_date': fields.Datetime.now(),
                 'user_id': False,
-                'company_id': self.env.company.id,
+                'company_id': company.id,
             })
             created += 1
         return created
