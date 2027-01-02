@@ -73,15 +73,21 @@
         <field name="arch" type="xml">
             <form>
                 <field name="available" invisible="1"/>
+                <field name="complete" invisible="1"/>
+                <field name="can_uninstall" invisible="1"/>
                 <div class="alert alert-info" role="alert" invisible="available">None of Odoo's marketing apps is installed, so there is nothing to bring over.</div>
                 <div invisible="not available">
                     <p>Copies your data from Odoo's Email Marketing, SMS Marketing, Link Tracker and Marketing Card apps. Nothing is changed there. Run it before you uninstall them, and again if you used them since.</p>
                     <p>Mailings that are queued there are copied as drafts, so nothing is sent twice. Flows of Odoo's Marketing Automation app are not copied.</p>
                     <field name="summary" nolabel="1"/>
                     <group><field name="company_id" groups="base.group_multi_company"/></group>
+                    <p invisible="not complete or not can_uninstall">Everything was copied. These apps can be uninstalled: <field name="uninstall_names" nolabel="1"/></p>
                 </div>
                 <footer>
-                    <button name="action_import" type="object" string="Bring Over" class="btn-primary" invisible="not available"/>
+                    <button name="action_import" type="object" string="Bring Over" class="btn-primary" invisible="not available or complete"/>
+                    <button name="action_uninstall" type="object" string="Uninstall Old Apps" class="btn-primary"
+                            invisible="not complete or not can_uninstall"
+                            confirm="This uninstalls Odoo's marketing apps and deletes the data kept in them, including the flows of Marketing Automation. Marketing Manager keeps its copy. Continue?"/>
                     <button string="Close" special="cancel"/>
                 </footer>
             </form>

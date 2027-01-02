@@ -474,6 +474,11 @@ class AdvancedMarketingMailing(models.Model):
             tested = set(done.mapped('res_id'))
             records = records.filtered(lambda r: r.id not in tested)
         seen = set()
+        if self.legacy_id:
+            # sending began in Odoo's own app
+            sent = self.env['advanced.marketing.trace'].search([
+                ('mailing_id', '=', self.id), ('is_test', '=', False), ('sent_date', '!=', False)])
+            seen = set(sent.mapped('email' if self.channel == 'email' else 'phone'))
         if self.ab_winner:
             key = 'email' if self.channel == 'email' else 'phone'
             seen = set(done.filtered('sent_date').mapped(key))

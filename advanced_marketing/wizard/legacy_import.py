@@ -1,5 +1,7 @@
 import json
 import logging
+import re
+import time
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -8,6 +10,13 @@ _logger = logging.getLogger(__name__)
 
 REQUEST_PARAM = 'advanced_marketing.import_request'
 BATCH = 500
+# How long installing the app may spend on copying (seconds): a web request has a time limit
+INSTALL_TIME = 60
+# Odoo's marketing apps with their bridges to other apps, which this app replaces
+OLD_MODULES = re.compile(
+    r'(mass_mailing|marketing_automation|marketing_card|link_tracker|website_mass_mailing|website_sale_mass_mailing)(_\w+)?')
+# What has to be readable to copy a module's data
+OLD_MODELS = {'mass_mailing': 'mailing.mailing', 'marketing_card': 'card.card', 'link_tracker': 'link.tracker.code'}
 TRACE_STATES = {'outgoing': 'cancelled', 'process': 'cancelled', 'pending': 'sent', 'sent': 'sent', 'open': 'opened',
                 'reply': 'replied', 'bounce': 'bounced', 'error': 'failed', 'cancel': 'cancelled'}
 
@@ -28,6 +37,9 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
         help="The standard apps don't keep a company on their records. Everything is put in this one.")
     summary = fields.Html(compute='_compute_summary')
     available = fields.Boolean(compute='_compute_summary')
+    complete = fields.Boolean(compute='_compute_summary', help="Everything was copied.")
+    uninstall_names = fields.Char(compute='_compute_uninstall_names')
+    can_uninstall = fields.Boolean(compute='_compute_uninstall_names')
 
     @api.model
     def _stages(self):
@@ -58,9 +70,9 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
         for wizard in self:
             stages = wizard.sudo()._stages()
             wizard.available = bool(stages)
-            rows = ''.join(
-                f'<tr><td>{label}</td><td class="text-end">{len(wizard.sudo()._missing_ids(old, new))}</td></tr>'
-                for label, old, new, _method in stages)
+            counts = [(label, len(wizard.sudo()._missing_ids(old, new))) for label, old, new, _method in stages]
+            wizard.complete = not any(count for _label, count in counts)
+            rows = ''.join(f'<tr><td>{label}</td><td class="text-end">{count}</td></tr>' for label, count in counts)
             wizard.summary = f'<table class="table table-sm"><tbody>{rows}</tbody></table>' if rows else False
 
     def action_import(self):
@@ -90,9 +102,31 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
             return
         company = self.env['res.company'].browse(request['company_id']).exists() or self.env.company
         user = self.env['res.users'].browse(request['user_id']).exists() or self.env.user
+        Cron = self.env['ir.cron']
+        totals = self._copy_all(company, lambda count: Cron._commit_progress(count, remaining=1))
+        if totals is None:
+            self.env.ref('advanced_marketing.ir_cron_am_import')._trigger()
+            return
+        params.set_param(REQUEST_PARAM, False)
+        self._notify_users(user, _("Your marketing data was brought over"), _(
+            "Marketing Manager now holds the data of Odoo's marketing apps. %s. You can uninstall those apps with the "
+            "button under Configuration > Bring Over Marketing Data.", ', '.join(totals)))
+        Cron._commit_progress(remaining=0, deactivate=True)
+
+    @api.model
+    def _notify_users(self, users, subject, body):
+        for user in users:
+            user.partner_id.message_notify(partner_ids=user.partner_id.ids, subject=subject, body=body)
+
+    @api.model
+    def _copy_all(self, company, go_on):
+        """Copy everything that wasn't copied yet.
+
+        :param go_on: called with the size of each batch; copying stops when it returns nothing
+        :return: what was copied, as text per stage, or None when it was stopped
+        """
         importer = self.sudo().with_company(company).with_context(
             tracking_disable=True, mail_create_nosubscribe=True, mail_create_nolog=True, active_test=False)
-        Cron = self.env['ir.cron']
         totals = []
         for label, old, new, method in importer._stages():
             count = 0
@@ -102,16 +136,98 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
                 if importer._missing_ids(old, new, BATCH)[:1] == ids[:1]:
                     raise UserError(f'{label}: {ids[0]} could not be copied')
                 count += len(ids)
-                if not Cron._commit_progress(len(ids), remaining=1):
-                    self.env.ref('advanced_marketing.ir_cron_am_import')._trigger()
-                    return
+                if not go_on(len(ids)):
+                    return None
                 importer.env.invalidate_all()
             totals.append(f'{label}: {count}')
-        params.set_param(REQUEST_PARAM, False)
-        user.partner_id.message_notify(
-            partner_ids=user.partner_id.ids, subject=_("Your marketing data was brought over"),
-            body=_("Marketing Manager now holds the data of Odoo's marketing apps. %s", ', '.join(totals)))
-        Cron._commit_progress(remaining=0, deactivate=True)
+        return totals
+
+    # ------------------------------------------------------------
+    # Uninstalling the apps this one replaces
+    # ------------------------------------------------------------
+
+    @api.model
+    def _old_modules(self):
+        """(to uninstall, to keep): Odoo's installed marketing modules. One that another
+        app needs is kept, as uninstalling it would uninstall that app too: Link Tracker
+        is used by eCommerce loyalty, for one."""
+        Module = self.env['ir.module.module'].sudo()
+        installed = Module.search([('state', 'in', ('installed', 'to upgrade'))]).filtered(
+            lambda module: OLD_MODULES.fullmatch(module.name))
+        keep = installed.filtered(lambda module: module.downstream_dependencies() - module - installed)
+        return installed - keep, keep
+
+    @api.model
+    def _all_copied(self):
+        modules, keep = self._old_modules()
+        names = set((modules | keep).mapped('name'))
+        # an app whose data can't be read would look as if it had none
+        return all(model in self.env for name, model in OLD_MODELS.items() if name in names) \
+            and not any(self._missing_ids(old, new, 1) for _label, old, new, _method in self.sudo()._stages())
+
+    @api.depends('company_id')
+    def _compute_uninstall_names(self):
+        modules, _keep = self._old_modules()
+        for wizard in self:
+            wizard.uninstall_names = ', '.join(modules.sorted('shortdesc').mapped('shortdesc'))
+            wizard.can_uninstall = bool(modules) and self.env.user.has_group('base.group_system')
+
+    def action_uninstall(self):
+        if not self.env.user.has_group('base.group_system'):
+            raise AccessError(_("Only administrators of the system can uninstall apps."))
+        if not self._all_copied():
+            raise UserError(_("Bring over your data first: some of it was not copied yet."))
+        modules, _keep = self._old_modules()
+        return modules.sudo(False).button_immediate_uninstall() if modules else False
+
+    @api.model
+    def _replace_old_apps(self):
+        """When this app is installed: take over the data of Odoo's marketing apps, then
+        have them uninstalled. Odoo saves the copy before it uninstalls anything. Without
+        a complete copy they stay installed."""
+        modules, keep = self._old_modules()
+        if not modules | keep:
+            return
+        admins = self.env.ref('base.group_system').all_user_ids.filtered(lambda user: user.active and not user.share)
+        company = self.env.ref('base.main_company', raise_if_not_found=False) or self.env.company
+        deadline = time.monotonic() + INSTALL_TIME
+        try:
+            with self.env.cr.savepoint():
+                totals = self._copy_all(company, lambda count: time.monotonic() < deadline)
+                complete = totals is not None and self._all_copied()
+        except Exception:
+            _logger.exception("The data of Odoo's marketing apps could not be copied: they stay installed")
+            self.env.invalidate_all()
+            self._notify_users(admins, _("Odoo's marketing apps are still installed"), _(
+                "Their data could not be copied to Marketing Manager, so they were not uninstalled. Try again under "
+                "Configuration > Bring Over Marketing Data; the details of the problem are in the server log."))
+            return
+        if not complete:
+            # too much for one go: the rest follows in the background
+            self.env['ir.config_parameter'].sudo().set_param(
+                REQUEST_PARAM, json.dumps({'company_id': company.id, 'user_id': self.env.ref('base.user_admin').id}))
+            cron = self.env.ref('advanced_marketing.ir_cron_am_import').sudo()
+            cron.active = True
+            cron._trigger()
+            self._notify_users(admins, _("Odoo's marketing apps are still installed"), _(
+                "There is a lot of data to copy to Marketing Manager. The rest is being copied in the background. When "
+                "that is done, uninstall them with the button under Configuration > Bring Over Marketing Data."))
+            return
+        names = ', '.join(modules.sorted('shortdesc').mapped('shortdesc'))
+        body = _("Marketing Manager now holds the data of Odoo's marketing apps (%(totals)s) and replaces them. "
+                 "Uninstalled: %(names)s.", totals=', '.join(totals), names=names or _("none"))
+        if keep:
+            body += ' ' + _("Still installed, because other apps need them: %s.",
+                            ', '.join(keep.sorted('shortdesc').mapped('shortdesc')))
+        drafts = self.env['advanced.marketing.mailing'].sudo().search_count(
+            [('legacy_id', '!=', False), ('state', '=', 'draft')])
+        if drafts:
+            body += ' ' + _("%s mailings were not sent yet and are now drafts: open them to send them.", drafts)
+        self._notify_users(admins, _("Marketing Manager replaced Odoo's marketing apps"), body)
+        if modules:
+            _logger.info("Uninstalling the apps Marketing Manager replaces: %s", ', '.join(modules.mapped('name')))
+            # done by Odoo at the end of this installation
+            modules.button_uninstall()
 
     # ------------------------------------------------------------
     # Stages
@@ -198,7 +314,7 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
             vals = {
                 'channel': 'sms' if sms else 'email', 'subject': record.subject or record.name or _("Mailing"),
                 'active': record.active, 'company_id': company.id, 'legacy_id': record.id,
-                # queued mailings come over as drafts: the standard app still sends them
+                # queued mailings come over as drafts: who got one already is skipped
                 'state': 'sent' if record.state == 'done' else 'draft',
                 'sent_date': record.sent_date, 'recipients_ready': record.state == 'done',
                 'responsible_person_id': record.user_id.id,
@@ -213,11 +329,15 @@ class AdvancedMarketingLegacyImport(models.TransientModel):
             else:
                 vals.update(
                     preview_text=record.preview, email_from=record.email_from, reply_to=record.reply_to,
-                    attachment_ids=[(6, 0, record.attachment_ids.ids)],
                     card_id=cards.get(record.card_campaign_id.id) if cards else False,
                     design={'version': 1, 'settings': {'width': 700}, 'blocks': [
                         {'id': 'old', 'type': 'html', 'html': body, 'padding': 0}]})
-            self.env['advanced.marketing.mailing'].create(vals)
+            mailing = self.env['advanced.marketing.mailing'].create(vals)
+            if not sms and record.attachment_ids:
+                # copies: files of a record that is gone can't be opened
+                mailing.attachment_ids = [(6, 0, [attachment.copy({
+                    'name': attachment.name, 'res_model': mailing._name, 'res_id': mailing.id}).id
+                    for attachment in record.attachment_ids])]
 
     def _import_traces(self, records, company):
         mailings = self._map('advanced.marketing.mailing', records.mass_mailing_id.ids)

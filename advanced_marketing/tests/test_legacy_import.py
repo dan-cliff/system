@@ -59,6 +59,51 @@ class TestLegacyImport(MarketingCommon, HttpCase):
         self.assertFalse(IrHttp._marketing_check_old_token(self.env, old.id, billie.id, alex.email, token))
         self.assertEqual(IrHttp._marketing_old_trace(self.env, old.id, alex.id, alex.email), new_trace)
 
+    def test_replace_old_apps(self):
+        """The old apps only go once everything is copied, and never take another app along."""
+        if 'mailing.mailing' not in self.env:
+            self.skipTest("Odoo's marketing apps are not installed")
+        from unittest.mock import patch
+        Import = self.env['advanced.marketing.legacy.import']
+        Module = type(self.env['ir.module.module'])
+        old_list = self.env['mailing.list'].create({'name': 'Old list'})
+        modules, keep = Import._old_modules()
+        self.assertIn('mass_mailing', modules.mapped('name'))
+        self.assertFalse(Import._all_copied())
+        uninstalled = []
+        with patch.object(Module, 'button_uninstall', lambda records: uninstalled.extend(records.mapped('name'))):
+            with patch.object(type(Import), '_import_lists', side_effect=ValueError('broken')), \
+                    self.assertLogs('odoo.addons.advanced_marketing.wizard.legacy_import', 'ERROR'):
+                Import._replace_old_apps()
+            self.assertFalse(uninstalled, "a failed copy must leave them installed")
+            with patch('odoo.addons.advanced_marketing.wizard.legacy_import.INSTALL_TIME', -1):
+                Import._replace_old_apps()
+            self.assertFalse(uninstalled, "a copy that isn't finished must leave them installed")
+            self.assertTrue(self.env.ref('advanced_marketing.ir_cron_am_import').active)
+            Import._replace_old_apps()
+            self.assertEqual(set(uninstalled), set(modules.mapped('name')))
+        self.assertTrue(self.env['advanced.marketing.list'].search([('legacy_id', '=', old_list.id)]))
+        # another app that needs Link Tracker
+        other = self.env['ir.module.module'].create({'name': 'am_test_other', 'state': 'installed'})
+        self.env['ir.module.module.dependency'].create({'name': 'link_tracker', 'module_id': other.id})
+        modules, keep = Import._old_modules()
+        self.assertEqual(keep.mapped('name'), ['link_tracker'])
+        self.assertIn('mass_mailing', modules.mapped('name'))
+
+    def test_half_sent_mailing(self):
+        """A mailing Odoo's app was sending goes on without writing to anyone twice."""
+        mailing = self._mailing()
+        mailing.legacy_id = 81
+        contact = self.contacts[0]
+        self.env['advanced.marketing.trace'].create({
+            'mailing_id': mailing.id, 'email': contact.email, 'res_model': contact._name, 'res_id': contact.id,
+            'legacy_id': 82, 'state': 'sent', 'sent_date': '2026-01-01'})
+        mailing.action_send()
+        with self.collect_mails() as sent:
+            self._run_mailings()
+        self.assertEqual(sorted(m['To'] for m in sent), sorted(m['To'] for m in sent if 'alex@' not in m['To']))
+        self.assertEqual(len(sent), 2)
+
     def test_old_links(self):
         """Without Odoo's apps, links in messages they sent still work."""
         if 'mailing.mailing' in self.env:
