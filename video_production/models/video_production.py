@@ -6,7 +6,8 @@ from odoo.exceptions import UserError
 class VideoProduction(models.Model):
     _name = 'video.production'
     _description = 'Video Production'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['video.company.mixin', 'mail.thread', 'mail.activity.mixin']
+    _video_company_required = True
     _order = 'date_planned_publish desc, sequence, id'
     _date_name = 'date_planned_publish'
     _rec_name = 'name'
@@ -27,11 +28,9 @@ class VideoProduction(models.Model):
     active = fields.Boolean(default=True)
     sequence = fields.Integer(default=10)
     color = fields.Integer(string='Color Index', default=0)
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        default=lambda self: self.env.company,
+    company_ids = fields.Many2many(
         required=True,
+        help='The companies this production is for.',
     )
 
     # ── Stage & State ─────────────────────────────────────────────────────
@@ -261,6 +260,9 @@ class VideoProduction(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            # Code that only knows one company.
+            if vals.get('company_id') and 'company_ids' not in vals:
+                vals['company_ids'] = [(6, 0, [vals['company_id']])]
             if vals.get('reference', 'New') == 'New':
                 vals['reference'] = (
                     self.env['ir.sequence'].next_by_code('video.production') or 'New'

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from . import video_company_mixin
 from . import video_idea_stage
 from . import video_idea_tag
 from . import video_idea

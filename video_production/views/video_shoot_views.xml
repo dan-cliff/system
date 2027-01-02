@@ -16,6 +16,7 @@
                 <filter string="This Week" name="this_week"
                         domain="[('date_start','&gt;=', (context_today() - relativedelta(weekday=0)).strftime('%Y-%m-%d')),
                                  ('date_start','&lt;=', (context_today() + relativedelta(weekday=6)).strftime('%Y-%m-%d'))]"/>
+                <field name="company_ids" groups="base.group_multi_company"/>
                 <group name="group_by">
                     <filter string="Production" name="group_production"
                             context="{'group_by': 'production_id'}"/>
@@ -23,6 +24,8 @@
                             context="{'group_by': 'state'}"/>
                     <filter string="Month" name="group_month"
                             context="{'group_by': 'date_start:month'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_ids'}"
+                            groups="base.group_multi_company"/>
                 </group>
             </search>
         </field>
@@ -53,11 +56,17 @@
         <field name="model">video.shoot</field>
         <field name="arch" type="xml">
             <list string="Shoots" default_order="date_start">
+                <header>
+                    <button name="%(action_video_shoot_bulk_update)d" type="action" string="Bulk Update"
+                            icon="fa-pencil-square-o" groups="video_production.group_video_bulk_update"/>
+                </header>
+                <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="production_id"/>
                 <field name="date_start" options="{'numeric': True}"/>
                 <field name="date_stop" options="{'numeric': True}"/>
                 <field name="duration_hours" string="Duration (h)" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
                 <field name="location"/>
                 <field name="state"/>
                 <field name="crew_count" string="Crew"/>
@@ -98,6 +107,8 @@
                     </div>
                     <group>
                         <group string="Shoot Details">
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   groups="base.group_multi_company" placeholder="All companies"/>
                             <field name="production_id"/>
                             <field name="date_start" widget="datetime" options="{'numeric': True}"/>
                             <field name="date_stop" widget="datetime" options="{'numeric': True}"/>

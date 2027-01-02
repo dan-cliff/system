@@ -28,6 +28,7 @@
                 <filter string="Unpublished" name="unpublished" domain="[('date_published','=',False)]"/>
                 <separator/>
                 <filter string="Archived" name="archived" domain="[('active','=',False)]"/>
+                <field name="company_ids" groups="base.group_multi_company"/>
                 <group name="group_by">
                     <filter string="Stage" name="group_stage" context="{'group_by': 'stage_id'}"/>
                     <filter string="Content Type" name="group_type" context="{'group_by': 'video_type'}"/>
@@ -35,6 +36,8 @@
                     <filter string="Editor" name="group_editor" context="{'group_by': 'editor_id'}"/>
                     <filter string="Planned Publish Month" name="group_publish_month"
                             context="{'group_by': 'date_planned_publish:month'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_ids'}"
+                            groups="base.group_multi_company"/>
                 </group>
             </search>
         </field>
@@ -46,6 +49,11 @@
         <field name="model">video.production</field>
         <field name="arch" type="xml">
             <list string="Productions" multi_edit="1">
+                <header>
+                    <button name="%(action_video_production_bulk_update)d" type="action" string="Bulk Update"
+                            icon="fa-pencil-square-o" groups="video_production.group_video_bulk_update"/>
+                </header>
+                <field name="id" optional="show"/>
                 <field name="priority" widget="priority" nolabel="1"/>
                 <field name="reference" optional="show"/>
                 <field name="name"/>
@@ -57,6 +65,7 @@
                 <field name="date_planned_publish" options="{'numeric': True}"/>
                 <field name="date_published" optional="show" options="{'numeric': True}"/>
                 <field name="partner_id" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
                 <field name="kanban_state" widget="kanban_state_selection" optional="show"/>
             </list>
         </field>
@@ -173,6 +182,8 @@
                     </div>
                     <group>
                         <group string="Production Details">
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   groups="base.group_multi_company"/>
                             <field name="video_type"/>
                             <field name="producer_id" widget="many2one_avatar_user"/>
                             <field name="editor_id" widget="many2one_avatar_user"/>

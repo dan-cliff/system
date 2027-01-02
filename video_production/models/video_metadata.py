@@ -47,7 +47,7 @@ YOUTUBE_CATEGORIES = [
 class VideoMetadata(models.Model):
     _name = 'video.metadata'
     _description = 'YouTube / Video Metadata'
-    _inherit = ['mail.thread']
+    _inherit = ['video.production.child.mixin', 'mail.thread']
     _order = 'production_id, id'
     _rec_name = 'youtube_title'
 
