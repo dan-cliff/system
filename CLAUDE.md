@@ -116,7 +116,8 @@ roles from it.
   - **Employee**: Create and Edit Own on every primary model, no delete.
 
   Add app-specific roles (e.g. Reviewer, Approver) to the same file when
-  the app has workflow privileges. Ship roles as `noupdate="1"` data so
+  the app has workflow privileges, and a **Bulk Updater** role when it has
+  bulk updates (see Bulk updates). Ship roles as `noupdate="1"` data so
   admins can adjust them.
 
 ## Icon style
@@ -380,7 +381,7 @@ models) can filter all models at once:
 
 | Field | Name | Type |
 | --- | --- | --- |
-| Company | `company_id` | Many2one `res.company` (see Company) |
+| Company | `company_id` | Many2one `res.company` (see Company; computed from `company_ids` on a model with several companies) |
 | Division | `org_division_id` | Many2one `org.division` |
 | Business Unit | `org_business_unit_id` | Many2one `org.business.unit` |
 | Location | `org_location_id` | Many2one `org.location` |
@@ -426,21 +427,108 @@ Every new widget type that reads records must also respect slicers: compute
 its data from the domain `_compute_data` builds, and add code that changes the
 domain through `_get_domain`.
 
+## Company and Organisation fields: ask first
+
+Whenever you create a model, or edit an existing one, settle two questions
+for it: does the record have a **Company** selector, and does it have the
+**Organisation** fields (Division, Business Unit, Location, Department)?
+
+- If the request says so (either way), follow it.
+- If the model is in the list below, follow the list and don't ask again.
+- If an existing model already has the fields, keep them and don't ask.
+- Otherwise **ask the user** before building it, for each of the two that
+  isn't settled. Ask about all the models of a request in one go, and for
+  Company also ask whether a record can belong to one company or several.
+- This covers primary models (see Organisation structure). Don't ask about
+  option and setup models under Configuration, lines and other child records
+  that are only edited inside their parent, wizards or technical models.
+
+When the user says a model should **not** have one or more of the fields, add
+it to this list in the same change. Remove it again if they change their mind.
+
+| Model | Not included | Decided |
+| --- | --- | --- |
+| *(none yet)* | | |
+
+To leave the Organisation fields out, also set `_org_fields = False` on the
+model: `org_structure` adds them to every primary model otherwise. It leaves
+out all four; leaving out only some of them isn't supported yet, so extend
+`org_structure` when that is first asked for (hiding a field isn't enough, as
+its value would still scope the record).
+
+A model that has Company or Organisation fields always gets, in the same
+change:
+
+- the fields in its search view, each as a search field and a group-by
+  (see Company, and `_org_search` under Organisation structure);
+- a Bulk Update that includes all of them (see Bulk updates).
+
 ## Company
 
-- Always show a Company field when multi-company is enabled. Every primary
-  model (see Organisation structure below) has a `company_id`
-  (`res.company`, defaulting to `self.env.company`) shown on its form and
-  in its list (`optional="show"`), each with
-  `groups="base.group_multi_company"` so it only appears when multi-company
-  is on, plus a "Company" group-by in its search view (same `groups`).
-- Give a model with `company_id` a multi-company `ir.rule`:
+- A model with a Company selector (see above) shows it on its form and in its
+  list (`optional="show"`), each with `groups="base.group_multi_company"` so
+  it only appears when multi-company is on, plus a "Company" search field and
+  group-by in its search view (same `groups`).
+- **One company per record**: `company_id` (`res.company`, defaulting to
+  `self.env.company`) and a multi-company `ir.rule`:
   `[('company_id', 'in', company_ids)]`.
+- **Several companies per record**: `company_ids` (Many2many `res.company`,
+  labelled "Companies", same default), as in
+  `video_production/models/video_company_mixin.py`:
+  - keep a stored, computed `company_id` ("Main Company") for currencies,
+    dashboards and other code that needs one;
+  - write the `ir.rule` on a non-stored `all_company_ids` computed with sudo,
+    never on `company_ids` itself: the rule would put companies the user
+    can't read in the cache, and opening the record would fail. Use
+    `['|', ('all_company_ids', '=', False), ('all_company_ids', 'in',
+    company_ids)]` when a record without companies is shared with all;
+  - read every company of a record with `_all_companies()`, and remember a
+    user can't write companies that aren't switched on (`_add_companies`);
+  - records made from a parent record take the parent's companies;
+  - override `_check_company_domain` when other models link to it with
+    `check_company=True`;
+  - fill the companies of existing records in a migration script.
+
+## Bulk updates
+
+Every model with Company or Organisation fields has a **Bulk Update**: the
+user selects records in the list, ticks the fields to change and sets their
+new values. See `video_production/wizard/video_bulk_update.py`.
+
+- Depend on `bulk_update` and make a `TransientModel` named
+  `<model>.bulk.update` that inherits `bulk.update.mixin`, with
+  `_bulk_model`, `_bulk_group`, the fields and `_bulk_layout()`. The form is
+  built from the layout: no view needed.
+- Include the Company field and the fields users would change on several
+  records at once (stage, status, type, people, dates, tags, ...). The
+  Organisation fields are added by `bulk_update_org`: don't add them
+  yourself.
+- Only ticked fields are written, and a ticked field left empty is cleared;
+  list those that must not be cleared in `_bulk_required`. Many2many fields
+  can be added to, removed from or replaced.
+- **Bulk updates are a permission of their own.** Each app has one privilege
+  "<App>: Bulk Update" with an "Allowed" group that covers all its bulk
+  updates (not one per model). It implies the app's base user group and is
+  implied by the app's Administrator group. Being able to edit records is not
+  enough to update them in bulk, and the permission doesn't give access to
+  more records: they are written with the user's own rights.
+  - Use the group in `_bulk_group` (checked when applying), on the wizard's
+    ACL, on the list button and in the action's `group_ids`.
+  - Ship a role "<App> – Bulk Updater" in `<app>_permission`. Include the
+    permission in the Administrator role, not in Manager or Employee.
+- Bulk Update never goes around the workflow: statuses that need a
+  permission, an approval or a check on the form need the same in bulk
+  (override `_bulk_write`).
+- Open it from a "Bulk Update" button in the list's `<header>`, and bind the
+  action to the kanban view (`binding_view_types` `kanban`).
+- A field another module adds to the model is added to the wizard by that
+  module too (see `contractor_management_video/wizard`).
 
 ## Organisation structure (Division / Business Unit / Location / Department)
 
 Every **primary model** carries the four Organisation fields and follows the
-same rules. A primary model is any model an app opens from its menus outside
+same rules, unless the user decided otherwise (see Company and Organisation
+fields: ask first). A primary model is any model an app opens from its menus outside
 that app's **Configuration** or **Settings** menu (option lists and setup
 models are not primary). This applies to core Odoo apps and our own modules.
 
@@ -474,6 +562,9 @@ models are not primary). This applies to core Odoo apps and our own modules.
   add the four fields in a `<group string="Organisation">` with
   `invisible="not org_show_<level>"` on each; the automatic section is
   then skipped.
+- Searches: set `_org_search = True` on the model to add a search field and a
+  group-by for each enabled level to its search view. Do so for every model
+  you create or edit that has the fields.
 - To put a model's Company field at the top of the automatic Organisation
   section, set `_org_form_company = True` on the model: its `company_id`
   field is moved there (for multi-company users the section then always

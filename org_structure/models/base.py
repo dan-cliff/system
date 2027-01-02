@@ -137,6 +137,10 @@ class Base(models.AbstractModel):
                 and getattr(type(self), '_org_form_section', True)
                 and not arch.xpath("//field[@name='org_division_id']")):
             self._org_add_form_section(arch)
+        if (view_type == 'search' and arch.tag == 'search'
+                and 'org_division_id' in self._fields
+                and getattr(type(self), '_org_search', False)):
+            self._org_add_search_options(arch)
         self._org_adapt_arch(arch)
         return arch, view
 
@@ -199,6 +203,26 @@ class Base(models.AbstractModel):
                     (value, config._relabel(label)) for value, label in description['selection']
                 ]
         return res
+
+    @api.model
+    def _org_add_search_options(self, arch):
+        """A search field and a group-by for each enabled level the view
+        doesn't have yet. Only for models with ``_org_search = True``."""
+        config = self.env['org.config']
+        groups = next(iter(arch.xpath('./group')), None)
+        for level in ORG_LEVELS:
+            name = f'org_{level}_id'
+            if not config._is_enabled(level) or arch.xpath(f"//field[@name='{name}']"):
+                continue
+            field = etree.Element('field', {'name': name})
+            if groups is None:
+                groups = etree.SubElement(arch, 'group')
+            groups.addprevious(field)
+            etree.SubElement(groups, 'filter', {
+                'name': f'group_{name}',
+                'string': config._label(level),
+                'context': f"{{'group_by': '{name}'}}",
+            })
 
     @api.model
     def _org_add_form_section(self, arch):

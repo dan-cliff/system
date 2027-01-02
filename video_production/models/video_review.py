@@ -6,7 +6,7 @@ from odoo.exceptions import UserError, AccessError
 class VideoReview(models.Model):
     _name = 'video.review'
     _description = 'Video Review & Approval'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['video.production.child.mixin', 'mail.thread', 'mail.activity.mixin']
     _order = 'deadline, id'
     _rec_name = 'name'
 

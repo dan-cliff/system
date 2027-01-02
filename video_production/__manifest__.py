@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Video Production',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'summary': 'End-to-end YouTube video production management',
     'description': """
 Video Production Management
@@ -15,6 +15,8 @@ Manage the full lifecycle of YouTube video production:
 * Editing job tracking with version deliverables
 * Collaboration and multi-stage review with approvals
 * Thumbnail and YouTube metadata management
+* Bulk Update of ideas, productions, shoots, edit jobs, reviews and metadata,
+  with its own permission
 * Integration with Projects, Timesheets, CRM, Sales, Expenses,
   Asset Management, and Social Marketing
     """,
@@ -27,6 +29,7 @@ Manage the full lifecycle of YouTube video production:
         'mail',
         'sale',
         'purchase',
+        'bulk_update',
     ],
     'data': [
         # Security (load first)
@@ -35,6 +38,7 @@ Manage the full lifecycle of YouTube video production:
         # Data
         'data/video_production_data.xml',
         # Views
+        'views/video_bulk_update_views.xml',
         'views/video_idea_stage_views.xml',
         'views/video_idea_ai_wizard_views.xml',
         'views/video_idea_views.xml',

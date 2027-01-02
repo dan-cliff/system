@@ -85,6 +85,8 @@ def _is_candidate(model_cls):
         or not model_cls._auto
         or model_cls._table_query
         or model_cls._name.startswith(EXCLUDED_PREFIXES)
+        # Left out on request (see the list in CLAUDE.md > Organisation structure).
+        or not getattr(model_cls, '_org_fields', True)
     )
 
 

@@ -16,6 +16,7 @@
                         domain="[('scheduled_publish_dt','!=',False),('date_published','=',False)]"/>
                 <filter string="High SEO Score" name="high_seo"
                         domain="[('seo_score','&gt;=',70)]"/>
+                <field name="company_ids" groups="base.group_multi_company"/>
                 <group name="group_by">
                     <filter string="Production" name="group_production"
                             context="{'group_by': 'production_id'}"/>
@@ -23,6 +24,8 @@
                             context="{'group_by': 'visibility'}"/>
                     <filter string="Category" name="group_category"
                             context="{'group_by': 'youtube_category'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_ids'}"
+                            groups="base.group_multi_company"/>
                 </group>
             </search>
         </field>
@@ -34,12 +37,18 @@
         <field name="model">video.metadata</field>
         <field name="arch" type="xml">
             <list string="Video Metadata" default_order="scheduled_publish_dt desc">
+                <header>
+                    <button name="%(action_video_metadata_bulk_update)d" type="action" string="Bulk Update"
+                            icon="fa-pencil-square-o" groups="video_production.group_video_bulk_update"/>
+                </header>
+                <field name="id" optional="show"/>
                 <field name="thumbnail_image" widget="image" options="{'size': [32, 32]}"
                        nolabel="1" optional="show"/>
                 <field name="production_id"/>
                 <field name="youtube_title"/>
                 <field name="visibility"/>
                 <field name="youtube_category" optional="show"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="show"/>
                 <field name="scheduled_publish_dt" options="{'numeric': True}"/>
                 <field name="date_published" options="{'numeric': True}"/>
                 <field name="seo_score" widget="progressbar"
@@ -119,6 +128,8 @@
                                            placeholder="0:00 Intro&#10;1:30 Main Topic"/>
                                 </group>
                                 <group string="Classification">
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   groups="base.group_multi_company" placeholder="All companies"/>
                                     <field name="youtube_category"/>
                                     <field name="platform_id"/>
                                     <field name="channel_id"

@@ -6,7 +6,7 @@ from odoo.exceptions import UserError
 class VideoEditJob(models.Model):
     _name = 'video.edit.job'
     _description = 'Video Edit Job'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['video.production.child.mixin', 'mail.thread', 'mail.activity.mixin']
     _order = 'date_deadline, id'
     _rec_name = 'name'
 
