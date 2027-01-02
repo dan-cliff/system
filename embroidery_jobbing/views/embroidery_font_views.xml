@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_embroidery_font_list" model="ir.ui.view">
+        <field name="name">embroidery.font.list</field>
+        <field name="model">embroidery.font</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="id" optional="show"/>
+                <field name="name"/>
+                <field name="reference_height_mm"/>
+                <field name="glyph_count"/>
+                <field name="characters" optional="show"/>
+                <field name="font_filename" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_embroidery_font_form" model="ir.ui.view">
+        <field name="name">embroidery.font.form</field>
+        <field name="model">embroidery.font</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Happy Day 3 inch"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="font_file" filename="font_filename"
+                                   options="{'accepted_file_extensions': '.bx'}"/>
+                            <field name="font_filename" invisible="1"/>
+                            <field name="reference_height_mm" invisible="not glyph_count"/>
+                            <field name="glyph_count" invisible="not glyph_count"/>
+                            <field name="characters" invisible="not glyph_count"/>
+                        </group>
+                        <group>
+                            <field name="letter_spacing_mm"/>
+                            <field name="space_width_mm"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="preview" widget="image" readonly="1" invisible="not preview"
+                           options="{'size': [0, 180]}"/>
+                    <notebook>
+                        <page string="Letters" name="letters">
+                            <field name="glyph_ids">
+                                <kanban create="0">
+                                    <templates>
+                                        <t t-name="card" class="flex-row align-items-center">
+                                            <field name="preview" widget="image" class="me-2"
+                                                   options="{'size': [48, 48]}"/>
+                                            <div>
+                                                <field name="character" class="fw-bold fs-4"/>
+                                                <field name="source_name" class="d-block small text-muted"/>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                            <p class="text-muted">
+                                Each letter's character is read from the name of the stitch file it was made
+                                from. Open a letter to correct its character, or how far it drops below the
+                                line.
+                            </p>
+                        </page>
+                        <page string="Licence" name="licence">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                    <div class="alert alert-info" role="status" invisible="glyph_count">
+                        Upload an Embrilliance <strong>.bx</strong> font made from stitch files (as sold by
+                        embroidery font shops). Its letters are read out of it, ready to type names on
+                        name templates.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_embroidery_font_glyph_form" model="ir.ui.view">
+        <field name="name">embroidery.font.glyph.form</field>
+        <field name="model">embroidery.font.glyph</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="character"/>
+                            <field name="descent_mm"/>
+                            <field name="source_name"/>
+                        </group>
+                        <group>
+                            <field name="width_mm"/>
+                            <field name="height_mm"/>
+                            <field name="stitch_count"/>
+                        </group>
+                    </group>
+                    <field name="preview" widget="image" readonly="1" options="{'size': [0, 128]}"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_embroidery_font_search" model="ir.ui.view">
+        <field name="name">embroidery.font.search</field>
+        <field name="model">embroidery.font</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_embroidery_font" model="ir.actions.act_window">
+        <field name="name">Lettering Fonts</field>
+        <field name="res_model">embroidery.font</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first lettering font</p>
+            <p>Upload an Embrilliance .bx font made from stitch files. Name templates use its letters
+               to stitch the names typed on each design.</p>
+        </field>
+    </record>
+
+</odoo>

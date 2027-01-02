@@ -30,9 +30,13 @@
         <field name="model">embroidery.design</field>
         <field name="arch" type="xml">
             <list>
+                <field name="id" optional="show"/>
                 <field name="name"/>
                 <field name="partner_id" optional="show"/>
+                <field name="template_id" optional="show"/>
+                <field name="is_template" optional="hide"/>
                 <field name="design_filename" optional="hide"/>
+                <field name="artwork_filename" optional="hide"/>
                 <field name="stitch_count" sum="Total"/>
                 <field name="color_count"/>
                 <field name="size_display"/>
@@ -46,8 +50,23 @@
         <field name="model">embroidery.design</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_new_from_template" type="object" string="New Design from Template"
+                            class="btn-primary" invisible="not is_template or not id"
+                            help="Make a design from this template and type its text."/>
+                    <button name="action_digitise" type="object" string="Digitise Again" class="btn-secondary"
+                            invisible="not artwork_file or template_id"
+                            help="Digitise the artwork again, e.g. after adding or changing thread products."/>
+                    <button name="action_apply_template" type="object" string="Apply Template Again"
+                            class="btn-secondary" invisible="not template_id"
+                            help="Rebuild this design from its template, e.g. after the template was changed."/>
+                </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
+                        <button name="action_view_template_designs" type="object" class="oe_stat_button"
+                                icon="fa-clone" invisible="not is_template">
+                            <field name="template_design_count" widget="statinfo" string="Designs Made"/>
+                        </button>
                         <button name="action_view_jobs" type="object" class="oe_stat_button" icon="fa-tasks">
                             <field name="job_count" widget="statinfo" string="Jobs"/>
                         </button>
@@ -61,7 +80,17 @@
                     </div>
                     <group>
                         <group string="Design">
-                            <field name="design_file" filename="design_filename"/>
+                            <field name="template_id" invisible="is_template"
+                                   options="{'no_create': True}"/>
+                            <field name="is_template" invisible="template_id"/>
+                            <field name="artwork_file" filename="artwork_filename"
+                                   string="Artwork to Digitise" invisible="template_id"
+                                   options="{'accepted_file_extensions': '.png,.jpg,.jpeg,.svg'}"/>
+                            <field name="artwork_filename" invisible="1"/>
+                            <field name="design_file" filename="design_filename"
+                                   readonly="artwork_file or template_id"
+                                   required="not artwork_file and not template_id and not is_template"
+                                   options="{'accepted_file_extensions': '.pes'}"/>
                             <field name="design_filename" invisible="1"/>
                             <field name="partner_id"/>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -77,17 +106,92 @@
                             <field name="pes_version"/>
                         </group>
                     </group>
+                    <group string="Text" name="text" invisible="not template_id">
+                        <field name="text_properties" nolabel="1" colspan="2" columns="1"/>
+                    </group>
+                    <div class="alert alert-info mb-3" role="status"
+                         invisible="artwork_file or design_file or template_id or is_template">
+                        Upload a Brother <strong>.pes</strong> design file, or a <strong>PNG, JPG or SVG</strong>
+                        picture as the <strong>Artwork to Digitise</strong>: it is turned into stitches when you
+                        save, with its colours matched to your thread products.
+                    </div>
                     <notebook>
+                        <page string="Text Fields" name="text_fields" invisible="not is_template">
+                            <field name="text_field_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="sample_text"/>
+                                    <field name="font_id"/>
+                                    <field name="height_mm"/>
+                                    <field name="align"/>
+                                    <field name="x_mm" optional="show"/>
+                                    <field name="y_mm" optional="show"/>
+                                    <field name="rotation" optional="show"/>
+                                    <field name="product_id" optional="show"/>
+                                    <field name="fill_behind" optional="show"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Each text field is typed on the designs made from this template and stitched in
+                                its font, size and place; the picture shows the sample text. The template's own
+                                stitches come from its .pes file or artwork, and can be left out for text only.
+                                Add fonts under <strong>Configuration › Lettering Fonts</strong>.
+                            </p>
+                        </page>
                         <page string="Thread Colours" name="colours">
                             <field name="color_ids">
-                                <list>
+                                <list create="0" delete="0">
+                                    <field name="id" optional="show"/>
                                     <field name="sequence"/>
                                     <field name="color_hex" widget="color" readonly="1"/>
                                     <field name="name"/>
-                                    <field name="palette_index"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="artwork_color_hex" widget="color" readonly="1"
+                                           column_invisible="not parent.artwork_file"/>
+                                    <field name="color_difference" column_invisible="not parent.artwork_file"
+                                           decoration-success="color_difference &lt; 5"
+                                           decoration-warning="color_difference &gt;= 5 and color_difference &lt; 10"
+                                           decoration-danger="color_difference &gt;= 10"/>
+                                    <field name="palette_index" optional="hide"/>
                                     <field name="stitch_count" sum="Total"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Digitising" name="digitising" invisible="not artwork_file">
+                            <div class="alert alert-warning mb-3" role="alert" invisible="thread_catalogue_count">
+                                No thread products to match, so Brother's standard colours are used. Tick
+                                <strong>Includes Threads</strong> on your thread product category, give each thread
+                                a <strong>Thread Colour</strong> under <strong>Advanced Details</strong>, then click
+                                <strong>Digitise Again</strong>.
+                            </div>
+                            <group>
+                                <group string="Size and Colours">
+                                    <field name="digitise_width_mm"/>
+                                    <field name="digitise_height_mm"/>
+                                    <field name="digitise_max_colors"/>
+                                    <field name="digitise_min_area"/>
+                                    <field name="digitise_remove_background"/>
+                                </group>
+                                <group string="Stitches">
+                                    <field name="digitise_row_spacing"/>
+                                    <field name="digitise_stitch_length"/>
+                                    <field name="digitise_fill_angle"/>
+                                    <field name="digitise_underlay"/>
+                                </group>
+                                <group string="Threads to Match">
+                                    <field name="digitise_manufacturer_id" options="{'no_create': True}"/>
+                                    <field name="digitise_thread_type_ids" widget="many2many_tags"
+                                           options="{'no_create': True}"/>
+                                    <field name="thread_catalogue_count"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Changes are digitised again when you save. Text in an SVG must be converted to
+                                outlines first. Areas are stitched as fills; check fine lines and small text in
+                                the preview and tidy them in Embrilliance if needed.
+                            </p>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="note"/>
@@ -99,16 +203,91 @@
         </field>
     </record>
 
+    <record id="view_embroidery_design_color_form" model="ir.ui.view">
+        <field name="name">embroidery.design.color.form</field>
+        <field name="model">embroidery.design.color</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="sequence"/>
+                            <field name="name"/>
+                            <field name="color_hex" widget="color" readonly="1"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="stitch_count"/>
+                            <field name="palette_index"/>
+                            <field name="artwork_color_hex" widget="color" readonly="1" invisible="not artwork_color_hex"/>
+                            <field name="color_difference" invisible="not artwork_color_hex"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_embroidery_design_text_form" model="ir.ui.view">
+        <field name="name">embroidery.design.text.form</field>
+        <field name="model">embroidery.design.text</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group string="Text">
+                            <field name="name"/>
+                            <field name="sample_text"/>
+                            <field name="font_id" options="{'no_quick_create': True}"/>
+                            <field name="height_mm"/>
+                            <field name="max_width_mm"/>
+                        </group>
+                        <group string="Place">
+                            <field name="align"/>
+                            <field name="x_mm"/>
+                            <field name="y_mm"/>
+                            <field name="rotation"/>
+                            <field name="stitch_before_template"/>
+                        </group>
+                        <group string="Thread">
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="color_hex" widget="hex_colour" invisible="product_id"/>
+                        </group>
+                        <group string="Fill Behind the Text">
+                            <field name="fill_behind"/>
+                            <field name="fill_margin_mm" invisible="not fill_behind"/>
+                            <field name="fill_angle" invisible="not fill_behind"/>
+                            <field name="fill_product_id" invisible="not fill_behind" options="{'no_create': True}"/>
+                            <field name="fill_color_hex" widget="hex_colour"
+                                   invisible="not fill_behind or fill_product_id"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">
+                        The position is measured from the middle of the template to the middle of the
+                        capitals, in mm; rotation is anticlockwise. Save the template to see the sample text
+                        in its picture.
+                    </p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_embroidery_design_search" model="ir.ui.view">
         <field name="name">embroidery.design.search</field>
         <field name="model">embroidery.design</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('design_filename', 'ilike', self)]"/>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('design_filename', 'ilike', self), ('artwork_filename', 'ilike', self)]"/>
                 <field name="partner_id"/>
+                <field name="template_id"/>
+                <filter string="Name Templates" name="templates" domain="[('is_template', '=', True)]"/>
+                <filter string="Made from a Template" name="personalised" domain="[('template_id', '!=', False)]"/>
+                <filter string="Digitised from Artwork" name="digitised" domain="[('artwork_filename', '!=', False)]"/>
+                <separator/>
                 <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
                 <group>
                     <filter string="Customer" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Template" name="group_template" context="{'group_by': 'template_id'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"
                             groups="base.group_multi_company"/>
                 </group>
@@ -121,8 +300,10 @@
         <field name="res_model">embroidery.design</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Upload your first .pes design</p>
-            <p>The stitch count, thread colours, size and a stitch preview are read from the file.</p>
+            <p class="o_view_nocontent_smiling_face">Upload your first .pes design, or artwork to digitise</p>
+            <p>The stitch count, thread colours, size and a stitch preview are read from the file.
+               A PNG, JPG or SVG picture is digitised into stitches, with its colours matched to your
+               thread products.</p>
         </field>
     </record>
 
