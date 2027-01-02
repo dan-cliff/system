@@ -99,18 +99,34 @@ class TestBulkUpdate(BulkUpdateCase):
         self.assertFalse(any(self.partners.mapped('function')))
 
     def test_rights(self):
-        user = new_test_user(self.env, 'bulk_reader', groups='base.group_user')
+        user = new_test_user(self.env, 'bulk_reader', groups='base.group_user,bulk_update.group_bulk_update')
         Bulk = self.Bulk.with_user(user)
         self.assertFalse(Bulk.has_fields('res.partner', self.view.id))
         with self.assertRaises(AccessError):
             Bulk.apply('res.partner', self.open.ids, [{'name': 'city', 'mode': 'set', 'value': 'X'}], self.view.id)
-        editor = new_test_user(self.env, 'bulk_editor', groups='base.group_user,base.group_partner_manager')
+        editor = new_test_user(self.env, 'bulk_editor', groups='base.group_user,base.group_partner_manager,bulk_update.group_bulk_update')
         self.env['ir.rule'].create({
             'name': 'not this one', 'model_id': self.env['ir.model']._get('res.partner').id, 'perm_read': False,
             'domain_force': f"[('id', '!=', {self.hidden.id})]"})
         result = self.Bulk.with_user(editor).apply(
             'res.partner', (self.open | self.hidden).ids, [{'name': 'city', 'mode': 'set', 'value': 'X'}], self.view.id)
         self.assertEqual((self.open.city, self.hidden.city, result['updated']), ('X', 'Hidden', 1))
+
+    def test_permission(self):
+        """Being able to edit the records isn't enough."""
+        editor = new_test_user(self.env, 'bulk_no', groups='base.group_user,base.group_partner_manager')
+        Bulk = self.Bulk.with_user(editor)
+        change = [{'name': 'city', 'mode': 'set', 'value': 'X'}]
+        self.assertFalse(Bulk.has_fields('res.partner', self.view.id))
+        self.assertFalse(Bulk.get_fields('res.partner', self.open.ids, self.view.id))
+        with self.assertRaises(AccessError):
+            Bulk.apply('res.partner', self.open.ids, change, self.view.id)
+        editor.group_ids += self.env.ref('bulk_update.group_bulk_update')
+        self.assertTrue(Bulk.has_fields('res.partner', self.view.id))
+        Bulk.apply('res.partner', self.open.ids, change, self.view.id)
+        self.assertEqual(self.open.city, 'X')
+        admin = new_test_user(self.env, 'bulk_admin', groups='base.group_system')
+        self.assertTrue(admin.has_group('bulk_update.group_bulk_update'))
 
     def test_model_attributes(self):
         Partner = self.env.registry['res.partner']

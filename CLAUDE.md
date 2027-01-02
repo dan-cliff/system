@@ -70,6 +70,10 @@ build a bulk update wizard, server action or `multi_edit` list for a model.
   onchanges don't run: what must follow from a change belongs in `write`, a
   constraint or a stored compute, never only in an `@api.onchange`. Make
   `write` work for many records at once.
+- Only users with the **Bulk Update: Allowed** permission
+  (`bulk_update.group_bulk_update`) and administrators (`base.group_system`)
+  can use it. It gives no access to records by itself. Don't imply it from an
+  app's groups; it is given to people through their roles.
 - Check the button on the lists of a new or changed model, and after changing
   `bulk_update` run its tests.
 

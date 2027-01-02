@@ -32,7 +32,7 @@ class BulkUpdate(models.AbstractModel):
 
     @api.model
     def _has_bulk_update(self, model):
-        if model not in self.env:
+        if model not in self.env or not self.env.user.has_group('bulk_update.group_bulk_update'):
             return False
         Model = self.env[model]
         return getattr(Model, '_bulk_update', True) and Model._auto and not Model._abstract and not Model._transient \
@@ -207,6 +207,8 @@ class BulkUpdate(models.AbstractModel):
         :param changes: [{'name': field, 'mode': 'set' | 'clear' | 'add' | 'remove', 'value': value}]
         :return: {'updated': number of records, 'skipped': [{'name': record, 'reason': text}]}
         """
+        if not self.env.user.has_group('bulk_update.group_bulk_update'):
+            raise AccessError(_("You need the Bulk Update permission to change many records at once."))
         bulk_fields = self._bulk_fields(model, view_id)
         if not bulk_fields:
             raise AccessError(_("These records can't be updated in bulk."))

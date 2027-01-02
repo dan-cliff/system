@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_bulk_update" model="ir.module.category">
+        <field name="name">Bulk Update</field>
+        <field name="sequence">90</field>
+    </record>
+
+    <record id="privilege_bulk_update" model="res.groups.privilege">
+        <field name="name">Bulk Update</field>
+        <field name="category_id" ref="module_category_bulk_update"/>
+        <field name="description">Change many records at once from a list. Only records and fields the user can already edit.</field>
+    </record>
+    <record id="group_bulk_update" model="res.groups">
+        <field name="name">Allowed</field>
+        <field name="privilege_id" ref="privilege_bulk_update"/>
+        <field name="comment">Change many records at once from a list. Only records and fields the user can already edit.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- Administrators (Settings) always have it -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_bulk_update'))]"/>
+    </record>
+</odoo>
